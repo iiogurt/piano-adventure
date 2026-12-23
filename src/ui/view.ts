@@ -1,12 +1,10 @@
 import type { Actor, SceneDef } from '../content/world';
 import type { Poly, Pt } from '../core/nav';
 import type { ItemId } from '../core/rpg';
+import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const FRAMES = 16;
-const CELL_W = 216;
-const CELL_H = 376;
 const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen'] as const;
 const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292 };
 
@@ -23,8 +21,9 @@ const sheet = (w: number, h: number) => {
   return c;
 };
 
-export type Facing = 'front' | 'back' | 'left' | 'right';
-export interface Figure { x: number; y: number; face: Facing; moving: boolean; stride: number }
+/** `rest` runs from 0 to 1 after stopping, while the walking frame gives way to the standing one. */
+export interface Figure { x: number; y: number; dir: Dir; moving: boolean; stride: number; rest: number }
+const standing = (dir: Dir): Figure => ({ x: 0, y: 0, dir, moving: false, stride: 0, rest: 1 });
 interface Mote { x: number; y: number; vx: number; vy: number; life: number; age: number; kind: 'petal' | 'dust' | 'note' | 'spark'; size: number; hue: number }
 export interface BattleView { sprite: string | null; wobble: number; glow: number; calm: number }
 
@@ -40,8 +39,10 @@ export class WorldView {
   private scale = 1;
   private t = 0;
   scene!: SceneDef;
-  hero: Figure = { x: 0, y: 0, face: 'front', moving: false, stride: 0 };
-  kit: Figure = { x: 0, y: 0, face: 'right', moving: false, stride: 0 };
+  hero = standing(1);
+  kit = standing(1);
+  /** Who looks to the other side than drawn. */
+  private turned = new Map<string, boolean>();
   actors: Actor[] = [];
   near: Actor | null = null;
   marks = new Set<string>();
@@ -191,8 +192,8 @@ export class WorldView {
     const items: { y: number; draw: () => void }[] = [
       ...this.scene.fronts.map((f) => ({ y: f.base, draw: () => this.front(f.poly) })),
       ...this.actors.filter((a) => a.sprite).map((a) => ({ y: a.at[1], draw: () => this.actor(a) })),
-      { y: hero.y, draw: () => this.ilo(hero.x, hero.y, this.scene.tall(hero.y), hero) },
-      { y: kit.y, draw: () => this.fox(kit.x, kit.y, this.scene.tall(kit.y) * 0.42, kit) },
+      { y: hero.y, draw: () => this.ilo(hero.x, hero.y, this.heroTall(), hero) },
+      { y: kit.y, draw: () => this.fox(kit.x, kit.y, this.kitTall(), kit) },
     ];
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
     this.lights();
@@ -223,7 +224,7 @@ export class WorldView {
     const { g } = this;
     g.save();
     g.translate(x, y);
-    g.scale(1, 0.32);
+    g.scale(1, GROUND * 0.8);
     const q = g.createRadialGradient(0, 0, 0, 0, 0, w);
     q.addColorStop(0, `rgb(10 16 30 / ${a})`);
     q.addColorStop(1, 'rgb(10 16 30 / 0)');
@@ -231,41 +232,45 @@ export class WorldView {
     g.fillRect(-w, -w, w * 2, w * 2);
     g.restore();
   }
-  private ilo(x: number, y: number, h: number, f: Figure): void {
+  /** Drawn heights, which also decide how far a stride carries. */
+  heroTall(): number {
+    return this.scene.tall(this.hero.y) * 1.06;
+  }
+  kitTall(): number {
+    return this.scene.tall(this.kit.y) * 0.5;
+  }
+  private walker(pic: HTMLImageElement | HTMLCanvasElement, gait: Gait, x: number, y: number, h: number, f: Figure): void {
     const { g } = this;
-    const pic = this.coat ? this.dyed(this.coat) : this.pics.get('ilo')!;
-    const row = f.face === 'front' ? 0 : f.face === 'back' ? 2 : 1;
-    // Standing: the frame where the feet pass each other, breathing slowly.
-    const col = f.moving ? Math.floor(f.stride * FRAMES) % FRAMES : row === 1 ? 3 : 2;
-    const breath = f.moving || this.calm ? 1 : 1 + 0.008 * Math.sin(this.t * 2);
-    const k = (h * 1.06) / CELL_H;
-    this.shadow(x, y, h * 0.32);
+    const { row, flip } = rowOf(f.dir);
+    const k = h / gait.tall;
+    const breath = f.moving || this.calm ? 1 : 1 + 0.007 * f.rest * Math.sin(this.t * 2);
+    const frame = (col: number) => g.drawImage(pic, col * gait.w, row * gait.h, gait.w, gait.h, -gait.w / 2, -gait.feet, gait.w, gait.h);
     g.save();
-    g.translate(x, y + 4 * k);
-    g.scale(f.face === 'left' ? -k : k, k * breath);
-    g.drawImage(pic, col * CELL_W, row * CELL_H, CELL_W, CELL_H, -CELL_W / 2, -CELL_H, CELL_W, CELL_H);
+    g.translate(x, y);
+    g.scale(flip ? -k : k, k * breath);
+    if (f.moving || f.rest < 1) frame(1 + (Math.floor(f.stride * gait.frames) % gait.frames));
+    if (!f.moving) {
+      g.globalAlpha = f.rest;
+      frame(0);
+    }
     g.restore();
   }
-  private fox(x: number, y: number, h: number, f: Figure, pose = 4): void {
+  private ilo(x: number, y: number, h: number, f: Figure): void {
+    this.shadow(x, y, h * 0.27);
+    this.walker(this.coat ? this.dyed(this.coat) : this.pics.get('ilo')!, ILO, x, y, h, f);
+  }
+  private fox(x: number, y: number, h: number, f: Figure, glow = 0.3): void {
     const { g } = this;
-    const pic = this.pics.get('kit') as HTMLImageElement;
-    const cw = pic.width / 8;
-    const col = f.moving ? Math.floor(f.stride * 8) % 4 : pose;
-    const k = h / pic.height;
-    const lift = f.moving ? Math.abs(Math.sin(f.stride * Math.PI * 4)) * h * 0.09 : 0;
-    this.shadow(x, y, h * 0.5, 0.3);
+    this.shadow(x, y, h * 0.5, 0.32);
     g.save();
     g.globalCompositeOperation = 'lighter';
     const q = g.createRadialGradient(x, y - h / 2, 0, x, y - h / 2, h * 1.5);
-    q.addColorStop(0, 'rgb(255 190 80 / .3)');
+    q.addColorStop(0, `rgb(255 190 80 / ${glow})`);
     q.addColorStop(1, 'rgb(255 170 60 / 0)');
     g.fillStyle = q;
     g.fillRect(x - h * 2, y - h * 2, h * 4, h * 4);
-    g.globalCompositeOperation = 'source-over';
-    g.translate(x, y - lift);
-    g.scale(f.face === 'left' ? -k : k, k);
-    g.drawImage(pic, col * cw, 0, cw, pic.height, -cw / 2, -pic.height, cw, pic.height);
     g.restore();
+    this.walker(this.pics.get('kit')!, KIT, x, y, h, f);
   }
   private actor(a: Actor): void {
     const { g } = this;
@@ -274,7 +279,10 @@ export class WorldView {
     const w = (h * pic.width) / pic.height;
     const phase = this.t * (a.id === 'rush' ? 7 : 1.7) + a.at[0];
     const lift = a.float ? 24 + 9 * Math.sin(phase) : a.id === 'rush' ? Math.abs(Math.sin(phase)) * 9 : 0;
-    const turned = !a.sprite!.startsWith('flower') && a.id !== 'barto' && this.hero.x < a.at[0] !== (a.id === 'dozer');
+    // People are drawn facing right, creatures facing left. Everyone looks at Ilo.
+    const side = this.hero.x - a.at[0];
+    if (!a.sprite!.startsWith('flower') && Math.abs(side) > 24) this.turned.set(a.id, side < 0 !== ['dozer', 'rush', 'clench'].includes(a.id));
+    const turned = this.turned.get(a.id) ?? false;
     this.shadow(a.at[0], a.at[1], w * 0.5, a.float ? 0.25 : 0.4);
     g.save();
     g.translate(a.at[0], a.at[1] - lift + 4);
@@ -345,7 +353,7 @@ export class WorldView {
     }
   }
 
-  /** An encounter: the camera drops low, Ilo and Kit on the left, the creature on the right. */
+  /** An encounter: the camera moves in, Ilo and Kit on the left, the creature on the right. */
   private drawBattle(dpr: number, dt: number): void {
     const { g } = this;
     const b = this.battle!;
@@ -357,14 +365,13 @@ export class WorldView {
     this.place(dpr, s, fx + drift, fy);
     this.backdrop();
     const left = fx - vw / 2;
-    const foot = fy - vh / 2 + vh * (innerWidth < 760 ? 0.5 : 0.58);
+    const foot = giant ? fy + vh * 0.08 : this.scene.arena[1];
     const h = vh * 0.42;
-    const idle: Figure = { x: 0, y: 0, face: 'right', moving: false, stride: 0 };
-    this.ilo(left + vw * 0.2, foot, h, idle);
-    this.fox(left + vw * 0.31, foot + 14, h * 0.42, idle, b.glow > 0.2 ? 6 : 5);
+    this.ilo(left + vw * 0.2, foot, h, standing(1));
+    this.fox(left + vw * 0.32, foot + 22, h * 0.48, standing(1), 0.3 + 0.4 * b.glow);
     if (b.sprite) {
       const pic = this.pics.get(b.sprite)!;
-      const fh = h * 0.98;
+      const fh = h * 0.86;
       const w = (fh * pic.width) / pic.height;
       const x = left + vw * 0.7 + Math.sin(b.wobble * 26) * b.wobble * 16;
       const speed = b.sprite === 'rush' ? 6 * (1 - 0.8 * b.calm) : 1.6;
@@ -372,7 +379,7 @@ export class WorldView {
       this.shadow(x, foot, w * 0.5);
       g.save();
       g.translate(x, foot - lift);
-      g.scale(b.sprite === 'rush' ? -1 : 1, 1 + 0.015 * Math.sin(this.t * 1.7));
+      g.scale(1, 1 + 0.015 * Math.sin(this.t * 1.7));
       g.drawImage(pic, -w / 2, -fh, w, fh);
       g.restore();
     }
@@ -401,8 +408,10 @@ export class WorldView {
     const s = Math.max(innerWidth / (giant ? 1500 : 1180), innerHeight / (giant ? 849 : 668));
     const vw = innerWidth / s;
     const vh = innerHeight / s;
-    const fx = Math.min(W - vw / 2 - 14, giant ? 1240 : Math.max(vw / 2 + 14, this.hero.x));
-    const fy = giant ? vh / 2 + 70 : Math.min(H - vh / 2 - 4, Math.max(vh / 2 + 4, this.hero.y - 120));
+    const [ax, ay] = this.scene.arena;
+    const fx = Math.min(W - vw / 2 - 14, Math.max(vw / 2 + 14, giant ? 1240 : ax));
+    // Both sides stand a little below the middle of the picture, on the line of the arena.
+    const fy = giant ? vh / 2 + 70 : Math.min(H - vh / 2 - 4, Math.max(vh / 2 + 4, ay - vh * (innerWidth < 760 ? 0 : 0.08)));
     return { s, vw, vh, fx, fy };
   }
 

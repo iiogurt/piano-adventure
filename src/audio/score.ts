@@ -1,75 +1,108 @@
-import { CUES, type Cue, type CueId } from '../content/score';
-import type { AudioEngine, Instrument } from './engine';
+import type { AudioEngine } from './engine';
 
-const PITCH: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-export function readLine(line: string): { note: number | null; beats: number }[] {
-  return line.split(' ').map((t) => {
-    const m = /^(?:([A-G])(\d)|r):([\d.]+)$/.exec(t);
-    if (!m) throw new Error(`Bad note in score: ${t}`);
-    return { note: m[1] ? PITCH[m[1]]! + 12 * (Number(m[2]) + 1) : null, beats: Number(m[3]) };
-  });
+/** The recorded cues. They are written in tools/score/music.mjs, where the tempo and the bars live too. */
+export const CUES = { village: { bpm: 72, bars: 16 }, bridge: { bpm: 56, bars: 12 }, hollow: { bpm: 48, bars: 8 }, battle: { bpm: 96, bars: 16 } } as const;
+export type CueId = keyof typeof CUES;
+const PARTS = ['base', 'tune', 'full'] as const;
+type Take = { id: CueId; gain: GainNode; parts: GainNode[]; buffers: AudioBuffer[]; next: number; pass: number; sources: Set<AudioBufferSourceNode> };
+
+/** Which parts sound. The orchestra gathers as the isle wakes, or as a creature calms. */
+export function mix(cue: CueId, awake: number, calm: number, pass: number): [number, number, number] {
+  if (cue === 'battle') return [1, 1, calm > 0.35 ? 0.9 : 0];
+  // Before anyone is helped the tune only visits, every other time round.
+  return [1, awake >= 1 || pass % 2 === 1 ? 1 : 0, awake >= 2 ? 1 : 0];
 }
 
-/** Plays the music of the scene, one bar at a time, so it can change at any bar line. */
+/** Plays the music of the scene: three recordings that run together and are mixed live. */
 export class Score {
-  /** From 0 to 3. Layers join as the isle wakes: harp and cello, then melody, then the beat. */
+  /** From 0 to 3, how much of the isle is awake. */
   awake = 0;
-  private cue: CueId | null = null;
-  private bar = 0;
-  private next = 0;
+  /** From 0 to 1, how calm the creature is. */
+  calm = 0;
+  private want: CueId | null = null;
+  private now: Take | null = null;
+  private loading = false;
+  /** Two cues stay ready: the place, and the encounter in it. */
+  private ready = new Map<CueId, AudioBuffer[]>();
+
   constructor(private audio: AudioEngine) {
-    setInterval(() => this.plan(), 80);
+    setInterval(() => void this.plan(), 200);
   }
-
   to(cue: CueId): void {
-    if (cue === this.cue) return;
-    this.cue = cue;
-    this.bar = 0;
-    this.next = Math.max(this.next, this.audio.ctx.currentTime + 0.1);
+    this.want = cue;
+    void this.plan();
   }
 
-  private plan(): void {
+  private async plan(): Promise<void> {
     const { ctx } = this.audio;
-    if (!this.cue || ctx.state !== 'running') return;
-    const cue: Cue = CUES[this.cue];
-    if (this.next < ctx.currentTime) this.next = ctx.currentTime + 0.05; // after the tab slept
-    while (this.next < ctx.currentTime + 0.35) {
-      this.playBar(cue, this.bar++, this.next);
-      this.next += (4 * 60) / cue.bpm;
+    if (!this.want || ctx.state !== 'running') return;
+    if (this.now?.id !== this.want && !this.loading) {
+      const id = this.want;
+      this.loading = true;
+      const buffers = await this.fetch(id).catch(() => null);
+      this.loading = false;
+      if (id !== this.want) return;
+      this.leave();
+      if (buffers) this.start(id, buffers);
+      else this.want = null; // play on without music rather than ask again five times a second
     }
+    const n = this.now;
+    if (!n) return;
+    const t = ctx.currentTime;
+    const cue = CUES[n.id];
+    if (n.next < t) n.next = t + 0.05; // after the tab slept
+    if (n.next < t + 0.6) {
+      for (const [i, buffer] of n.buffers.entries()) {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(n.parts[i]!);
+        src.start(n.next); // the last chord rings into the next round
+        n.sources.add(src);
+        src.onended = () => n.sources.delete(src);
+      }
+      n.next += (cue.bars * 240) / cue.bpm;
+      n.pass++;
+    }
+    mix(n.id, this.awake, this.calm, n.pass - 1).forEach((v, i) => n.parts[i]!.gain.setTargetAtTime(v, t, 1.4));
   }
-
-  private playBar(cue: Cue, n: number, t: number): void {
-    const beat = 60 / cue.bpm;
-    const { chord, lines } = cue.bars[n % cue.bars.length]!;
-    const pass = Math.floor(n / cue.bars.length);
-    const [bass, ...rest] = chord as [number, ...number[]];
-    const a = this.audio;
-    if (cue.feel === 'pulse') {
-      for (let i = 0; i < 8; i++) a.play('cello', i % 4 === 3 ? bass + 7 : bass, t + i * beat * 0.5, beat * 0.3, i % 4 ? 0.55 : 0.85);
-      a.drum(1, 70, t, true);
-      a.drum(2, 45, t + beat * 2.5, true);
-      for (const i of [1, 3]) a.drum(9, 34, t + i * beat, true);
-    } else {
-      a.play('cello', bass, t, beat * 3.7, 0.75);
-      if (cue.feel === 'harp') {
-        const roll = [0, 1, 2, 3, 2, 1, 2, 3];
-        roll.forEach((r, i) => a.play('harp', rest[r % rest.length]!, t + i * beat * 0.5, beat, i ? 0.42 : 0.6));
-      } else {
-        a.play('harp', rest[1]!, t, beat * 3, 0.4);
-        a.play('harp', rest[2]! + 12, t + beat * 2, beat * 2, 0.3);
-      }
-      if (this.awake >= 1) a.play('violin', rest[1]! + (rest[1]! < 60 ? 12 : 0), t, beat * 3.7, 0.35);
-      if (this.awake >= 2 && this.cue === 'village') for (let i = 0; i < 4; i++) a.drum(i % 2 ? 9 : 1, i % 2 ? 26 : 38, t + i * beat, true);
+  private start(id: CueId, buffers: AudioBuffer[]): void {
+    const { ctx } = this.audio;
+    const t = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + (id === 'battle' ? 0.6 : 2));
+    const levels = mix(id, this.awake, this.calm, 0);
+    const parts = PARTS.map((_, i) => {
+      const g = ctx.createGain();
+      g.gain.value = levels[i]!;
+      g.connect(gain);
+      return g;
+    });
+    gain.connect(this.audio.music);
+    this.now = { id, gain, parts, buffers, next: t + 0.08, pass: 0, sources: new Set() };
+  }
+  private leave(): void {
+    const n = this.now;
+    this.now = null;
+    if (!n) return;
+    const t = this.audio.ctx.currentTime;
+    n.gain.gain.cancelScheduledValues(t);
+    n.gain.gain.setTargetAtTime(0, t, 0.5);
+    n.sources.forEach((s) => s.stop(t + 3));
+    setTimeout(() => n.gain.disconnect(), 3500);
+  }
+  private async fetch(id: CueId): Promise<AudioBuffer[]> {
+    let b = this.ready.get(id);
+    if (!b) {
+      b = await Promise.all(PARTS.map(async (p) => {
+        const res = await fetch(`./music/${id}-${p}.mp3`);
+        if (!res.ok) throw new Error(`No music for ${id}`);
+        return this.audio.ctx.decodeAudioData(await res.arrayBuffer());
+      }));
     }
-    // Every other time round the tune rests, so the player has room to join in.
-    if (!lines || (cue.feel === 'harp' && pass % 2 === 1 && this.awake < 2)) return;
-    for (const [ins, line] of Object.entries(lines)) {
-      let at = t;
-      for (const { note, beats } of readLine(line)) {
-        if (note !== null) a.play(ins as Instrument, note, at, beats * beat * 0.92, 0.8);
-        at += beats * beat;
-      }
-    }
+    this.ready.delete(id);
+    this.ready.set(id, b);
+    while (this.ready.size > 2) this.ready.delete(this.ready.keys().next().value!);
+    return b;
   }
 }

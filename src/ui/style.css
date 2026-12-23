@@ -24,6 +24,14 @@ kbd { flex: none; display: inline-grid; place-items: center; min-width: 30px; he
 .choice { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; text-align: left; padding: 14px 20px; }
 .still { font: 400 20px/1.2 var(--display); border: 1px solid rgb(253 243 223 / .3); border-radius: 6px; }
 .pick { display: flex; align-items: center; gap: 14px; text-align: left; }
+kbd.k { display: none; }
+.midi kbd.k { display: inline-grid; }
+.midi kbd.n { display: none; }
+.pick.at { border-color: var(--hot); box-shadow: inset 0 0 0 1px var(--hot); }
+.leave { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px; font-size: 18px; }
+.leave kbd { height: 28px; font-size: 15px; }
+.midi .leave kbd { display: none; }
+input[type='range'] { width: min(320px, 100%); height: 32px; accent-color: var(--hot); }
 .pick span { display: flex; flex-direction: column; gap: 2px; }
 .skill, .tick { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 42px; }
 .meterbar { display: block; width: 170px; height: 10px; border-radius: 5px; background: rgb(255 255 255 / .22); overflow: hidden; }
@@ -44,16 +52,17 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 #act { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; font-size: 24px; }
 
 #talk { position: fixed; left: 50%; bottom: var(--edge); transform: translateX(-50%); width: min(1080px, 100% - 2 * var(--edge)); display: flex; align-items: flex-end; }
-.words { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 24px 30px; border-radius: 10px; background: rgb(var(--deep) / .92); min-height: 190px; }
+.words { position: relative; flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 24px 30px; border-radius: 10px; background: rgb(var(--deep) / .92); min-height: 190px; }
 .words h2 { color: var(--hot); }
+.words > p { padding-right: 96px; }
 .words p { font-size: 25px; line-height: 1.35; text-wrap: pretty; }
 .answers { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: auto; }
-.portrait { flex: none; width: 250px; height: 300px; margin-right: -14px; background: no-repeat top center; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
-.portrait.brill { background-image: url('/art/sprites/brill.webp'); background-size: 270px auto; }
-.portrait.barto { background-image: url('/art/sprites/barto.webp'); background-size: 330px auto; }
-.portrait.pim { background-image: url('/art/sprites/pim.webp'); background-size: 230px auto; }
-.portrait.senn { background-image: url('/art/sprites/senn.webp'); background-size: 270px auto; }
-.portrait.kit { background-image: url('/art/sprites/kit.webp'); background-size: 1920px auto; background-position: -955px 48px; }
+.portrait { flex: none; width: 250px; height: 300px; margin-right: -14px; background: no-repeat top center; mask: linear-gradient(#000 80%, transparent), linear-gradient(90deg, transparent, #000 16%); mask-composite: intersect; }
+.portrait.brill { background-image: url('/art/portraits/brill.webp'); background-size: 270px auto; }
+.portrait.barto { background-image: url('/art/portraits/barto.webp'); background-size: 290px auto; }
+.portrait.pim { background-image: url('/art/portraits/pim.webp'); background-size: 230px auto; }
+.portrait.senn { background-image: url('/art/portraits/senn.webp'); background-size: 270px auto; }
+.portrait.kit { background-image: url('/art/portraits/kit.webp'); background-size: 230px auto; background-position: 8px 34px; }
 #talk[data-who='tale'] .words { text-align: center; align-items: center; }
 #talk[data-who='tale'] .answers { align-items: center; }
 

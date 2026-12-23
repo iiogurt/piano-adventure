@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { readLine } from '../src/audio/score';
-import { CUES } from '../src/content/score';
+// @ts-expect-error Node is only here for the tests, so its types are not installed.
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SOUND } from '../src/content/sound';
+import { dirOf, GROUND, ILO, KIT, rowOf, strides, turn } from '../src/core/walk';
+import { Choice } from '../src/ui/choice';
+import { CUES as MUSIC } from '../tools/score/music.mjs';
+import { CUES, mix } from '../src/audio/score';
 import { OPENING, TALK, type Stage } from '../src/content/story';
 import { FOES, quests, SCENES, colour } from '../src/content/world';
 import { calmOf, intentOf, startFight, takeTurn } from '../src/core/battle';
@@ -139,8 +144,101 @@ describe('trade and saves', () => {
   });
 });
 
+describe('walking', () => {
+  it('moves the legs with the ground, in every direction', () => {
+    // One stride sideways and one stride away from us take the same time at the same speed along the ground.
+    expect(strides(ILO, 360, ILO.stride, 0)).toBeCloseTo(1);
+    expect(strides(ILO, 360, 0, ILO.stride * GROUND)).toBeCloseTo(1);
+    expect(strides(ILO, 180, ILO.stride / 2, 0)).toBeCloseTo(1); // half as tall, half as far
+  });
+  it('faces eight ways and mirrors the left', () => {
+    const go: [number, number][] = [[0, 1], [1, GROUND], [1, 0], [1, -GROUND], [0, -1], [-1, -GROUND], [-1, 0], [-1, GROUND]];
+    expect(go.map(([x, y]) => dirOf(x, y))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(rowOf(6)).toEqual({ row: 2, flip: true });
+    expect(rowOf(3)).toEqual({ row: 3, flip: false });
+  });
+  it('does not flicker along a border, and turns the short way', () => {
+    const edge = (22.5 * Math.PI) / 180;
+    const [x, y] = [Math.sin(edge * 1.02), Math.cos(edge * 1.02) * GROUND];
+    expect(dirOf(x, y, 0)).toBe(0);
+    expect(dirOf(x, y, 1)).toBe(1);
+    expect(turn(7, 1)).toBe(0);
+    expect(turn(1, 6)).toBe(0);
+  });
+});
+
+describe('answers', () => {
+  const setup = () => new Choice({ addEventListener: () => {}, querySelectorAll: () => [] } as unknown as HTMLElement);
+  const later = () => vi.spyOn(performance, 'now').mockReturnValue(1e9);
+  const three = [{ label: 'a', off: true }, { label: 'b' }, { label: 'c' }];
+  afterEach(() => vi.restoreAllMocks());
+  it('takes any key when there is only one way on', async () => {
+    for (const press of [(c: Choice) => c.key('KeyD'), (c: Choice) => c.note(61), (c: Choice) => c.confirm()]) {
+      const c = setup();
+      const got = c.ask([{ label: 'Continue' }], true);
+      later();
+      press(c);
+      expect(await got).toBe(0);
+      vi.restoreAllMocks();
+    }
+  });
+  it('skips what cannot be chosen when moving with the arrows', async () => {
+    const c = setup();
+    const got = c.ask(three);
+    later();
+    c.key('ArrowDown');
+    c.key('ArrowDown');
+    c.key('ArrowDown');
+    c.key('Enter');
+    expect(await got).toBe(2);
+  });
+  it('can always be left when that is allowed', async () => {
+    const c = setup();
+    const got = c.ask(three, true);
+    c.pick(-1, true);
+    expect(await got).toBe(-1);
+  });
+  it('ignores a key that still rings from the piece before', () => {
+    const c = setup();
+    c.settle(500);
+    void c.ask([{ label: 'Continue' }]);
+    c.note(60);
+    expect(c.active).toBe(true);
+  });
+});
+
 describe('the score', () => {
-  it('fills every bar', () => {
-    for (const cue of Object.values(CUES)) for (const b of cue.bars) for (const line of Object.values('lines' in b && b.lines ? b.lines : {})) expect(readLine(line as string).reduce((s, n) => s + n.beats, 0)).toBe(4);
+  it('fills every bar, and agrees with the length the game loops', () => {
+    for (const [id, cue] of Object.entries(MUSIC) as [keyof typeof CUES, (typeof MUSIC)[string]][]) {
+      const bars = cue.chords.split(' ').length;
+      expect({ bpm: cue.bpm, bars }).toEqual(CUES[id]);
+      for (const p of [...cue.base, ...cue.tune, ...cue.full]) {
+        if (!p.bars) continue;
+        expect(p.bars.length, id).toBe(bars);
+        for (const b of p.bars) expect(b.split(' ').reduce((s, n) => s + Number(n.split(':')[1]), 0), `${id}: ${b}`).toBe(4);
+      }
+    }
+  });
+  it('gathers as the isle wakes', () => {
+    expect(mix('village', 0, 0, 0)).toEqual([1, 0, 0]);
+    expect(mix('village', 0, 0, 1)).toEqual([1, 1, 0]);
+    expect(mix('village', 3, 0, 0)).toEqual([1, 1, 1]);
+    expect(mix('battle', 0, 0.9, 0)[2]).toBeGreaterThan(0);
+  });
+  it('keeps the chosen sound, and repairs a damaged one', () => {
+    expect(parseSave('{"sound":{"piano":"felt","room":0.2,"music":0}}').sound).toEqual({ piano: 'felt', room: 0.2, music: 0 });
+    expect(parseSave('{"sound":{"piano":"toString","room":9,"music":"loud"}}').sound).toEqual({ ...DEFAULT_SOUND, room: 1 });
+    expect(parseSave('{}').sound).toEqual(DEFAULT_SOUND);
+  });
+});
+
+describe('the drawings', () => {
+  it('match the measures the game cuts them by', () => {
+    for (const [name, g] of [['ilo', ILO], ['kit', KIT]] as const) {
+      // Size of a lossy WebP with transparency: 24 bits each, less one, in the VP8X header.
+      const b = readFileSync(`public/art/sprites/${name}.webp`);
+      expect(b.toString('latin1', 12, 16)).toBe('VP8X');
+      expect([b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1], name).toEqual([(g.frames + 1) * g.w, 5 * g.h]);
+    }
   });
 });

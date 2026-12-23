@@ -8,17 +8,20 @@ import { Ground, type Pt } from './core/nav';
 import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, use, type ItemId, type Rpg, type SceneId } from './core/rpg';
 import type { Save } from './core/save';
 import { grow, SKILLS } from './core/skills';
+import { dirOf, GROUND, ground, ILO, KIT, strides, turn } from './core/walk';
 import { Choice, type Option } from './ui/choice';
 import { bar, esc } from './ui/html';
 import { Performer, type Played } from './ui/perform';
 import type { Setup } from './ui/setup';
-import type { Facing, WorldView } from './ui/view';
+import type { WorldView } from './ui/view';
 
 const NAMES: Record<Speaker, string> = { kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tale: '' };
 const $ = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Instrument'] as const;
+const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Sound', 'Instrument'] as const;
 type Tab = (typeof TABS)[number];
+/** Thrown to walk out of a conversation, and caught where the scene began. */
+const LEFT = Symbol('left');
 
 /** Runs the adventure: walking, talking, trading, encounters, and what they change. */
 export class Game implements Stage {
@@ -38,6 +41,12 @@ export class Game implements Stage {
   private quietUntil = 0;
   private fightNow: Fight | null = null;
   private stepAt = 0;
+  /** From 0 to 1: how much of the full walking speed Ilo and Kit have reached. */
+  private pace = { ilo: 0, kit: 0 };
+  private turnIn = { ilo: 0, kit: 0 };
+  /** Something was earned in this scene, so leaving skips the words but not the reward. */
+  private firm = false;
+  private hurryUp: (() => void) | null = null;
   private lastTake: Played['take'] = [];
 
   constructor(private save: Save, private store: () => void, private audio: AudioEngine, private score: Score, private view: WorldView, private setup: Setup) {
@@ -82,9 +91,9 @@ export class Game implements Stage {
     this.ground = new Ground(scene.floor, scene.blocks);
     const [x, y] = this.ground.nearest(...at) ?? at;
     r.scene = id;
-    Object.assign(view.hero, { x, y, moving: false });
+    Object.assign(view.hero, { x, y, moving: false, rest: 1 });
     const kit = this.ground.nearest(x - 60, y + 14) ?? [x, y];
-    Object.assign(view.kit, { x: kit[0], y: kit[1], moving: false });
+    Object.assign(view.kit, { x: kit[0], y: kit[1], moving: false, rest: 1 });
     this.trail = [];
     this.stop();
     view.enter(scene, colour(id, r));
@@ -122,65 +131,91 @@ export class Game implements Stage {
   // ---- walking
   frame(dt: number): void {
     if (this.inWorld) this.walk(dt);
-    else this.view.hero.moving = this.view.kit.moving = false;
+    else {
+      this.view.hero.moving = this.view.kit.moving = false;
+      this.pace = { ilo: 0, kit: 0 };
+    }
+    for (const f of [this.view.hero, this.view.kit]) f.rest = f.moving ? 0 : Math.min(1, f.rest + dt / 0.16);
     this.view.covered = this.performer.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
     if (this.playing) this.view.draw(dt);
   }
   private walk(dt: number): void {
     const { hero } = this.view;
+    const from: Pt = [hero.x, hero.y];
     let dx = Number(this.stick.has('right')) - Number(this.stick.has('left'));
-    let dy = Number(this.stick.has('down')) - Number(this.stick.has('up'));
+    let dy = (Number(this.stick.has('down')) - Number(this.stick.has('up'))) * GROUND;
     const tall = SCENES[this.r.scene].tall(hero.y);
-    const speed = tall * 1.18 * dt;
     if (dx || dy) this.stop();
-    else if (this.path.length) {
-      const [px, py] = this.path[0]!;
-      dx = px - hero.x;
-      dy = py - hero.y;
-      if (Math.hypot(dx, dy) <= speed * 1.1) {
-        [hero.x, hero.y] = this.path.shift()!;
-        if (!this.path.length) return this.arrive();
+    const go = dx !== 0 || dy !== 0 || this.path.length > 0;
+    this.pace.ilo = Math.min(1, Math.max(0, this.pace.ilo + (go ? dt / 0.16 : -dt / 0.05)));
+    // All speeds are along the ground. The picture shows less of it going up or down.
+    let left = tall * 0.95 * this.pace.ilo * dt;
+    let arrived = false;
+    if (this.path.length) {
+      while (left > 0 && this.path.length) {
+        const [px, py] = this.path[0]!;
+        dx = px - hero.x;
+        dy = py - hero.y;
+        const far = ground(dx, dy);
+        const part = far <= left ? 1 : left / far;
+        [hero.x, hero.y] = this.ground.slide(hero.x, hero.y, dx * part, dy * part);
+        left -= far;
+        if (part === 1) this.path.shift();
       }
+      arrived = !this.path.length;
+    } else if (go) {
+      const part = left / ground(dx, dy);
+      [hero.x, hero.y] = this.ground.slide(hero.x, hero.y, dx * part, dy * part);
     }
-    const len = Math.hypot(dx, dy);
-    const before: Pt = [hero.x, hero.y];
-    if (len > 0) {
-      // The scene is seen from above at an angle, so walking away from us covers less of the picture.
-      const vx = (dx / len) * speed;
-      const vy = (dy / len) * speed * (this.path.length ? 1 : 0.72);
-      [hero.x, hero.y] = this.ground.slide(hero.x, hero.y, vx, vy);
-      hero.face = facing(dx, dy);
-    }
-    const moved = Math.hypot(hero.x - before[0], hero.y - before[1]);
-    hero.moving = moved > speed * 0.2;
+    const moved: Pt = [hero.x - from[0], hero.y - from[1]];
+    const was = hero.moving;
+    hero.moving = go && ground(...moved) > tall * 0.95 * this.pace.ilo * dt * 0.15;
     if (hero.moving) {
-      hero.stride = (hero.stride + dt / 1.25) % 1;
+      if (!was) hero.stride = 8 / ILO.frames; // set off from where the feet pass each other
+      this.face('ilo', dx, dy, dt);
+      hero.stride = (hero.stride + strides(ILO, this.view.heroTall(), ...moved)) % 1;
       if (Math.floor(hero.stride * 2) !== this.stepAt) {
         this.stepAt = Math.floor(hero.stride * 2);
         this.audio.footstep();
       }
-    } else if (this.path.length && len > 0) this.stop();
+    } else if (this.path.length && this.pace.ilo > 0.5) this.stop(); // something is in the way
     this.follow(dt, tall);
+    if (arrived) return this.arrive();
     this.look();
+  }
+  /** Turns through the directions in between, instead of snapping round. */
+  private face(who: 'ilo' | 'kit', dx: number, dy: number, dt: number): void {
+    const f = who === 'ilo' ? this.view.hero : this.view.kit;
+    const want = dirOf(dx, dy, f.dir);
+    this.turnIn[who] -= dt;
+    if (want === f.dir || this.turnIn[who] > 0) return;
+    f.dir = turn(f.dir, want);
+    this.turnIn[who] = 0.055;
   }
   private follow(dt: number, tall: number): void {
     const { hero, kit } = this.view;
     const last = this.trail.at(-1);
-    if (!last || Math.hypot(hero.x - last[0], hero.y - last[1]) > 12) this.trail.push([hero.x, hero.y]);
-    const gap = Math.hypot(hero.x - kit.x, hero.y - kit.y);
-    kit.moving = gap > tall * 0.52;
-    if (!kit.moving) {
+    if (!last || ground(hero.x - last[0], hero.y - last[1]) > 12) this.trail.push([hero.x, hero.y]);
+    const gap = ground(hero.x - kit.x, hero.y - kit.y);
+    const go = gap > tall * (kit.moving ? 0.5 : 0.68);
+    this.pace.kit = Math.min(1, Math.max(0, this.pace.kit + (go ? dt / 0.2 : -dt / 0.1)));
+    if (this.pace.kit === 0) {
+      kit.moving = false;
       this.trail = this.trail.slice(-6);
       return;
     }
-    while (this.trail.length > 1 && Math.hypot(this.trail[0]![0] - kit.x, this.trail[0]![1] - kit.y) < 14) this.trail.shift();
+    while (this.trail.length > 1 && ground(this.trail[0]![0] - kit.x, this.trail[0]![1] - kit.y) < 14) this.trail.shift();
     const [tx, ty] = this.trail[0]!;
-    const d = Math.hypot(tx - kit.x, ty - kit.y) || 1;
-    const v = Math.min(d, tall * dt * (gap > tall ? 1.7 : 1.15));
-    if (Math.abs(tx - kit.x) > 2) kit.face = tx < kit.x ? 'left' : 'right';
-    kit.x += ((tx - kit.x) / d) * v;
-    kit.y += ((ty - kit.y) / d) * v;
-    kit.stride = (kit.stride + dt * 1.4) % 1;
+    const [dx, dy] = [tx - kit.x, ty - kit.y];
+    const far = ground(dx, dy);
+    const step = Math.min(far, tall * dt * this.pace.kit * Math.min(1.5, 0.6 + gap / tall / 2));
+    kit.moving = step > 0.01;
+    if (!kit.moving) return;
+    if (far > 6) this.face('kit', dx, dy, dt);
+    const part = step / far;
+    kit.x += dx * part;
+    kit.y += dy * part;
+    kit.stride = (kit.stride + strides(KIT, this.view.kitTall(), dx * part, dy * part)) % 1;
   }
   /** Notices what is close: someone to talk to, a creature in the way, or a road out. */
   private look(): void {
@@ -191,7 +226,7 @@ export class Game implements Stage {
     if (near !== view.near) {
       view.near = near;
       $('act').hidden = !near;
-      if (near) $('act').innerHTML = `<kbd>E</kbd> ${esc(near.verb)}`;
+      if (near) $('act').innerHTML = `<kbd class="n">E</kbd>${this.save.features.pads ? '<kbd class="k">Pad 8</kbd>' : ''} ${esc(near.verb)}`;
     }
     if (performance.now() < this.quietUntil) return;
     if (near?.bumps) return this.interact();
@@ -259,19 +294,26 @@ export class Game implements Stage {
     if (!a || !this.inWorld) return;
     const { hero } = this.view;
     this.stop();
-    hero.face = a.id === 'later' || a.id === 'piano' ? 'back' : a.at[0] < hero.x ? 'left' : 'right';
+    hero.dir = dirOf(a.at[0] - hero.x, a.at[1] - hero.y);
     void this.run(async (s) => {
-      await TALK[a.id]!(s);
-      if (a.bumps && !this.has(a.id)) this.stepBack(a.at);
+      try {
+        await TALK[a.id]!(s);
+      } finally {
+        if (a.bumps && !this.has(a.id)) this.stepBack(a.at);
+      }
     });
   }
   private async run(scene: (s: Stage) => Promise<void>): Promise<void> {
     this.busy++;
+    this.firm = false;
     $('hud').classList.add('talking');
     try {
       await scene(this);
+    } catch (e) {
+      if (e !== LEFT) throw e;
     } finally {
       this.busy--;
+      this.picture(null);
       $('talk').hidden = true;
       $('hud').classList.toggle('talking', this.busy > 0);
       this.quietUntil = performance.now() + 500;
@@ -294,6 +336,7 @@ export class Game implements Stage {
   }
   set(flag: string): void {
     this.r.flags[flag] = true;
+    if (flag === 'toldEast' || flag === 'told') this.firm = true; // a gift follows
     this.refresh();
     this.saveNow();
   }
@@ -302,42 +345,63 @@ export class Game implements Stage {
     this.toast(`That sounded like a ${path}.`);
     this.r.flags[`lean${path}`] = true;
   }
+  /** Every speech can be left: by the button, Esc, or Stop on the controller. */
   async say(who: Speaker, ...lines: string[]): Promise<void> {
-    for (const line of lines) {
-      this.talk(who, line, [{ label: 'Continue' }]);
-      await this.choice.ask([{ label: 'Continue' }]);
-    }
-    $('talk').hidden = true;
+    for (const line of lines) if ((await this.speak(who, line, ['Continue'])) < 0) break;
   }
   async ask(who: Speaker, text: string, ...answers: string[]): Promise<number> {
+    return Math.max(0, await this.speak(who, text, answers));
+  }
+  private async speak(who: Speaker, text: string, answers: string[]): Promise<number> {
     const options = answers.map((label) => ({ label }));
     this.talk(who, text, options);
-    const i = await this.choice.ask(options);
+    const i = await this.choice.ask(options, true);
     $('talk').hidden = true;
+    if (i < 0 && !this.firm) throw LEFT;
     return i;
+  }
+  /** A moment to read. Any key or click goes on at once. */
+  private pause(ms: number): Promise<void> {
+    return new Promise((done) => {
+      const go = () => {
+        clearTimeout(timer);
+        this.hurryUp = null;
+        done();
+      };
+      const timer = setTimeout(go, ms);
+      const from = performance.now() + 350; // not the last note of the piece
+      this.hurryUp = () => performance.now() > from && go();
+    });
+  }
+  hurry(): boolean {
+    this.hurryUp?.();
+    return this.hurryUp !== null;
   }
   private talk(who: Speaker, text: string, options: Option[]): void {
     const el = $('talk');
     el.hidden = false;
     el.dataset.who = who;
-    el.innerHTML = `${who === 'tale' || who === 'later' ? '' : `<div class="portrait ${who}" aria-hidden="true"></div>`}<div class="words">${NAMES[who] ? `<h2>${NAMES[who]}</h2>` : ''}<p>${esc(text)}</p><div class="answers">${this.choice.html(options)}</div></div>`;
+    el.innerHTML = `${who === 'tale' || who === 'later' ? '' : `<div class="portrait ${who}" aria-hidden="true"></div>`}<div class="words">${NAMES[who] ? `<h2>${NAMES[who]}</h2>` : ''}<p>${esc(text)}</p><div class="answers">${this.choice.html(options)}</div><button class="leave" data-pick="-1">${this.firm ? 'Skip' : 'Leave'} <kbd>Esc</kbd></button></div>`;
     $('live').textContent = `${NAMES[who]}: ${text}`;
     this.voice(who);
   }
   /** Everyone speaks with an instrument instead of a recorded voice. */
   private voice(who: Speaker): void {
     if (who === 'tale') return;
-    const [ins, root, gap] = ({ kit: ['harp', 72, 0.09], ilo: ['piano', 60, 0.12], brill: ['cello', 48, 0.16], barto: ['cello', 43, 0.1], pim: ['flute', 76, 0.09], senn: ['flute', 64, 0.2], later: ['cello', 36, 0.4] } as const)[who];
+    const [ins, root, gap] = ({ kit: ['harp', 72, 0.09], ilo: ['piano', 60, 0.12], brill: ['clarinet', 55, 0.15], barto: ['bassoon', 45, 0.11], pim: ['flute', 76, 0.09], senn: ['flute', 62, 0.2], later: ['strings', 36, 0.4] } as const)[who];
     const scale = [0, 2, 4, 7, 9, 12];
     const t = this.audio.ctx.currentTime;
-    for (let i = 0; i < 4; i++) this.audio.play(ins, root + scale[Math.floor(Math.random() * scale.length)]!, t + i * gap, gap * 1.4, 0.4, false);
+    for (let i = 0; i < 4; i++) this.audio.play(ins, root + scale[Math.floor(Math.random() * scale.length)]!, t + i * gap, gap * 1.4, 0.4);
   }
   async play(id: keyof typeof QUEST_TASKS): Promise<number | null> {
     const p = await this.perform(QUEST_TASKS[id]);
+    if (p) this.firm = true;
     return p && p.quality;
   }
   private async perform(task: Task, showAll = false): Promise<Played | null> {
+    (document.activeElement as HTMLElement | null)?.blur(); // so the letters play, not a button
     const p = await this.performer.start(task, showAll);
+    this.choice.settle(p ? 500 : 150);
     if (!p) return null;
     this.lastTake = p.take;
     const before = level(this.save.skills);
@@ -397,7 +461,7 @@ export class Game implements Stage {
         label: `${ITEMS[id].name}, ${ITEMS[id].price} echoes`,
         note: isKept(id) && r.items[id] ? 'You own this.' : ITEMS[id].text + (r.items[id] ? ` You have ${r.items[id]}.` : ''),
         off: r.echoes < ITEMS[id].price || (isKept(id) && !!r.items[id]),
-      })), { label: 'That is all, thank you' }];
+      })), { label: 'That is all, thank you', note: 'Esc also leaves' }];
       $('panel').hidden = false;
       $('panel').innerHTML = `<div class="card"><div class="row between"><h1>Barto's stall</h1><span class="purse">${count(r.echoes)}</span></div><p>"${esc(line)}"</p><div class="grid">${this.choice.html(options)}</div></div>`;
       const i = await this.choice.ask(options, true);
@@ -461,6 +525,7 @@ export class Game implements Stage {
     const f = (this.fightNow = startFight(foe, r));
     await this.fade(true);
     view.battle = { sprite: id === 'later' ? null : id, wobble: 0, glow: 0, calm: 0 };
+    this.score.calm = 0;
     this.score.to('battle');
     $('talk').hidden = true;
     $('battle').hidden = false;
@@ -472,17 +537,20 @@ export class Game implements Stage {
     let out: 'calm' | 'rest' | 'left' | null = null;
     while (!out) {
       const options: Option[] = moves.map((m) => ({ label: MOVES[m].name, note: MOVES[m].text }));
-      options.push({ label: 'Bag and more', note: `${r.items.tea ?? 0} tea, ${r.items.honey ?? 0} honey` });
+      options.push({ label: 'Open the bag', note: `${r.items.tea ?? 0} tea, ${r.items.honey ?? 0} honey` }, { label: 'Walk away', note: 'You can always come back' });
       this.drawFight(news, options);
-      const i = await this.choice.ask(options);
+      const i = await this.choice.ask(options, true);
+      if (i < 0 || i > moves.length) {
+        out = 'left';
+        break;
+      }
       const move = moves[i];
       if (!move) {
-        const bag: Option[] = [{ label: 'Ginger tea', note: 'Three courage back', off: !r.items.tea || f.courage >= maxCourage(r) }, { label: 'Honey drop', note: 'Kit shows every key', off: !r.items.honey || showAll }, { label: 'Walk away', note: 'You can always come back' }, { label: 'Back' }];
+        const bag: Option[] = [{ label: 'Ginger tea', note: 'Three courage back', off: !r.items.tea || f.courage >= maxCourage(r) }, { label: 'Honey drop', note: 'Kit shows every key', off: !r.items.honey || showAll }, { label: 'Back' }];
         this.drawFight(news, bag);
         const b = await this.choice.ask(bag, true);
         if (b === 0 && use(r, 'tea')) { f.courage = Math.min(maxCourage(r), f.courage + 3); news = 'Warm to the fingertips. That is better.'; }
         if (b === 1 && use(r, 'honey')) { showAll = true; news = 'Kit licks the honey off, glows brighter, and points at the keys.'; }
-        if (b === 2) out = 'left';
         continue;
       }
       // The Later is waiting for one whole song, so Melody carries on where it stopped.
@@ -500,10 +568,10 @@ export class Game implements Stage {
       const turn = takeTurn(f, move, p.quality, this.save.skills, r);
       view.battle.wobble = 1;
       view.battle.glow = 1;
-      view.battle.calm = 1 - f.unrest / foe.unrest;
+      view.battle.calm = this.score.calm = 1 - f.unrest / foe.unrest;
       view.colour = Math.max(view.colour, colour(r.scene, r) + (1 - colour(r.scene, r)) * view.battle.calm);
       this.drawFight(`${liked ? 'It loves that. ' : ''}${p.quality > 0.85 ? 'Beautifully played.' : p.quality > 0.6 ? 'Well played.' : 'Every note counted.'} ${turn.calm} calmer.${move === 'listen' ? ` ${foe.likesText}` : ''}`, []);
-      await wait(1700);
+      await this.pause(1900);
       if (turn.over === 'calm') { out = 'calm'; break; }
       news = turn.answered ? turn.intent.answered : turn.intent.hit;
       if (!turn.answered) this.audio.drum(1, 70);
@@ -514,7 +582,7 @@ export class Game implements Stage {
     if (out === 'calm') {
       this.audio.swell(60);
       this.drawFight(foe.calm, [], f);
-      await wait(2600);
+      await this.pause(3000);
     }
     await this.fade(true);
     $('battle').hidden = true;
@@ -525,7 +593,10 @@ export class Game implements Stage {
     this.refresh();
     await this.fade(false);
     if (out === 'rest') await this.say('kit', 'That was plenty for one go. I carried you back to the well. You are heavier than you look.', 'What your hands learned, they keep. Try Listen first next time. It tells you what the creature needs.');
-    if (out === 'calm') await this.give(foe.reward);
+    if (out === 'calm') {
+      this.firm = true;
+      await this.give(foe.reward);
+    }
     return out;
   }
   /** Phrases of the Ode already played to The Later. */
@@ -554,8 +625,34 @@ export class Game implements Stage {
       this.drawMenu();
     }
   }
+  /** Everything in the menu that can be pressed, in reading order. */
+  private stops(): HTMLElement[] {
+    return [...$('panel').querySelectorAll<HTMLElement>('button:enabled, input, select')];
+  }
+  /** Keys for the menu: a number or left and right change the page, up and down move, Enter presses. */
+  menuKey(code: string): boolean {
+    if (!this.tab) return false;
+    const n = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
+    const side = code === 'ArrowRight' ? 1 : code === 'ArrowLeft' ? -1 : 0;
+    const here = this.stops().indexOf(document.activeElement as HTMLElement);
+    if (n || side) {
+      const to = n ? TABS[Number(n) - 1] : TABS[(TABS.indexOf(this.tab) + side + TABS.length) % TABS.length];
+      if (!to) return true;
+      this.setup.close();
+      this.tab = to;
+      this.drawMenu();
+    } else if (code === 'ArrowDown' || code === 'ArrowUp') {
+      const all = this.stops();
+      const first = all.findIndex((b) => !b.dataset.tab && !b.dataset.close);
+      const i = here < 0 ? Math.max(0, first) : (here + (code === 'ArrowDown' ? 1 : -1) + all.length) % all.length;
+      all[i]?.focus();
+    } else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') this.stops()[here]?.click();
+    else return false;
+    return true;
+  }
   drawMenu(): void {
     if (!this.tab) return;
+    const kept = this.stops().indexOf(document.activeElement as HTMLElement);
     const { r } = this;
     const { skills } = this.save;
     let body = '';
@@ -574,15 +671,16 @@ export class Game implements Stage {
       }).join('')}</div>${own.length ? '' : '<p>Empty, apart from a biscuit crumb. Kit says it was already there.</p>'}`;
     }
     if (this.tab === 'Songbook') body = `<p>Sit down at a piano to play these.</p><div class="grid">${this.songs().map((s) => `<div class="choice still"><span>${s.open ? esc(s.task.title) : 'A song you have not met yet'}</span><small>${s.open ? `${s.task.skills.join(' and ')}${this.save.finished[s.id] ? `, played ${this.save.finished[s.id]}` : ''}` : 'Keep exploring'}</small></div>`).join('')}</div>`;
+    if (this.tab === 'Sound') body = this.setup.soundHtml();
     if (this.tab === 'Instrument') body = this.setup.html();
     $('panel').hidden = false;
-    $('panel').innerHTML = `<div class="card"><div class="row between"><div class="row" role="tablist">${TABS.map((t) => `<button role="tab" data-tab="${t}" aria-selected="${t === this.tab}" aria-pressed="${t === this.tab}">${t}</button>`).join('')}</div><button data-close="1">Close</button></div>${body}</div>`;
+    $('panel').innerHTML = `<div class="card"><div class="row between"><div class="row" role="tablist">${TABS.map((t, i) => `<button role="tab" data-tab="${t}" aria-selected="${t === this.tab}" aria-pressed="${t === this.tab}"><kbd class="n">${i + 1}</kbd> ${t}</button>`).join('')}</div><button data-close="1">Close <kbd class="n">Esc</kbd></button></div>${body}</div>`;
+    if (kept >= 0) this.stops()[kept]?.focus({ preventScroll: true });
   }
   private panelClick(e: Event): void {
     const b = (e.target as HTMLElement).closest('button');
     if (!b || !this.tab) return;
     const d = b.dataset;
-    b.blur();
     if (d.close) return this.toggleMenu();
     if (d.tab) {
       this.setup.close();
@@ -601,4 +699,3 @@ export class Game implements Stage {
 }
 
 const count = (n: number): string => `${n} ${n === 1 ? 'echo' : 'echoes'}`;
-const facing = (dx: number, dy: number): Facing => (Math.abs(dx) > Math.abs(dy) * 0.75 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'back' : 'front');

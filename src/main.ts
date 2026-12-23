@@ -22,15 +22,21 @@ const store = () => {
 };
 
 const audio = new AudioEngine();
+audio.apply(save.sound);
 const mapper = new InputMapper(profileById(save.profileId), save.features, save.learned, save.knobMode);
-const setup = new Setup(save, mapper, store, () => game.drawMenu());
+const setup = new Setup(save, mapper, audio, store, () => game.drawMenu());
 const view = new WorldView($('world') as HTMLCanvasElement);
 const game = new Game(save, store, audio, new Score(audio), view, setup);
 
 // ---- controller
+/** Buttons show piano keys or computer keys, whichever was used last. */
+const badges = (midi: boolean) => document.body.classList.toggle('midi', midi);
+badges(save.profileId !== 'computer');
+const PAD_KEYS: Record<number, string> = { 2: 'ArrowUp', 6: 'ArrowDown', 5: 'ArrowLeft', 7: 'ArrowRight', 8: 'Enter' };
 const PAD_WAYS = { 2: 'up', 5: 'left', 6: 'down', 7: 'right' } as const;
 function onMidi(event: MidiEvent, port: string): void {
   audio.resume();
+  if (port !== 'Computer keyboard') badges(true);
   const input = mapper.map(event, port);
   const letGo = event.type === 'noteOff' || (event.type === 'cc' && event.value === 0);
   if (game.menuOpen && !letGo) {
@@ -63,7 +69,8 @@ function onInput(i: GameInput): void {
       break;
     case 'pad': {
       const way = PAD_WAYS[i.index as keyof typeof PAD_WAYS];
-      if (game.choice.active && i.index <= 8) return game.choice.pick(i.index - 1);
+      if (game.choice.active && i.index <= 8) return game.choice.only ? game.choice.confirm() : game.choice.pick(i.index - 1);
+      if (game.menuOpen && PAD_KEYS[i.index]) return void game.menuKey(PAD_KEYS[i.index]!);
       if (!game.inWorld) return audio.drum(i.index, i.velocity);
       if (way) game.stick.add(way);
       else if (i.index === 8 || i.index === 3) game.interact();
@@ -91,7 +98,7 @@ function onInput(i: GameInput): void {
       return;
     case 'action':
       if (game.performer.active) game.performer.action(i.action);
-      else if (i.action === 'play') game.choice.active ? game.choice.pick(0) : game.interact();
+      else if (i.action === 'play') game.choice.active ? game.choice.confirm() : game.interact();
       else if (i.action === 'stop') game.choice.active ? game.choice.pick(-1) : game.toggleMenu();
       else if (i.action === 'metronome') audio.beating ? audio.stopBeat() : audio.startBeat(66);
       return;
@@ -100,6 +107,7 @@ function onInput(i: GameInput): void {
   else if (i.type === 'noteOn') {
     if (game.choice.active) game.choice.note(i.note);
     else if (game.inWorld) game.freeNote(i.note);
+    else game.hurry();
   }
 }
 
@@ -107,11 +115,14 @@ function onInput(i: GameInput): void {
 const WAYS: Record<string, 'up' | 'down' | 'left' | 'right'> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
 };
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
+/** Lists and sliders use the arrow keys themselves. */
+const busyField = (t: EventTarget | null) => t instanceof HTMLSelectElement || (t instanceof HTMLInputElement && t.type === 'range');
 addEventListener('keydown', (e) => {
   audio.resume();
-  if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  badges(false);
   if (e.code === 'Escape') {
+    if (e.repeat) return;
     if (game.performer.active) game.performer.action('stop');
     else if (game.choice.active) game.choice.pick(-1, true);
     else game.toggleMenu();
@@ -119,20 +130,26 @@ addEventListener('keydown', (e) => {
   }
   if (game.performer.active) return;
   if (game.choice.active) {
-    if (/^Digit[1-9]$/.test(e.code)) game.choice.pick(Number(e.code.slice(5)) - 1, true);
-    else if (e.code === 'Enter' && !(document.activeElement instanceof HTMLButtonElement)) game.choice.pick(0, true);
+    // Holding a key down is one answer, not ten. Only the arrows may run on.
+    if (e.repeat ? e.code.startsWith('Arrow') && game.choice.key(e.code) : game.choice.key(e.code)) e.preventDefault();
     return;
   }
+  if (game.menuOpen) {
+    if (busyField(e.target) && !(e.target instanceof HTMLInputElement && /^Arrow(Up|Down)$/.test(e.code))) return;
+    if (game.menuKey(e.code)) e.preventDefault();
+    return;
+  }
+  if (!e.repeat && game.hurry()) return e.preventDefault();
   if (!game.inWorld) return;
   const way = WAYS[e.code];
   if (way) {
     game.stick.add(way);
     e.preventDefault();
-  } else if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) {
+  } else if (!e.repeat && ['KeyE', 'Enter', 'NumpadEnter', 'Space'].includes(e.code)) {
     e.preventDefault(); // or the same press would also answer the first question
     game.interact();
-  }
-});
+  } else if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyI')) game.toggleMenu();
+}, true);
 addEventListener('keyup', (e) => {
   const way = WAYS[e.code];
   if (way) game.stick.delete(way);
@@ -142,8 +159,9 @@ $('world').addEventListener('pointerdown', (e) => {
   audio.resume();
   game.clickAt(e.clientX, e.clientY);
 });
-// Letters are piano keys only when there is something to play or to answer. Elsewhere they walk.
-connectComputerKeyboard(onMidi, () => (game.performer.active || game.choice.active || setup.listening) && !(document.activeElement instanceof HTMLButtonElement));
+document.addEventListener('pointerdown', () => game.hurry());
+// Letters are piano keys only while there is something to play. Elsewhere they walk.
+connectComputerKeyboard(onMidi, () => game.performer.active || setup.listening);
 
 void connectMidi(onMidi, (names) => {
   setup.ports = names;
@@ -182,6 +200,7 @@ async function boot(): Promise<void> {
   start.innerHTML = save.rpg.started
     ? '<button class="main" data-start="on">Continue</button><button data-start="new">New adventure</button>'
     : '<button class="main" data-start="on">Begin</button>';
+  start.querySelector('button')!.focus({ preventScroll: true });
   start.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-start]');
     if (!b) return;

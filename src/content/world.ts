@@ -1,7 +1,7 @@
 import type { Foe } from '../core/battle';
 import type { Poly, Pt } from '../core/nav';
 import type { Rpg, SceneId } from '../core/rpg';
-import type { CueId } from './score';
+import type { CueId } from '../audio/score';
 
 /** Positions are pixels in the painted scene, 2064 by 1168. A figure stands on its x, y. */
 export interface Actor {
@@ -34,6 +34,8 @@ export interface SceneDef {
   /** Height of an adult at a given y. */
   tall: (y: number) => number;
   lights: Pt[];
+  /** Open ground where encounters are staged. */
+  arena: Pt;
   actors: Actor[];
   exits: Exit[];
 }
@@ -43,7 +45,7 @@ const not = (f: string) => (r: Rpg) => !r.flags[f];
 
 export const SCENES: Record<SceneId, SceneDef> = {
   village: {
-    id: 'village', name: "Millwright's Reach", art: 'village', cue: 'village',
+    id: 'village', name: "Millwright's Reach", art: 'village', cue: 'village', arena: [1000, 700],
     floor: [[560, 735], [600, 690], [735, 660], [720, 575], [640, 520], [760, 455], [860, 430], [990, 400], [1010, 330], [1085, 345], [1085, 420], [1250, 510], [1420, 590], [1530, 560], [1650, 490], [1760, 460], [1900, 410], [2064, 350], [2064, 430], [1960, 455], [1880, 490], [1790, 530], [1740, 590], [1630, 650], [1450, 705], [1500, 765], [1620, 830], [1660, 890], [1560, 925], [1480, 965], [1400, 985], [1280, 975], [1130, 920], [1080, 870], [990, 850], [950, 885], [820, 865], [640, 880], [560, 870], [520, 800]],
     blocks: [[[1255, 850], [1262, 790], [1300, 755], [1420, 755], [1462, 800], [1462, 870], [1400, 912], [1290, 905]]],
     fronts: [{ poly: [[1266, 850], [1268, 795], [1300, 757], [1345, 740], [1345, 662], [1440, 662], [1445, 775], [1455, 850], [1400, 900], [1290, 895]], base: 850 }],
@@ -61,7 +63,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     exits: [{ x: 1945, y: 300, w: 130, h: 180, to: 'bridge', at: [150, 390], label: 'To the Sleeping Bridge', needs: 'mill', blocked: 'Oma Brill asked for help first. The mill is just over there.' }],
   },
   bridge: {
-    id: 'bridge', name: 'The Sleeping Bridge', art: 'bridge', cue: 'bridge',
+    id: 'bridge', name: 'The Sleeping Bridge', art: 'bridge', cue: 'bridge', arena: [1040, 745],
     floor: [[0, 325], [180, 322], [350, 360], [560, 405], [622, 440], [660, 465], [740, 475], [900, 480], [1000, 458], [1030, 490], [1010, 565], [960, 600], [1030, 655], [1160, 672], [1275, 645], [1300, 580], [1240, 510], [1225, 445], [1330, 420], [1440, 440], [1510, 510], [1490, 570], [1540, 635], [1700, 650], [1790, 685], [1900, 675], [2064, 690], [2064, 890], [1985, 900], [1890, 800], [1850, 765], [1720, 735], [1560, 730], [1450, 700], [1360, 750], [1260, 800], [1240, 880], [960, 880], [780, 845], [600, 795], [440, 705], [620, 625], [760, 600], [760, 562], [650, 540], [600, 500], [340, 485], [170, 450], [0, 408]],
     blocks: [],
     fronts: [
@@ -84,7 +86,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     ],
   },
   hollow: {
-    id: 'hollow', name: 'The Hollow Stage', art: 'hollow', cue: 'hollow',
+    id: 'hollow', name: 'The Hollow Stage', art: 'hollow', cue: 'hollow', arena: [1100, 900],
     floor: [[0, 1050], [240, 1010], [420, 930], [530, 890], [555, 760], [610, 650], [690, 580], [850, 570], [880, 640], [1040, 670], [1200, 745], [1270, 800], [1390, 830], [1560, 840], [1660, 880], [1840, 950], [1850, 990], [1660, 950], [1500, 1010], [1440, 1075], [1120, 1070], [1000, 1010], [850, 975], [700, 1010], [560, 1100], [440, 1150], [0, 1150]],
     blocks: [],
     fronts: [],

@@ -4,6 +4,31 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+People, walking, controls and sound, after the first play test.
+
+### Added
+
+- **Menu, Sound**: six voices for your piano (concert grand, felt, grand with strings, electric, music box, harp), the size of the room and the level of the music.
+- Every talk, shop and encounter can be left with Esc, a button on screen, or Stop on the controller. After a win, leaving skips the words and keeps the reward.
+- The menu and all choices work with numbers, arrows and Enter, and with the pads. On the piano, C sharp and D sharp move the frame and F sharp takes the framed answer.
+- Any key goes on when there is only one answer, and skips the pauses in an encounter.
+
+### Changed
+
+- Ilo, Kit, the villagers and the creatures are drawn from above, at the angle of the painted places.
+- Walking: 34 drawn frames for each stride instead of 16, eight directions instead of four, and legs that follow the ground covered, so the feet no longer slide. Kit walks the same way.
+- The score is newly written and orchestrated for strings, woodwind, harp, horn, choir and celesta, with warm highs. The orchestra gathers as the isle wakes, or as a creature calms.
+- The concert grand blends its recorded strengths and stands in a darker, wooden hall.
+- Encounters take place on open ground.
+- Buttons show numbers for a computer keyboard and piano keys for a controller.
+
+### Fixed
+
+- Keys that did nothing: after a mouse click on a button or a tick box, with the letters shown on the buttons, and right after a new question.
+- The number pad works. Holding a key down no longer answers several questions.
+
 ## [0.2.0] - 2026-12-23
 
 The prototype becomes a role-playing game. Look A, Overgrown dawn, is the chosen direction.

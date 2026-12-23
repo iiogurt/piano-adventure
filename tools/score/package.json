@@ -1,0 +1,8 @@
+{
+  "name": "score-tools",
+  "private": true,
+  "type": "module",
+  "description": "Renders the orchestral score and the extra keyboard sounds into public/",
+  "scripts": { "render": "node render.mjs" },
+  "dependencies": { "generaluser": "1.47.1", "spessasynth_core": "4.4.16" }
+}

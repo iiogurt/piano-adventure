@@ -35,11 +35,11 @@ const KEY_CODES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG
 /** Lets someone without a controller try the game. Shift plays loudly. */
 export function connectComputerKeyboard(listen: Listener, enabled: () => boolean): void {
   const held = new Set<string>();
-  const typing = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
+  const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'SELECT' || (t instanceof HTMLInputElement && t.type !== 'checkbox'));
   addEventListener('keydown', (e) => {
     if (!enabled() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
     const i = KEY_CODES.indexOf(e.code);
-    if (i < 0 && e.code !== 'Space') return;
+    if (i < 0 && (e.code !== 'Space' || e.target instanceof HTMLButtonElement)) return;
     e.preventDefault();
     held.add(e.code);
     if (i < 0) listen({ type: 'cc', channel: 0, controller: 64, value: 127 }, 'Computer keyboard');

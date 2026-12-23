@@ -7,7 +7,7 @@ Each version ends with something to play. A version is done when its check is me
 Prove that real playing can drive an encounter.
 **Check:** three encounters work on a KeyLab 88 mk3 with real hands. *The code is tested with simulated MIDI. The check on hardware is still open.*
 
-## 0.2 A role-playing game (this version)
+## 0.2 A role-playing game (done)
 
 - Look chosen: A, Overgrown dawn.
 - Walking, talking, choices, quests, shop, turn-based encounters and character growth, in one chapter with three places.
@@ -16,16 +16,22 @@ Prove that real playing can drive an encounter.
 
 **Check:** somebody who has not seen the game finishes the chapter on a real keyboard without asking for help, and wants the next one. *Not done yet.*
 
-## 0.3 One finished place
+## 0.3 Feel (this version)
 
-- The Sleeping Bridge at final quality: more poses for everyone, weather, lip and hand movement, a recorded score.
+- People and creatures in the perspective of the world, natural walking, controls that always answer, a richer score and a choice of piano sounds.
+
+**Check:** the player who asked for this finds the walking, the controls and the music right. *Waiting for that play test.*
+
+## 0.4 One finished place
+
+- The Sleeping Bridge at final quality: more poses for everyone, weather, lip and hand movement, idle movement for the villagers, a score recorded by players.
 - Balance courage, prices and rewards from real play.
 - Final notation and key display, readable from the piano bench.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.4 First Light Valley
+## 0.5 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -33,11 +39,10 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.5 to 0.8 The isles
+## 0.6 to 0.8 The isles
 
-- 0.5 Millwright's Reach and Lantern Marsh
-- 0.6 Belfry Wood and Twin Peaks (bass clef, both hands)
-- 0.7 The Glass Tide
+- 0.6 Millwright's Reach, Lantern Marsh and Belfry Wood
+- 0.7 Twin Peaks (bass clef, both hands) and the Glass Tide
 - 0.8 Vesper's Palace, free play and recordings to share
 
 ## 0.9 Beta

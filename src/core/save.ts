@@ -1,3 +1,4 @@
+import { DEFAULT_SOUND, PIANOS, type PianoId, type Sound } from '../content/sound';
 import { ACTIONS, FEATURES, PROFILES, profileById, type Bindings, type ControlId, type Feature } from '../midi/profiles';
 import type { KnobMode } from '../midi/mapper';
 import { newRpg, parseRpg, type Rpg } from './rpg';
@@ -11,6 +12,8 @@ export interface Save {
   learned: Bindings;
   knobMode: KnobMode;
   touch: TouchRange;
+  /** Missing in saves before 0.3. */
+  sound: Sound;
   skills: SkillLevels;
   finished: Record<string, number>;
   /** The adventure. Missing in saves from 0.1, which then start it fresh. */
@@ -27,7 +30,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, skills: newSkills(), finished: {}, rpg: newRpg() };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, skills: newSkills(), finished: {}, rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -52,6 +55,10 @@ export function parseSave(text: string | null): Save {
     const softMax = num(raw.touch.softMax, 1, 126, DEFAULT_TOUCH.softMax);
     const loudMin = num(raw.touch.loudMin, 2, 127, DEFAULT_TOUCH.loudMin);
     if (softMax < loudMin) save.touch = { softMax, loudMin };
+  }
+  if (isObj(raw.sound)) {
+    const { piano, room, music } = raw.sound;
+    save.sound = { piano: typeof piano === 'string' && Object.hasOwn(PIANOS, piano) ? (piano as PianoId) : DEFAULT_SOUND.piano, room: num(room, 0, 1, DEFAULT_SOUND.room), music: num(music, 0, 1, DEFAULT_SOUND.music) };
   }
   if (isObj(raw.skills)) for (const s of SKILLS) save.skills[s] = num(raw.skills[s], 0, 1, 0);
   if (isObj(raw.finished)) for (const [k, v] of Object.entries(raw.finished)) save.finished[k] = num(v, 0, 1e6, 0);

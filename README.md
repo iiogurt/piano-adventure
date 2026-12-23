@@ -6,9 +6,9 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 
 | Talk and choose | Trade | Encounter |
 | --- | --- | --- |
-| ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Playing for The Later](docs/screenshots/encounter.jpg) |
+| ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.2.0, prototype.** One chapter is playable from start to end. These are pictures of the running game.
+**Status: 0.3.0, prototype.** One chapter is playable from start to end. These are pictures of the running game.
 
 ## Play the prototype
 
@@ -27,9 +27,11 @@ Open the address it prints, plug in your keyboard and allow MIDI when the browse
 | To | Use |
 | --- | --- |
 | Walk | Mouse click, arrow keys or WASD, or pads 2, 5, 6 and 7 |
-| Talk, trade, play | E, Enter, a click, or pad 8 |
-| Answer | Mouse, number keys, or the white key shown on the button |
-| Open the menu | Esc |
+| Talk, trade, play | E, Enter, Space, a click, or pad 8 |
+| Answer | Mouse, number keys, arrows and Enter, or the white key shown on the button |
+| Leave a talk, a shop or an encounter | Esc, the button on screen, or Stop on the controller |
+| Open the menu | Esc or M. Then numbers or arrows and Enter |
+| Choose how your piano sounds | Menu, Sound |
 
 Without a controller, use the keys A to ; for notes, Shift for loud and the space bar for the pedal. Progress is saved in the browser.
 
@@ -55,8 +57,9 @@ The Arturia KeyLab 88 mk3 has a full profile. There are also profiles for 61 key
 ```text
 src/midi      reading MIDI, controller profiles, mapping to game actions
 src/core      following a phrase, skills, encounters, trade, walking, saves
-src/content   places, story, quests, tunes and score
+src/content   places, story, quests, tunes and sound choices
 src/audio     instruments and adaptive score
+tools/score   the written score, and the program that records it
 src/ui        world, notation, choices, instrument setup, styles
 src/game.ts   puts it together
 tests         unit tests (npm test)

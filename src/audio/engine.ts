@@ -1,10 +1,13 @@
+import type { PianoId, Sound } from '../content/sound';
+
 /**
- * The band: a sampled concert grand for the player, and sampled strings, harp
- * and flute for the score. Everything runs on one Web Audio clock.
+ * The player's instrument, with a choice of voices, and the small answers of the
+ * world. The recorded score comes in at `music`. Everything runs on one clock.
  */
-export const LAYERS = ['piano', 'strings', 'bells', 'beat'] as const;
+export const LAYERS = ['piano', 'music', 'world', 'beat'] as const;
 export type Layer = (typeof LAYERS)[number];
-export type Instrument = 'piano' | 'cello' | 'violin' | 'harp' | 'flute';
+type Set_ = 'strings' | 'harp' | 'flute' | 'clarinet' | 'bassoon' | 'electric' | 'celesta';
+export type Instrument = 'piano' | Exclude<Set_, 'electric'>;
 
 const freq = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const NAMES: Record<string, number> = { C: 0, Ds: 3, D: 2, E: 4, F: 5, Fs: 6, G: 7, A: 9, B: 11 };
@@ -15,14 +18,28 @@ const midiOf = (name: string): number => {
 /** Recorded strengths of the piano, and the key velocity each was played at. */
 const STRENGTHS: [layer: number, velocity: number][] = [[3, 26], [8, 64], [13, 104]];
 const PIANO_NOTES = ['A0', ...[1, 2, 3, 4, 5, 6, 7].flatMap((o) => [`C${o}`, `Ds${o}`, `Fs${o}`, `A${o}`]), 'C8'];
-const BAND: Record<Exclude<Instrument, 'piano'>, { notes: string; layer: Layer; level: number; attack: number }> = {
-  cello: { notes: 'C2 F2 A2 D3 G3 C4 F4 A4', layer: 'strings', level: 0.3, attack: 0.12 },
-  violin: { notes: 'G3 C4 E4 A4 C5 E5 G5 A5', layer: 'strings', level: 0.26, attack: 0.09 },
-  harp: { notes: 'C3 G3 D4 A4 C5 E5 G5 B5 D6', layer: 'bells', level: 0.6, attack: 0.002 },
-  flute: { notes: 'C4 E4 A4 C5 E5 A5', layer: 'bells', level: 0.2, attack: 0.05 },
+/** Recorded notes of the other instruments, and how each one speaks. */
+const BAND: Record<Set_, { notes: number[]; level: number; attack: number; tail: number }> = {
+  strings: { notes: [36, 43, 48, 53, 58, 63, 68, 72, 77, 82, 87], level: 0.5, attack: 0.22, tail: 0.45 },
+  harp: { notes: [36, 43, 48, 53, 58, 63, 68, 72, 77, 82, 87], level: 0.7, attack: 0.002, tail: 0.5 },
+  flute: { notes: [60, 65, 70, 75, 80, 84], level: 0.3, attack: 0.05, tail: 0.14 },
+  clarinet: { notes: [50, 55, 60, 65, 70, 75], level: 0.35, attack: 0.05, tail: 0.14 },
+  bassoon: { notes: [36, 41, 46, 51, 56, 60], level: 0.45, attack: 0.04, tail: 0.12 },
+  electric: { notes: [36, 41, 46, 51, 56, 60, 65, 70, 75, 80, 84, 89], level: 0.8, attack: 0.002, tail: 0.12 },
+  celesta: { notes: [48, 55, 60, 65, 70, 75, 80, 84, 89], level: 0.7, attack: 0.002, tail: 0.3 },
+};
+/** What sounds under one key. `soft` picks the gentlest recording of the grand at any strength. */
+interface Blend { grand?: { level: number; soft?: boolean; attack?: number }; add?: [Set_, level: number, attack: number]; warmth: number; air: number; cutoff: number; room: number; release: number; shimmer?: number }
+const BLENDS: Record<PianoId, Blend> = {
+  grand: { grand: { level: 1 }, warmth: 2.5, air: -2.5, cutoff: 15000, room: 1, release: 0.11 },
+  felt: { grand: { level: 0.95, soft: true, attack: 0.012 }, warmth: 4, air: -7, cutoff: 2400, room: 1.15, release: 0.16 },
+  strings: { grand: { level: 0.92 }, add: ['strings', 0.34, 0.38], warmth: 2, air: -3, cutoff: 11000, room: 1.35, release: 0.24 },
+  electric: { add: ['electric', 0.28, 0.002], warmth: 2, air: -2, cutoff: 7000, room: 0.8, release: 0.12, shimmer: 0.3 },
+  celesta: { grand: { level: 0.25, soft: true }, add: ['celesta', 0.38, 0.002], warmth: 1, air: -2, cutoff: 9000, room: 1.4, release: 0.3 },
+  harp: { add: ['harp', 0.34, 0.002], warmth: 1.5, air: -1, cutoff: 12000, room: 1.2, release: 0.4 },
 };
 
-interface Voice { gain: GainNode; src: AudioScheduledSourceNode; held: boolean }
+interface Voice { gain: GainNode; srcs: AudioScheduledSourceNode[]; held: boolean; release: number }
 type Sample = { note: number; buffer: AudioBuffer };
 
 export class AudioEngine {
@@ -31,10 +48,14 @@ export class AudioEngine {
   private tone = this.ctx.createBiquadFilter();
   private reverb = this.ctx.createConvolver();
   private layers = {} as Record<Layer, GainNode>;
-  /** The score's own way into each layer, so it can step back when the player plays. */
-  private score = {} as Record<Layer, GainNode>;
+  /** The score comes in here, apart from the layers so it can step back when the player plays. */
+  readonly music = this.ctx.createGain();
+  private musicLevel = this.ctx.createGain();
+  private wet = this.ctx.createGain();
+  private voice: PianoId = 'grand';
+  private body = { in: this.ctx.createGain(), warmth: this.ctx.createBiquadFilter(), air: this.ctx.createBiquadFilter(), cutoff: this.ctx.createBiquadFilter(), room: this.ctx.createGain(), shimmer: this.ctx.createGain(), pan: this.ctx.createStereoPanner() };
   private piano = new Map<number, Sample[]>();
-  private band = new Map<Instrument, Sample[]>();
+  private band = new Map<Set_, Sample[]>();
   private voices = new Map<number, Voice>();
   private pedal = false;
   private noise: AudioBuffer;
@@ -49,20 +70,33 @@ export class AudioEngine {
     this.tone.frequency.value = 18000;
     this.master.gain.value = 0.85;
     this.tone.connect(this.master).connect(limiter).connect(ctx.destination);
-    const wet = ctx.createGain();
-    wet.gain.value = 0.3;
-    this.reverb.buffer = this.hall(2.6);
-    this.reverb.connect(wet).connect(this.master);
-    const levels: Record<Layer, number> = { piano: 1, strings: 0.8, bells: 0.7, beat: 0.6 };
+    this.wet.gain.value = 0.45;
+    this.reverb.buffer = this.hall(3);
+    this.reverb.connect(this.wet).connect(this.master);
+    const levels: Record<Layer, number> = { piano: 1, music: 1, world: 0.7, beat: 0.6 };
     for (const name of LAYERS) {
       const g = ctx.createGain();
       g.gain.value = levels[name];
       g.connect(this.tone);
-      if (name !== 'beat') g.connect(this.reverb);
       this.layers[name] = g;
-      this.score[name] = ctx.createGain();
-      this.score[name].connect(g);
     }
+    this.layers.world.connect(this.reverb);
+    // The recordings bring their own hall along.
+    this.music.connect(this.musicLevel).connect(this.layers.music);
+
+    const b = this.body;
+    b.warmth.type = 'lowshelf';
+    b.warmth.frequency.value = 260;
+    b.air.type = 'highshelf';
+    b.air.frequency.value = 3800;
+    b.cutoff.type = 'lowpass';
+    b.cutoff.Q.value = 0.3;
+    b.in.connect(b.warmth).connect(b.air).connect(b.cutoff).connect(b.pan).connect(this.layers.piano);
+    this.layers.piano.connect(b.room).connect(this.reverb);
+    const slow = ctx.createOscillator();
+    slow.frequency.value = 4.2;
+    slow.connect(b.shimmer).connect(b.pan.pan);
+    slow.start();
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -91,8 +125,8 @@ export class AudioEngine {
     void (async () => {
       await Promise.all(Object.entries(BAND).map(async ([name, b]) => {
         const into: Sample[] = [];
-        await Promise.all(b.notes.split(' ').map((n) => get(`./ins/${name}/${n}.mp3`, midiOf(n), into)));
-        if (into.length) this.band.set(name as Instrument, into);
+        await Promise.all(b.notes.map((n) => get(`./ins/${name}/${n}.mp3`, n, into)));
+        if (into.length) this.band.set(name as Set_, into);
       }));
       await strength(3);
       await strength(13);
@@ -112,9 +146,22 @@ export class AudioEngine {
   setBrightness(level: number): void {
     this.tone.frequency.setTargetAtTime(500 * 2 ** (level * 5.2), this.ctx.currentTime, 0.03);
   }
+  /** The player's taste: which piano, how large the room, how loud the music. */
+  apply(sound: Sound): void {
+    const t = this.ctx.currentTime;
+    const v = BLENDS[(this.voice = sound.piano)];
+    const b = this.body;
+    b.warmth.gain.setTargetAtTime(v.warmth, t, 0.03);
+    b.air.gain.setTargetAtTime(v.air, t, 0.03);
+    b.cutoff.frequency.setTargetAtTime(v.cutoff, t, 0.03);
+    b.room.gain.setTargetAtTime(v.room, t, 0.03);
+    b.shimmer.gain.setTargetAtTime(v.shimmer ?? 0, t, 0.03);
+    this.wet.gain.setTargetAtTime(sound.room, t, 0.05);
+    this.musicLevel.gain.setTargetAtTime(sound.music * 1.3, t, 0.05);
+  }
   /** 1 is full score, 0 leaves the player alone with the piano. */
   duck(level: number, seconds = 0.5): void {
-    for (const l of LAYERS) this.score[l].gain.setTargetAtTime(level, this.ctx.currentTime, seconds);
+    this.music.gain.setTargetAtTime(level, this.ctx.currentTime, seconds);
   }
 
   private near(list: Sample[], note: number): Sample {
@@ -126,28 +173,48 @@ export class AudioEngine {
     src.playbackRate.value = 2 ** ((note - sample.note) / 12);
     return src;
   }
-  /** Picks the recording closest in strength, and scales it to the exact velocity. */
-  private hammer(note: number, velocity: number): { src: AudioScheduledSourceNode; level: number } {
-    const [layer, ref] = STRENGTHS.filter(([l]) => this.piano.has(l))
-      .reduce((a, b) => (Math.abs(b[1] - velocity) < Math.abs(a[1] - velocity) ? b : a), [8, 64]);
-    const list = this.piano.get(layer);
-    const level = 1.7 * Math.min(1.7, Math.max(0.35, (velocity / ref) ** 0.8));
-    if (list) return { src: this.source(this.near(list, note), note), level };
-    const o = this.ctx.createOscillator(); // no samples at all: a plain tone beats silence
-    o.type = 'triangle';
-    o.frequency.value = freq(note);
-    return { src: o, level: velocity / 500 };
+  /** The two recordings around this strength, blended, so loudness grows without steps in the tone. */
+  private hammer(note: number, velocity: number, soft = false): { src: AudioScheduledSourceNode; level: number }[] {
+    const have = STRENGTHS.filter(([l]) => this.piano.has(l) && (!soft || l === STRENGTHS[0]![0]));
+    if (!have.length) {
+      if (soft) return this.hammer(note, velocity);
+      const o = this.ctx.createOscillator(); // no samples at all: a plain tone beats silence
+      o.type = 'triangle';
+      o.frequency.value = freq(note);
+      return [{ src: o, level: velocity / 500 }];
+    }
+    const over = have.find(([, v]) => v >= velocity) ?? have.at(-1)!;
+    const under = have.findLast(([, v]) => v <= velocity) ?? have[0]!;
+    const x = over === under ? 1 : (velocity - under[1]) / (over[1] - under[1]);
+    return ([[under, Math.sqrt(1 - x)], [over, Math.sqrt(x)]] as const).filter(([, part]) => part > 0.05).map(([[layer, ref], part]) => ({
+      src: this.source(this.near(this.piano.get(layer)!, note), note),
+      level: part * 1.7 * Math.min(1.7, Math.max(0.35, (velocity / ref) ** 0.8)),
+    }));
   }
 
   noteOn(note: number, velocity: number): void {
     const t = this.ctx.currentTime;
     this.fade(this.voices.get(note), 0.04);
-    const { src, level } = this.hammer(note, velocity);
+    const v = BLENDS[this.voice];
     const gain = this.ctx.createGain();
-    gain.gain.value = level;
-    src.connect(gain).connect(this.layers.piano);
-    src.start(t);
-    this.voices.set(note, { gain, src, held: true });
+    const srcs: AudioScheduledSourceNode[] = [];
+    const part = (src: AudioScheduledSourceNode, level: number, attack: number) => {
+      const g = this.ctx.createGain();
+      if (attack > 0.005) {
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(level, t + attack);
+      } else g.gain.value = level;
+      src.connect(g).connect(gain);
+      src.start(t);
+      srcs.push(src);
+    };
+    const add = v.add && this.band.get(v.add[0]);
+    // Until the chosen voice has loaded, the grand stands in for it.
+    const grand = v.grand ?? (add ? null : { level: 1 });
+    if (grand) for (const h of this.hammer(note, velocity, 'soft' in grand && grand.soft)) part(h.src, h.level * grand.level, ('attack' in grand && grand.attack) || 0);
+    if (v.add && add) part(this.source(this.near(add, note), note), v.add[1] * 1.5 * (velocity / 80) ** 1.1, v.add[2]);
+    gain.connect(this.body.in);
+    this.voices.set(note, { gain, srcs, held: true, release: v.release });
   }
   noteOff(note: number): void {
     const v = this.voices.get(note);
@@ -164,28 +231,27 @@ export class AudioEngine {
     for (const [n, v] of [...this.voices]) this.release(n, v);
   }
 
-  /** Plays one note of the score, or of the world answering the player. */
-  play(ins: Instrument, note: number, when: number, seconds: number, level = 1, score = true): void {
+  /** Plays one note of the world: a voice, or an answer to the player. */
+  play(ins: Instrument, note: number, when: number, seconds: number, level = 1): void {
     const t = Math.max(when, this.ctx.currentTime);
-    const to = (l: Layer) => (score ? this.score[l] : this.layers[l]);
     const gain = this.ctx.createGain();
+    gain.connect(this.layers.world);
     let src: AudioScheduledSourceNode;
+    let tail = 0.5;
     if (ins === 'piano') {
-      const h = this.hammer(note, 30 + 60 * level);
+      const h = this.hammer(note, 30 + 60 * level).at(-1)!;
       src = h.src;
       gain.gain.setValueAtTime(h.level * 0.7, t);
-      gain.connect(to('piano'));
     } else {
       const list = this.band.get(ins);
       if (!list) return;
       const b = BAND[ins];
+      tail = b.tail;
       src = this.source(this.near(list, note), note);
       gain.gain.setValueAtTime(0, t);
       gain.gain.linearRampToValueAtTime(b.level * level, t + b.attack);
-      gain.connect(to(b.layer));
     }
     const end = t + seconds;
-    const tail = ins === 'harp' || ins === 'piano' ? 0.5 : 0.16;
     gain.gain.setTargetAtTime(0, end, tail);
     src.connect(gain);
     src.start(t);
@@ -196,20 +262,18 @@ export class AudioEngine {
   swell(note: number): void {
     const t = this.ctx.currentTime;
     const root = 48 + (note % 12);
-    this.play('cello', root, t, 3, 1, false);
-    this.play('violin', root + 19, t + 0.1, 3, 0.8, false);
-    this.play('violin', root + 24, t + 0.25, 3, 0.7, false);
-    [12, 19, 24, 31, 36].forEach((i, k) => this.play('harp', root + i, t + 0.1 + k * 0.09, 1.5, 0.7, false));
+    [0, 7, 16, 24].forEach((i, k) => this.play('strings', root + i, t + k * 0.12, 2.6, 0.75 - k * 0.08));
+    [12, 19, 24, 31, 36].forEach((i, k) => this.play('harp', root + i, t + 0.1 + k * 0.09, 1.5, 0.6));
   }
   bell(note: number, delay = 0): void {
-    this.play('harp', Math.min(91, note + 12), this.ctx.currentTime + delay, 0.8, 0.5, false);
+    this.play('celesta', Math.min(91, note + 12), this.ctx.currentTime + delay, 0.8, 0.4);
   }
   /** Rows of the pads: low drum, hand drum, shaker, chime. */
-  drum(pad: number, velocity: number, when = this.ctx.currentTime, score = false): void {
+  drum(pad: number, velocity: number, when = this.ctx.currentTime): void {
     const v = velocity / 127;
     const row = Math.floor((pad - 1) / 4);
     const step = (pad - 1) % 4;
-    const to = score ? this.score.beat : this.layers.beat;
+    const to = this.layers.beat;
     if (row === 3) return this.bell([60, 64, 67, 72][step]!);
     if (row === 2) return this.hit(to, 0.5 * v, 5000 + step * 1200, 0.05 + step * 0.04, when);
     const o = this.ctx.createOscillator();
@@ -224,7 +288,7 @@ export class AudioEngine {
     o.stop(when + 0.4);
   }
   footstep(): void {
-    this.hit(this.layers.beat, 0.1, 380 + Math.random() * 220, 0.07);
+    this.hit(this.layers.beat, 0.07, 300 + Math.random() * 160, 0.09);
   }
 
   get beating(): boolean {
@@ -270,7 +334,7 @@ export class AudioEngine {
     s.stop(t + length);
   }
   private release(note: number, v: Voice): void {
-    this.fade(v, 0.09);
+    this.fade(v, v.release);
     if (this.voices.get(note) === v) this.voices.delete(note);
   }
   private fade(v: Voice | undefined, seconds: number): void {
@@ -278,14 +342,23 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     v.gain.gain.cancelScheduledValues(t);
     v.gain.gain.setTargetAtTime(0, t, seconds);
-    v.src.stop(t + seconds * 7);
+    v.srcs.forEach((s) => s.stop(t + seconds * 7));
   }
+  /** A wooden hall: a few early echoes, then a tail that darkens as it dies away. */
   private hall(seconds: number): AudioBuffer {
-    const n = Math.floor(this.ctx.sampleRate * seconds);
-    const b = this.ctx.createBuffer(2, n, this.ctx.sampleRate);
+    const { sampleRate } = this.ctx;
+    const n = Math.floor(sampleRate * seconds);
+    const b = this.ctx.createBuffer(2, n, sampleRate);
     for (let c = 0; c < 2; c++) {
       const d = b.getChannelData(c);
-      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2;
+      let low = 0;
+      for (let i = Math.floor(sampleRate * 0.022); i < n; i++) {
+        const x = i / n;
+        const open = 0.42 * (1 - x) ** 2 + 0.03;
+        low += open * (Math.random() * 2 - 1 - low);
+        d[i] = low * Math.exp(-5.5 * x) * Math.min(1, x * 40);
+      }
+      for (const [ms, level] of [[13, 0.16], [21, 0.12], [34, 0.1], [47, 0.07]] as const) d[Math.floor((sampleRate * (ms + c * 3.7)) / 1000)]! += level;
     }
     return b;
   }

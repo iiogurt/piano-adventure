@@ -1,0 +1,92 @@
+/**
+ * The score. Every cue is a loop in three layers of equal length:
+ *   base  always there, the breath of the place
+ *   tune  joins when the first people have been helped
+ *   full  joins when the place wakes up
+ * Lines are written "E5:1.5 r:1", one string for each bar.
+ */
+const V = { // sound, level, place from left to right, how much hall
+  strings: { program: 48, volume: 84, pan: 58, hall: 70 },
+  slow: { program: 49, volume: 92, pan: 70, hall: 80 },
+  cello: { program: 42, volume: 84, pan: 82, hall: 60 },
+  bass: { program: 43, volume: 88, pan: 74, hall: 40 },
+  pizz: { program: 45, volume: 92, pan: 50, hall: 60 },
+  harp: { program: 46, volume: 92, pan: 40, hall: 70 },
+  choir: { program: 52, volume: 62, pan: 64, hall: 95 },
+  horn: { program: 60, volume: 72, pan: 44, hall: 85 },
+  oboe: { program: 68, volume: 62, pan: 60, hall: 75 },
+  bassoon: { program: 70, volume: 76, pan: 72, hall: 60 },
+  clarinet: { program: 71, volume: 78, pan: 56, hall: 70 },
+  flute: { program: 73, volume: 76, pan: 68, hall: 80 },
+  celesta: { program: 8, volume: 72, pan: 84, hall: 85 },
+  warm: { program: 89, volume: 48, pan: 64, hall: 80 },
+  timpani: { program: 47, volume: 78, pan: 64, hall: 80 },
+};
+const line = (voice, bars, velocity = 74, shift = 0) => ({ ...V[voice], kind: 'line', bars, velocity, shift });
+const pad = (voice, velocity = 60, low = 55, high = 74) => ({ ...V[voice], kind: 'pad', velocity, low, high });
+const bass = (voice, velocity = 66, shift = 0) => ({ ...V[voice], kind: 'bass', velocity, shift });
+/** Steps of the chord, two to a beat. A dot is a rest. */
+const roll = (voice, pattern, velocity = 58, low = 60) => ({ ...V[voice], kind: 'roll', pattern, velocity, low });
+const hits = (voice, pattern, velocity = 60) => ({ ...V[voice], kind: 'hits', pattern, velocity });
+
+const theme = [
+  'E5:1.5 G5:.5 A5:1 G5:1', 'E5:2 D5:1 C5:1', 'D5:1.5 E5:.5 G5:1 E5:1', 'D5:3 r:1',
+  'E5:1.5 G5:.5 A5:1 C6:1', 'G5:2 E5:1 C5:1', 'D5:1 F5:1 E5:1 D5:1', 'D5:3 G4:1',
+  'C5:1.5 D5:.5 E5:1 A5:1', 'A5:2 G5:1 F5:1', 'G5:1.5 E5:.5 C5:2', 'D5:3 r:1',
+  'A5:1 G5:1 F5:1 C5:1', 'E5:2 G5:2', 'F5:1 E5:1 D5:1 A4:1', 'C5:2 D5:2',
+];
+const themeUnder = ['G4:4', 'E4:2 G4:2', 'B3:4', 'D4:2 B3:2', 'A4:4', 'G4:4', 'F4:2 A4:2', 'G4:4', 'E4:4', 'F4:2 A4:2', 'E4:4', 'D4:2 B3:2', 'A4:4', 'B4:4', 'A4:2 F4:2', 'G4:4'];
+const bridge = [
+  'C5:2 A4:1 C5:1', 'G4:3 r:1', 'F4:1 A4:1 E5:2', 'C5:3 r:1', 'D5:2 F5:1 D5:1', 'C5:3 A4:1',
+  'Bb4:1 D5:1 G4:2', 'G4:3 r:1', 'A4:1.5 D5:.5 E5:2', 'F5:2 D5:2', 'C5:1 A4:1 F4:2', 'G4:4',
+];
+const hollow = ['r:2 E4:1 B4:1', 'C5:3 A4:1', 'G4:4', 'B4:3 r:1', 'F4:1 A4:1 E5:2', 'C5:4', 'D5:2 B4:2', 'G#4:4'];
+const battle = [
+  'A4:1 C5:.5 E5:.5 D5:1 C5:1', 'B4:1.5 C5:.5 A4:2', 'A4:1 C5:.5 F5:.5 E5:1 C5:1', 'B4:3 r:1',
+  'E5:1 D5:.5 C5:.5 A4:2', 'G4:1 C5:1 E5:2', 'F5:1 E5:.5 D5:.5 A4:2', 'G#4:1 B4:1 E4:2',
+  'A4:1 C5:1 F5:2', 'G5:1 F5:.5 E5:.5 D5:2', 'E5:1.5 D5:.5 C5:2', 'C5:1 B4:1 A4:2',
+  'D5:1 F5:.5 E5:.5 D5:2', 'C5:1 B4:1 C5:1 E5:1', 'D5:1 B4:1 G#4:2', 'A4:3 r:1',
+];
+const answer = (bars, from) => bars.map((b, i) => (i % 8 >= from ? b : 'r:4'));
+
+export const CUES = {
+  village: {
+    bpm: 72,
+    chords: 'Cadd9 Am7 Em7 G/B Fmaj7 C/E Dm7 Gsus4 Am7 Fmaj7 C/G G/B Fmaj7 Em7 Dm7 Gsus4',
+    base: [pad('slow', 56), pad('warm', 46, 52, 70), bass('cello', 62), bass('bass', 58, -12), roll('harp', '0 1 2 3 4 3 2 1', 56), hits('celesta', '. . . . . . 4 .', 40)],
+    tune: [line('clarinet', theme.map((b, i) => (i < 8 ? b : 'r:4')), 72), line('flute', answer(theme, 0).map((b, i) => (i >= 8 ? b : 'r:4')), 72), line('horn', themeUnder, 50)],
+    full: [line('strings', theme, 70), line('slow', theme, 56, -12), pad('choir', 52, 57, 74), roll('pizz', '0 . 2 . 1 . 2 .', 54, 55), hits('timpani', 'b . . . . . . .', 38)],
+  },
+  bridge: {
+    bpm: 56,
+    chords: 'Fmaj7 C/E Dm9 Am7 Bbmaj7 F/A Gm7 Csus4 Dm9 Bbmaj7 F/C C',
+    base: [pad('slow', 50, 53, 72), pad('warm', 46, 50, 68), bass('cello', 56), roll('harp', '0 . 2 . 4 . 3 .', 52, 58), hits('celesta', '. . . 3 . . . 5', 36)],
+    tune: [line('flute', bridge, 66), line('clarinet', bridge.map((b, i) => (i % 4 > 1 ? b : 'r:4')), 48, -12), bass('bass', 54, -12)],
+    full: [line('strings', bridge, 62), pad('choir', 54, 55, 74), pad('horn', 40, 50, 62), roll('harp', '. 1 . 3 . 5 . 4', 46, 67)],
+  },
+  hollow: {
+    bpm: 48,
+    chords: 'Am9 Fmaj7 C/G Em Dm9 Am Esus4 E7',
+    base: [pad('slow', 46, 48, 67), pad('choir', 44, 48, 65), bass('cello', 52), bass('bass', 54, -12), hits('celesta', '. . 3 . . . . 1', 34), hits('timpani', 'b . . . . . . .', 26)],
+    tune: [line('clarinet', hollow, 58), roll('harp', '0 . . 2 . . 3 .', 46, 57)],
+    full: [line('strings', hollow, 60, 12), line('horn', hollow, 46), pad('strings', 46, 60, 76)],
+  },
+  battle: {
+    bpm: 96,
+    chords: 'Am Am/G Fmaj7 E7 Am C Dm E7 Fmaj7 G C/E Am Dm Am/E E7 Am',
+    base: [roll('pizz', '0 2 1 2 3 2 1 2', 62, 57), bass('pizz', 74, -12), pad('slow', 44, 55, 72), hits('bass', 'b . . . f . . .', 66), hits('timpani', 'b . . . . . f .', 46)],
+    tune: [line('clarinet', battle, 70), line('bassoon', battle, 58, -12)],
+    full: [line('strings', battle, 72), line('strings', battle, 58, -12), pad('horn', 50, 52, 66), roll('celesta', '. 3 . 4 . 3 . 5', 42, 69), pad('choir', 44, 57, 72)],
+  },
+};
+
+/** Extra keyboards and small answers of the world, recorded note by note. */
+export const SETS = {
+  electric: { program: 4, notes: 'C2 F2 Bb2 Eb3 Ab3 C4 F4 Bb4 Eb5 Ab5 C6 F6', seconds: 3.4, velocity: 84 },
+  celesta: { program: 8, notes: 'C3 G3 C4 F4 Bb4 Eb5 Ab5 C6 F6', seconds: 2.4, velocity: 90 },
+  harp: { program: 46, notes: 'C2 G2 C3 F3 Bb3 Eb4 Ab4 C5 F5 Bb5 Eb6', seconds: 2.8, velocity: 84 },
+  strings: { program: 49, notes: 'C2 G2 C3 F3 Bb3 Eb4 Ab4 C5 F5 Bb5 Eb6', seconds: 5, velocity: 80 },
+  flute: { program: 73, notes: 'C4 F4 Bb4 Eb5 Ab5 C6', seconds: 1.6, velocity: 80 },
+  clarinet: { program: 71, notes: 'D3 G3 C4 F4 Bb4 Eb5', seconds: 1.6, velocity: 80 },
+  bassoon: { program: 70, notes: 'C2 F2 Bb2 Eb3 Ab3 C4', seconds: 1.6, velocity: 84 },
+};

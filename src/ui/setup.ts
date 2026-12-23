@@ -1,3 +1,5 @@
+import type { AudioEngine } from '../audio/engine';
+import { PIANOS, type PianoId } from '../content/sound';
 import type { Save } from '../core/save';
 import { calibrateTouch } from '../core/touch';
 import type { InputMapper, KnobMode } from '../midi/mapper';
@@ -16,8 +18,8 @@ const FEATURE_TEXT: Record<Feature, [string, string]> = {
 const TEACHABLE: [ControlId, string][] = [
   ['pad:2', 'Walk up'], ['pad:5', 'Walk left'], ['pad:6', 'Walk down'], ['pad:7', 'Walk right'], ['pad:8', 'Talk or open'],
   ['action:play', 'Hear the phrase, or talk'], ['action:loop', 'Start the phrase again'], ['action:metronome', 'Beat on or off'],
-  ['action:tap', 'Tap the tempo'], ['action:stop', 'Leave, or open the menu'], ['fader:1', 'Piano level'], ['fader:2', 'Strings level'],
-  ['fader:3', 'Harp and flute level'], ['fader:4', 'Beat level'], ['fader:9', 'Overall level'], ['knob:1', 'Brightness'],
+  ['action:tap', 'Tap the tempo'], ['action:stop', 'Leave, or open the menu'], ['fader:1', 'Piano level'], ['fader:2', 'Music level'],
+  ['fader:3', 'Level of voices and answers'], ['fader:4', 'Beat level'], ['fader:9', 'Overall level'], ['knob:1', 'Brightness'],
   ['sustain', 'Sustain pedal'], ['expression', 'Expression pedal'], ['light', 'Lantern light'],
 ];
 const KNOB_TEXT: Record<KnobMode, string> = { absolute: 'Absolute (default)', relative64: 'Relative, centre 64', twos: "Relative, two's complement", relative16: 'Relative, centre 16' };
@@ -31,11 +33,19 @@ export class Setup {
   private note = '';
   private teaching: ControlId | null = null;
 
-  constructor(private save: Save, private mapper: InputMapper, private store: () => void, private redraw: () => void) {}
+  constructor(private save: Save, private mapper: InputMapper, private audio: AudioEngine, private store: () => void, private redraw: () => void) {}
 
   get listening(): boolean {
     return this.measuring !== null;
   }
+  /** A short phrase, so the voice can be judged by ear. */
+  private preview(): void {
+    this.previewing.forEach(clearTimeout);
+    this.audio.allOff();
+    this.previewing = ([[0, 48, 60, 1700], [0, 64, 62, 420], [430, 67, 68, 420], [860, 72, 78, 420], [1290, 71, 66, 200], [1500, 67, 60, 1300], [1500, 55, 52, 1300], [1500, 76, 74, 1300]] as const).flatMap(([at, note, strength, long]) => [
+      setTimeout(() => this.audio.noteOn(note, strength), at), setTimeout(() => this.audio.noteOff(note), at + long)]);
+  }
+  private previewing: ReturnType<typeof setTimeout>[] = [];
   useProfile(id: string): void {
     const p = profileById(id);
     this.save.profileId = p.id;
@@ -67,6 +77,11 @@ export class Setup {
   /** Handles a click on the page. Returns false when it was not for this page. */
   click(d: DOMStringMap): boolean {
     if (d.profile) this.useProfile(d.profile);
+    else if (d.piano) {
+      this.save.sound.piano = d.piano as PianoId;
+      this.audio.apply(this.save.sound);
+      this.preview();
+    }
     else if (d.do === 'measure') this.measuring = { soft: [], loud: [] };
     else if (d.do === 'forget') {
       for (const k of Object.keys(this.save.learned)) delete this.save.learned[k];
@@ -87,7 +102,10 @@ export class Setup {
     return true;
   }
   change(t: EventTarget | null): void {
-    if (t instanceof HTMLInputElement && t.dataset.feature) this.save.features[t.dataset.feature as Feature] = t.checked;
+    if (t instanceof HTMLInputElement && t.dataset.sound) {
+      this.save.sound[t.dataset.sound as 'room' | 'music'] = Number(t.value);
+      this.audio.apply(this.save.sound);
+    } else if (t instanceof HTMLInputElement && t.dataset.feature) this.save.features[t.dataset.feature as Feature] = t.checked;
     else if (t instanceof HTMLSelectElement && t.id === 'knobs') this.save.knobMode = this.mapper.knobMode = t.value as KnobMode;
     else return;
     this.store();
@@ -103,6 +121,13 @@ export class Setup {
     const m = this.measuring;
     if (!m) return this.note || 'Every keyboard feels different. Play for a moment so the game knows yours.';
     return m.soft.length < 5 ? `Play softly: ${m.soft.length} of 5` : `Now play loudly: ${m.loud.length} of 5`;
+  }
+  soundHtml(): string {
+    const { sound } = this.save;
+    const slider = (id: 'room' | 'music', name: string, low: string, high: string) => `<label class="tick"><span>${name}<br><small>${low} to ${high}</small></span><input type="range" min="0" max="1" step="0.05" data-sound="${id}" value="${sound[id]}"></label>`;
+    return `<p>How should your piano sound? Pick one to hear it, or simply play while this page is open.</p>
+    <div class="grid">${Object.entries(PIANOS).map(([id, p]) => `<button class="choice" data-piano="${id}" aria-pressed="${id === sound.piano}"><span>${p.name}</span><small>${p.text}</small></button>`).join('')}</div>
+    <div class="columns"><section class="stack"><h3>Around it</h3>${slider('room', 'Room', 'small and close', 'a great hall')}${slider('music', 'Background music', 'silent', 'full')}</section></div>`;
   }
   html(): string {
     const { save, teaching } = this;
