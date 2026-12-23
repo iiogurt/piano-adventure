@@ -7,7 +7,7 @@ import { Choice } from '../src/ui/choice';
 import { CUES as MUSIC } from '../tools/score/music.mjs';
 import { CUES, mix } from '../src/audio/score';
 import { OPENING, TALK, type Stage } from '../src/content/story';
-import { FOES, quests, SCENES, colour } from '../src/content/world';
+import { FOES, HOME, quests, SCENES, colour } from '../src/content/world';
 import { calmOf, intentOf, startFight, takeTurn } from '../src/core/battle';
 import { Ground, type Pt } from '../src/core/nav';
 import { buy, level, maxCourage, newRpg, parseRpg, type Rpg, type SceneId } from '../src/core/rpg';
@@ -25,6 +25,7 @@ function stage(r: Rpg, pick: (n: number) => number): Stage {
     fight: async () => 'calm',
     give: async (n) => { r.echoes += n; },
     lean: () => {}, shop: async () => {}, songbook: async () => {}, rest: async () => {}, picture: () => {}, tick: () => {},
+    carry: async () => {}, hear: () => {}, owns: (i) => !!r.items[i],
   };
 }
 
@@ -37,13 +38,16 @@ describe('the story', () => {
       const s = stage(r, random);
       await OPENING(s);
       let visits = 0;
-      while (!r.flags.told && visits++ < 400) {
+      while (!r.flags.toldMarsh && visits++ < 900) {
         // Only visit people who can be reached through roads that are open.
-        const open: SceneId[] = ['village', ...(r.flags.mill ? ['bridge' as const] : []), ...(r.flags.mill && r.flags.lanterns && r.flags.clench ? ['hollow' as const] : [])];
+        const open: SceneId[] = ['village', ...(r.flags.mill ? ['bridge' as const] : []), ...(r.flags.mill && r.flags.lanterns && r.flags.clench ? ['hollow' as const] : []),
+          ...(r.flags.marsh ? ['landing' as const] : []), ...(r.flags.marsh && r.flags.oar ? ['reeds' as const] : []), ...(r.flags.marsh && r.flags.oar && r.flags.aloud && r.flags.murmur ? ['mere' as const] : [])];
         const here = open.flatMap((id) => SCENES[id].actors.filter((a) => a.when?.(r) ?? true));
         await TALK[here[random(here.length)]!.id]!(s);
       }
       expect(r.flags.told).toBe(true);
+      expect(r.flags.toldMarsh).toBe(true);
+      expect(quests(r).filter((q) => /lights that|Hush|sleeps/i.test(q.title)).every((q) => q.done)).toBe(true);
       expect(quests(r)[0]!.done).toBe(true);
     }
   });
@@ -52,11 +56,15 @@ describe('the story', () => {
   });
   it('brings colour back and never takes it away', () => {
     const r = newRpg();
-    let before = colour('village', r);
-    for (const f of ['mill', 'bird', 'flower1', 'awake']) {
-      r.flags[f] = true;
-      expect(colour('village', r)).toBeGreaterThanOrEqual(before);
-      before = colour('village', r);
+    for (const id of Object.keys(SCENES) as SceneId[]) {
+      let before = colour(id, r);
+      for (const f of ['mill', 'bird', 'flower1', 'awake', 'oar', 'hop', 'flower4', 'murmur', 'answer', 'aloud', 'mirror']) {
+        r.flags[f] = true;
+        expect(colour(id, r)).toBeGreaterThanOrEqual(before);
+        before = colour(id, r);
+      }
+      expect(before).toBe(1);
+      r.flags = {};
     }
   });
 });
@@ -65,7 +73,7 @@ describe('the ground', () => {
   it('has a way from every road in to everyone and to every road out', () => {
     for (const s of Object.values(SCENES)) {
       const g = new Ground(s.floor, s.blocks);
-      const ins: Pt[] = [...Object.values(SCENES).flatMap((o) => o.exits.filter((e) => e.to === s.id).map((e) => e.at)), ...(s.id === 'village' ? [[860, 780] as Pt] : [])];
+      const ins: Pt[] = [...Object.values(SCENES).flatMap((o) => o.exits.filter((e) => e.to === s.id).map((e) => e.at)), ...(s.id === 'village' ? [[860, 780] as Pt] : []), ...Object.values(HOME).flatMap((h) => (h.scene === s.id ? [h.at] : []))];
       const goals: [string, Pt, number][] = [
         ...s.actors.map((a) => [a.id, a.stand ?? a.at, (a.reach ?? 125) * 0.8] as [string, Pt, number]),
         ...s.exits.map((e) => [e.label, [e.x + e.w / 2, e.y + e.h / 2], 60] as [string, Pt, number]),
@@ -87,6 +95,22 @@ describe('the ground', () => {
     const east = s.exits.find((e) => e.to === 'hollow')!;
     const around = Array.from({ length: 20 }, (_, i): Pt => [foe.at[0] + Math.cos((i * Math.PI) / 10) * foe.reach! * 0.9, foe.at[1] + (Math.sin((i * Math.PI) / 10) * foe.reach! * 0.9) / 1.3]);
     expect(new Ground(s.floor, [...s.blocks, around]).path([150, 390], [east.x + 45, east.y + 130])).toEqual([]);
+  });
+  it('keeps the way to the water behind the Murmur', () => {
+    const s = SCENES.reeds;
+    const foe = s.actors.find((a) => a.id === 'murmur')!;
+    const around = Array.from({ length: 20 }, (_, i): Pt => [foe.at[0] + Math.cos((i * Math.PI) / 10) * foe.reach! * 0.9, foe.at[1] + (Math.sin((i * Math.PI) / 10) * foe.reach! * 0.9) / 1.3]);
+    expect(new Ground(s.floor, [...s.blocks, around]).path([140, 610], [2020, 920])).toEqual([]);
+  });
+  it('hides nobody behind a whole rectangle: what stands in front is traced closely', () => {
+    const inside = ([x, y]: Pt, p: readonly (readonly [number, number])[]) => p.reduce((v, [ax, ay], i) => {
+      const [bx, by] = p[(i + 1) % p.length]!;
+      return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !v : v;
+    }, false);
+    const covers = (scene: SceneId, at: Pt) => SCENES[scene].fronts.some((f) => f.polys.some((p) => inside(at, p)));
+    expect(covers('village', [1361, 710])).toBe(true); // the lantern on the well
+    expect(covers('village', [1428, 720])).toBe(true); // its post
+    for (const gap of [[1395, 725], [1385, 700], [1300, 700], [1445, 720]] as Pt[]) expect(covers('village', gap), String(gap)).toBe(false);
   });
   it('slides along an edge', () => {
     const g = new Ground([[0, 0], [100, 0], [100, 100], [0, 100]]);
@@ -137,6 +161,10 @@ describe('trade and saves', () => {
     expect(r.charm).toBe('gloves');
     expect(r.flags).toEqual({ mill: true });
     expect(parseRpg(JSON.parse(JSON.stringify(r)))).toEqual(r);
+  });
+  it('keeps your first recording, without the damaged parts', () => {
+    expect(parseSave('{"first":[[0,60,70],[400,60,0],["x",1,2],[5,300,1],7]}').first).toEqual([[0, 60, 70], [400, 60, 0]]);
+    expect(parseSave('{}').first).toEqual([]);
   });
   it('levels up from playing', () => {
     expect(level(newSkills())).toBe(1);

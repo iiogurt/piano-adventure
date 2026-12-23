@@ -1,7 +1,7 @@
 import type { AudioEngine } from './engine';
 
 /** The recorded cues. They are written in tools/score/music.mjs, where the tempo and the bars live too. */
-export const CUES = { village: { bpm: 72, bars: 16 }, bridge: { bpm: 56, bars: 12 }, hollow: { bpm: 48, bars: 8 }, battle: { bpm: 96, bars: 16 } } as const;
+export const CUES = { village: { bpm: 72, bars: 16 }, bridge: { bpm: 56, bars: 12 }, hollow: { bpm: 48, bars: 8 }, marsh: { bpm: 63, bars: 16 }, mere: { bpm: 50, bars: 8 }, battle: { bpm: 96, bars: 16 } } as const;
 export type CueId = keyof typeof CUES;
 const PARTS = ['base', 'tune', 'full'] as const;
 type Take = { id: CueId; gain: GainNode; parts: GainNode[]; buffers: AudioBuffer[]; next: number; pass: number; sources: Set<AudioBufferSourceNode> };

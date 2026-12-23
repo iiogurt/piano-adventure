@@ -62,6 +62,9 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .portrait.barto { background-image: url('/art/portraits/barto.webp'); background-size: 290px auto; }
 .portrait.pim { background-image: url('/art/portraits/pim.webp'); background-size: 230px auto; }
 .portrait.senn { background-image: url('/art/portraits/senn.webp'); background-size: 270px auto; }
+.portrait.tarn { background-image: url('/art/portraits/tarn.webp'); background-size: 270px auto; }
+.portrait.wren { background-image: url('/art/portraits/wren.webp'); background-size: 250px auto; }
+.portrait.tib { background-image: url('/art/portraits/tib.webp'); background-size: 215px auto; }
 .portrait.kit { background-image: url('/art/portraits/kit.webp'); background-size: 230px auto; background-position: 8px 34px; }
 #talk[data-who='tale'] .words { text-align: center; align-items: center; }
 #talk[data-who='tale'] .answers { align-items: center; }
@@ -122,6 +125,8 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .next { --c: var(--ink); } .now { --c: var(--hot); } .played { --c: var(--warm); }
 .full { fill: var(--c); } .open { fill: none; stroke: var(--c); stroke-width: 2.6; }
 .stem { stroke: var(--c); stroke-width: 2.4; fill: none; }
+.slur { fill: var(--ink); opacity: .85; }
+.dynamic { font: italic 700 27px Georgia, serif; fill: #ffc861; text-anchor: middle; }
 .finger { font: 700 20px var(--body); fill: var(--c, var(--ink)); text-anchor: middle; }
 .halo { fill: var(--hot); fill-opacity: .25; }
 .white { fill: #f3ead8; } .black { fill: #1a1613; } .wanted { fill: var(--hot); } .held { fill: var(--warm); }

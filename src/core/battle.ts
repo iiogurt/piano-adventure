@@ -29,7 +29,7 @@ export interface Fight { foe: Foe; unrest: number; courage: number; turn: number
 export const startFight = (foe: Foe, r: Rpg): Fight => ({ foe, unrest: foe.unrest, courage: r.courage, turn: 0, revealed: false });
 export const intentOf = (f: Fight): Intent => f.foe.intents[f.turn % f.foe.intents.length]!;
 
-const CHARM: Partial<Record<string, MoveId>> = { gloves: 'hush', metronome: 'steady', tuningfork: 'listen' };
+const CHARM: Partial<Record<string, MoveId>> = { gloves: 'hush', metronome: 'steady', tuningfork: 'listen', paperlight: 'melody' };
 const BASE: Record<MoveId, number> = { melody: 24, steady: 22, hush: 22, listen: 18, chord: 28, breathe: 6 };
 
 /**

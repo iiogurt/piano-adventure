@@ -16,13 +16,19 @@ Prove that real playing can drive an encounter.
 
 **Check:** somebody who has not seen the game finishes the chapter on a real keyboard without asking for help, and wants the next one. *Not done yet.*
 
-## 0.3 Feel (this version)
+## 0.3 Feel (done)
 
 - People and creatures in the perspective of the world, natural walking, controls that always answer, a richer score and a choice of piano sounds.
 
-**Check:** the player who asked for this finds the walking, the controls and the music right. *Waiting for that play test.*
+**Check:** the player who asked for this finds the walking, the controls and the music right. *Walking and perspective are confirmed. Controls and music are still open.*
 
-## 0.4 One finished place
+## 0.4 Lantern Marsh (this version)
+
+- The second playable isle, brought forward: smooth and short notes, loud and soft, playing by ear, and The Mirror.
+
+**Check:** a beginner can hear the difference between joined and separate notes in their own playing afterwards. *Not done yet.*
+
+## 0.5 One finished place
 
 - The Sleeping Bridge at final quality: more poses for everyone, weather, lip and hand movement, idle movement for the villagers, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -31,7 +37,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.5 First Light Valley
+## 0.6 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -39,10 +45,10 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.6 to 0.8 The isles
+## 0.7 to 0.8 The isles
 
-- 0.6 Millwright's Reach, Lantern Marsh and Belfry Wood
-- 0.7 Twin Peaks (bass clef, both hands) and the Glass Tide
+- 0.7 Belfry Wood (both hands, one after the other) and Twin Peaks (bass clef, both hands)
+- 0.8 The Glass Tide
 - 0.8 Vesper's Palace, free play and recordings to share
 
 ## 0.9 Beta

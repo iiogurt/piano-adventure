@@ -9,7 +9,7 @@ import { anyOctave, profileById } from '../midi/profiles';
 import { drawKeys, drawStaff } from './notation';
 import { esc } from './html';
 
-export interface Played { quality: number; even: number | null; ease: number | null; strays: number; take: { ms: number; input: GameInput }[] }
+export interface Played { quality: number; even: number | null; ease: number | null; /** How well notes were joined or kept short, where asked. */ joined: number | null; strays: number; take: { ms: number; input: GameInput }[] }
 interface Hooks {
   save: () => Save;
   held: Set<number>;
@@ -28,6 +28,7 @@ export class Performer {
   private strays = 0;
   private strayHere = 0;
   private steady: number[] = [];
+  private joins = { good: 0, all: 0 };
   private ease = new EaseMeter();
   private bpm = 66;
   private take: Played['take'] = [];
@@ -55,6 +56,7 @@ export class Performer {
     this.showAll = showAll;
     this.strays = 0;
     this.steady = [];
+    this.joins = { good: 0, all: 0 };
     this.ease = new EaseMeter();
     this.bpm = task.bpm;
     this.take = [];
@@ -85,7 +87,7 @@ export class Performer {
     this.take.push({ ms: now, input: i });
     if (this.task.kind === 'breathe') this.breathe(i, now);
     else if (i.type === 'noteOn') this.respond(this.follow.noteOn(i.note, i.velocity, now), i.note);
-    else if (i.type === 'noteOff') this.follow.noteOff(i.note);
+    else if (i.type === 'noteOff') this.respond(this.follow.noteOff(i.note, now));
     else if (i.down) this.respond(this.follow.pedalDown());
     if (this.active) this.paint();
   }
@@ -108,10 +110,11 @@ export class Performer {
   private demo(): void {
     this.hush();
     let at = 0;
-    for (const s of this.steps.slice(this.task.kind === 'ear' ? 0 : this.follow.index)) {
+    const steps = this.steps.slice(this.task.kind === 'ear' ? 0 : this.follow.index);
+    for (const [i, s] of steps.entries()) {
       const ms = (s.beats * 60000) / this.bpm;
-      this.timers.push(setTimeout(() => s.notes.forEach((n) => this.audio.noteOn(n, s.touch === 'soft' ? 40 : 68)), at));
-      this.timers.push(setTimeout(() => s.notes.forEach((n) => this.audio.noteOff(n)), at + ms * 0.95));
+      this.timers.push(setTimeout(() => s.notes.forEach((n) => this.audio.noteOn(n, s.touch === 'soft' ? 40 : s.touch === 'loud' ? 102 : 68)), at));
+      this.timers.push(setTimeout(() => s.notes.forEach((n) => this.audio.noteOff(n)), at + ms * (s.join === 'short' ? 0.3 : s.join === 'smooth' && steps[i + 1] && steps[i + 1]!.notes[0] !== s.notes[0] ? 1.03 : 0.95)));
       at += ms;
     }
   }
@@ -153,32 +156,42 @@ export class Performer {
       case 'step':
         this.strayHere = 0;
         // An answered request must not stay on screen.
-        this.speech = this.steps[h.index]!.pedal ? 'Clear water. On to the next chord.' : this.steps[h.index]!.touch === 'soft' ? 'Yes. Just like that.' : 'Yes. Keep going.';
+        this.speech = this.steps[h.index]!.pedal ? 'Clear water. On to the next chord.' : h.smooth === false ? 'A small gap. Let the old key go only when the new one sounds.'
+          : h.smooth ? 'Joined, like one breath.' : this.steps[h.index]!.touch === 'soft' ? 'Yes. Just like that.' : this.steps[h.index]!.touch === 'loud' ? 'Yes! That carried.' : 'Yes. Keep going.';
         this.audio.bell(note, 0.12);
         this.hooks.sing();
+        break;
+      case 'short':
+        this.speech = h.ok ? 'Light. Off it goes.' : 'Shorter. Touch the key and spring away.';
         break;
       case 'done':
         this.hooks.sing();
         this.phraseDone();
         break;
     }
-    if (h.kind !== 'step' && h.kind !== 'partial') this.hooks.say(this.speech);
+    if (h.kind !== 'step' && h.kind !== 'partial' && h.kind !== 'short') this.hooks.say(this.speech);
   }
 
   private phraseDone(): void {
     this.audio.swell(this.steps.at(-1)!.notes[0]!);
     const even = steadiness(this.follow.onsets, this.steps.map((s) => s.beats));
     if (even !== null) this.steady.push(even);
+    this.joins.good += this.follow.joins.good;
+    this.joins.all += this.follow.joins.all;
     const next = this.phrase + 1;
     if (next >= this.task.phrases.length) {
       const notes = this.task.phrases.flat().length;
       const mean = this.meanEven();
       const clean = Math.max(0, 1 - this.strays / (notes * 1.5));
       const pulse = this.task.skills.includes('Pulse');
-      return this.end({ quality: pulse ? clean * 0.4 + (mean ?? 0.6) * 0.6 : clean * 0.75 + (mean ?? 0.8) * 0.25 });
+      const q = pulse ? clean * 0.4 + (mean ?? 0.6) * 0.6 : clean * 0.75 + (mean ?? 0.8) * 0.25;
+      return this.end({ quality: this.joined === null ? q : q * 0.6 + this.joined * 0.4 });
     }
     const praise = even === null ? 'Lovely.' : even > 0.8 ? 'That was wonderfully even.' : 'You got there. Next time, breathe with the beat.';
     this.begin(next, `${praise} Phrase ${next + 1} of ${this.task.phrases.length}.`);
+  }
+  private get joined(): number | null {
+    return this.joins.all ? this.joins.good / this.joins.all : null;
   }
   private meanEven(): number | null {
     return this.steady.length ? this.steady.reduce((a, b) => a + b, 0) / this.steady.length : null;
@@ -191,7 +204,7 @@ export class Performer {
     this.audio.stopBeat();
     this.audio.duck(1, 1.2);
     this.root.hidden = true;
-    finish?.(result && { quality: result.quality, even: this.meanEven(), ease: this.ease.ease, strays: this.strays, take: this.take });
+    finish?.(result && { quality: result.quality, even: this.meanEven(), ease: this.ease.ease, joined: this.joined, strays: this.strays, take: this.take });
   }
   /** Stops a running demonstration. The last played notes may ring on. */
   private hush(ring = false): void {

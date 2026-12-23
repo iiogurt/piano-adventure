@@ -1,11 +1,12 @@
 import type { AudioEngine } from './audio/engine';
 import type { Score } from './audio/score';
 import { OPENING, TALK, type Speaker, type Stage } from './content/story';
-import { battleTask, ODE, QUEST_TASKS, SONGBOOK, tune, type Task } from './content/tasks';
-import { colour, FOES, quests, SCENES, type Actor } from './content/world';
+import { battleTask, MOONLIGHT, ODE, QUEST_TASKS, SONGBOOK, tune, type Task } from './content/tasks';
+import { colour, FOES, HOME, quests, SCENES, type Actor, type Isle } from './content/world';
 import { intentOf, MOVES, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
-import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, use, type ItemId, type Rpg, type SceneId } from './core/rpg';
+import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, SHEETS, use, type ItemId, type Rpg, type SceneId } from './core/rpg';
+import type { Step } from './core/phrase';
 import type { Save } from './core/save';
 import { grow, SKILLS } from './core/skills';
 import { dirOf, GROUND, ground, ILO, KIT, strides, turn } from './core/walk';
@@ -15,13 +16,18 @@ import { Performer, type Played } from './ui/perform';
 import type { Setup } from './ui/setup';
 import type { WorldView } from './ui/view';
 
-const NAMES: Record<Speaker, string> = { kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tale: '' };
+const NAMES: Record<Speaker, string> = { kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tarn: 'Tarn', wren: 'Wren', tib: 'Tib', mirror: 'The Mirror', tale: '' };
 const $ = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Sound', 'Instrument'] as const;
 type Tab = (typeof TABS)[number];
 /** Thrown to walk out of a conversation, and caught where the scene began. */
 const LEFT = Symbol('left');
+/** Both want one whole song, so Melody carries on where it stopped. */
+const BOSS_SONG: Record<string, { title: string; goal: string; phrases: Step[][] }> = {
+  later: { title: 'Ode to Joy', goal: 'The song it has been waiting for.', phrases: ODE.map((p) => tune(p)) },
+  mirror: { title: 'Moonlight and its echo', goal: 'Say it out loud. Then answer yourself, softly.', phrases: MOONLIGHT },
+};
 
 /** Runs the adventure: walking, talking, trading, encounters, and what they change. */
 export class Game implements Stage {
@@ -48,6 +54,8 @@ export class Game implements Stage {
   private firm = false;
   private hurryUp: (() => void) | null = null;
   private lastTake: Played['take'] = [];
+  private lastSong: Played['take'] = [];
+  private replaying: ReturnType<typeof setTimeout>[] = [];
 
   constructor(private save: Save, private store: () => void, private audio: AudioEngine, private score: Score, private view: WorldView, private setup: Setup) {
     this.choice = new Choice(document.body);
@@ -110,11 +118,13 @@ export class Game implements Stage {
     view.colour = colour(r.scene, r);
     view.millTurns = !!r.flags.mill;
     const f = r.flags;
-    this.score.awake = f.awake ? 3 : (f.mill ? 1 : 0) + (f.lanterns ? 1 : 0) + (f.bird ? 1 : 0);
+    const n = (...keys: string[]) => keys.filter((k) => f[k]).length;
+    this.score.awake = scene.isle === 'marsh' ? (f.mirror ? 3 : n('oar', 'aloud', 'hop')) : f.awake ? 3 : n('mill', 'lanterns', 'bird');
     view.marks = new Set([
       ...(!f.met || (f.mill && !f.toldEast) || (f.awake && !f.told) ? ['brill'] : []),
       ...(f.met && !f.mill ? ['piano'] : []), ...(!f.bird ? ['pim'] : []), ...(!f.lanterns ? ['senn'] : []),
-      ...(!f.awake ? ['later'] : []), ...(!f.barto ? ['barto'] : []),
+      ...(!f.awake || (f.told && !f.marsh) ? ['later'] : []), ...(!f.barto ? ['barto'] : []),
+      ...(!f.oar || (f.mirror && !f.toldMarsh) ? ['tarn'] : []), ...(!f.aloud ? ['wren'] : []), ...(!f.hop ? ['tib'] : []), ...(!f.mirror ? ['mirror'] : []),
     ]);
     const q = quests(r)[0]!;
     $('stats').innerHTML = `<b>${esc(scene.name)}</b><span class="hearts" role="img" aria-label="Courage ${r.courage} of ${maxCourage(r)}">${Array.from({ length: maxCourage(r) }, (_, i) => `<i class="${i < r.courage ? 'on' : ''}"></i>`).join('')}</span><span>${count(r.echoes)}</span>`;
@@ -313,6 +323,7 @@ export class Game implements Stage {
       if (e !== LEFT) throw e;
     } finally {
       this.busy--;
+      this.quiet();
       this.picture(null);
       $('talk').hidden = true;
       $('hud').classList.toggle('talking', this.busy > 0);
@@ -336,7 +347,7 @@ export class Game implements Stage {
   }
   set(flag: string): void {
     this.r.flags[flag] = true;
-    if (flag === 'toldEast' || flag === 'told') this.firm = true; // a gift follows
+    if (['toldEast', 'told', 'toldMarsh'].includes(flag)) this.firm = true; // a gift follows
     this.refresh();
     this.saveNow();
   }
@@ -381,14 +392,14 @@ export class Game implements Stage {
     const el = $('talk');
     el.hidden = false;
     el.dataset.who = who;
-    el.innerHTML = `${who === 'tale' || who === 'later' ? '' : `<div class="portrait ${who}" aria-hidden="true"></div>`}<div class="words">${NAMES[who] ? `<h2>${NAMES[who]}</h2>` : ''}<p>${esc(text)}</p><div class="answers">${this.choice.html(options)}</div><button class="leave" data-pick="-1">${this.firm ? 'Skip' : 'Leave'} <kbd>Esc</kbd></button></div>`;
+    el.innerHTML = `${who === 'tale' || who === 'later' || who === 'mirror' ? '' : `<div class="portrait ${who}" aria-hidden="true"></div>`}<div class="words">${NAMES[who] ? `<h2>${NAMES[who]}</h2>` : ''}<p>${esc(text)}</p><div class="answers">${this.choice.html(options)}</div><button class="leave" data-pick="-1">${this.firm ? 'Skip' : 'Leave'} <kbd>Esc</kbd></button></div>`;
     $('live').textContent = `${NAMES[who]}: ${text}`;
     this.voice(who);
   }
   /** Everyone speaks with an instrument instead of a recorded voice. */
   private voice(who: Speaker): void {
     if (who === 'tale') return;
-    const [ins, root, gap] = ({ kit: ['harp', 72, 0.09], ilo: ['piano', 60, 0.12], brill: ['clarinet', 55, 0.15], barto: ['bassoon', 45, 0.11], pim: ['flute', 76, 0.09], senn: ['flute', 62, 0.2], later: ['strings', 36, 0.4] } as const)[who];
+    const [ins, root, gap] = ({ kit: ['harp', 72, 0.09], ilo: ['piano', 60, 0.12], brill: ['clarinet', 55, 0.15], barto: ['bassoon', 45, 0.11], pim: ['flute', 76, 0.09], senn: ['flute', 62, 0.2], later: ['strings', 36, 0.4], tarn: ['bassoon', 41, 0.17], wren: ['celesta', 67, 0.16], tib: ['clarinet', 70, 0.08], mirror: ['celesta', 79, 0.28] } as const)[who];
     const scale = [0, 2, 4, 7, 9, 12];
     const t = this.audio.ctx.currentTime;
     for (let i = 0; i < 4; i++) this.audio.play(ins, root + scale[Math.floor(Math.random() * scale.length)]!, t + i * gap, gap * 1.4, 0.4);
@@ -404,6 +415,9 @@ export class Game implements Stage {
     this.choice.settle(p ? 500 : 150);
     if (!p) return null;
     this.lastTake = p.take;
+    // Kept for much later, when somebody asks how it all began.
+    if (!this.save.first.length && task.kind !== 'breathe') this.save.first = p.take.flatMap(({ ms, input: i }): [number, number, number][] =>
+      i.type === 'noteOn' || i.type === 'noteOff' ? [[Math.round(ms - p.take[0]!.ms), i.note, i.type === 'noteOn' ? i.velocity : 0]] : []).slice(0, 600);
     const before = level(this.save.skills);
     for (const s of task.skills) {
       const evidence = s === 'Pulse' ? p.even ?? 0.5 : s === 'Ease' ? p.ease ?? (task.kind === 'breathe' ? 0.8 : null) : p.quality;
@@ -436,13 +450,33 @@ export class Game implements Stage {
   }
   async rest(): Promise<void> {
     await this.fade(true);
-    if (this.r.scene !== 'village') this.enter('village', SCENES.village.actors.find((a) => a.id === 'bench')!.stand!);
+    this.goHome();
     this.r.courage = maxCourage(this.r);
     this.refresh();
     this.saveNow();
     await wait(500);
     await this.fade(false);
     await this.say('kit', 'All your courage is back. Nothing you learned went anywhere, either.');
+  }
+  private get home() {
+    return HOME[SCENES[this.r.scene].isle];
+  }
+  private goHome(): void {
+    if (this.r.scene !== this.home.scene) this.enter(this.home.scene, this.home.at);
+  }
+  async carry(to: Isle): Promise<void> {
+    await this.fade(true);
+    this.enter(HOME[to].scene, HOME[to].at);
+    await this.fade(false);
+    this.toast(SCENES[HOME[to].scene].name);
+  }
+  owns(item: ItemId): boolean {
+    return !!this.r.items[item];
+  }
+  hear(which: 'first' | 'today'): void {
+    const { first } = this.save;
+    if (which === 'first' && first.length) this.playBack(first.map(([ms, note, velocity]) => ({ ms, input: velocity ? { type: 'noteOn', note, velocity } : { type: 'noteOff', note } })));
+    else this.playBack(this.lastSong.length ? this.lastSong : this.lastTake);
   }
   toast(text: string): void {
     const el = document.createElement('p');
@@ -472,7 +506,7 @@ export class Game implements Stage {
         this.audio.bell(83, 0.08);
         if (COATS.includes(id)) this.wear(id);
         else if (CHARMS.includes(id)) r.charm = id;
-        line = CHARMS.includes(id) || COATS.includes(id) ? 'Suits you! You can change what you wear in your bag.' : id === 'clair' || id === 'saints' ? 'Good choice. Play it at any piano. Your encounters will hear it too.' : 'Pleasure doing business.';
+        line = CHARMS.includes(id) || COATS.includes(id) ? 'Suits you! You can change what you wear in your bag.' : SHEETS.includes(id) ? 'Good choice. Play it at any piano. Your encounters will hear it too.' : 'Pleasure doing business.';
         this.refresh();
         this.saveNow();
       }
@@ -501,21 +535,32 @@ export class Game implements Stage {
           this.store();
           await this.say('kit', p.even !== null && p.even > 0.8 ? `Your beat was ${Math.round(p.even * 100)}% even, by your own clock. I could have danced to it.` : p.strays === 0 ? 'Every single note, where it belongs.' : 'You stayed with it to the end. That is the part nobody can teach.');
         }
-      } else if (options[i]?.label.startsWith('Hear')) this.replay();
+      } else if (options[i]?.label.startsWith('Hear')) this.playBack(this.lastTake);
       else break;
     }
     $('panel').hidden = true;
   }
-  private replay(): void {
-    const t0 = this.lastTake[0]!.ms;
+  /** Ends a recording early, and lets its keys go. */
+  private quiet(): void {
+    if (!this.replaying.length) return;
+    this.replaying.forEach(clearTimeout);
+    this.replaying = [];
+    for (let n = 21; n < 109; n++) if (!this.held.has(n)) this.audio.noteOff(n);
+    this.audio.sustain(false);
+    this.audio.duck(1, 1);
+  }
+  private playBack(take: Played['take']): void {
+    this.quiet();
+    if (!take.length) return;
+    const t0 = take[0]!.ms;
     this.audio.duck(0);
-    for (const { ms, input } of this.lastTake)
-      setTimeout(() => {
+    for (const { ms, input } of take)
+      this.replaying.push(setTimeout(() => {
         if (input.type === 'noteOn') this.audio.noteOn(input.note, input.velocity);
         if (input.type === 'noteOff') this.audio.noteOff(input.note);
         if (input.type === 'sustain') this.audio.sustain(input.down);
-      }, ms - t0);
-    setTimeout(() => this.audio.duck(1, 1), this.lastTake.at(-1)!.ms - t0 + 1500);
+      }, ms - t0));
+    this.replaying.push(setTimeout(() => this.quiet(), take.at(-1)!.ms - t0 + 1500));
   }
 
   // ---- encounters
@@ -553,17 +598,21 @@ export class Game implements Stage {
         if (b === 1 && use(r, 'honey')) { showAll = true; news = 'Kit licks the honey off, glows brighter, and points at the keys.'; }
         continue;
       }
-      // The Later is waiting for one whole song, so Melody carries on where it stopped.
-      const task = id === 'later' && move === 'melody'
-        ? { ...battleTask('melody', 0, this.save.skills, { clair: false, saints: false }), title: `Ode to Joy, phrase ${(this.ode % 4) + 1} of 4`, goal: 'The song it has been waiting for.', phrases: [tune(ODE[this.ode % 4]!)] }
-        : battleTask(move, f.turn, this.save.skills, { clair: !!r.items.clair, saints: !!r.items.saints });
+      const song = move === 'melody' ? BOSS_SONG[id] : undefined;
+      const part = (this.sung[id] ?? 0) % (song?.phrases.length ?? 1);
+      const task = song
+        ? { ...battleTask('melody', 0, this.save.skills, {}), title: `${song.title}, phrase ${part + 1} of ${song.phrases.length}`, goal: song.goal, phrases: [song.phrases[part]!] }
+        : battleTask(move, f.turn, this.save.skills, { clair: this.owns('clair'), saints: this.owns('saints'), row: this.owns('row'), smooth: this.has('oar'), short: this.has('hop') });
       this.drawFight(news, []);
       $('battle').classList.add('playing');
       const p = await this.perform(task, showAll);
       $('battle').classList.remove('playing');
       if (!p) continue;
       showAll = false;
-      if (id === 'later' && move === 'melody') this.ode++;
+      if (song) {
+        this.sung[id] = part + 1;
+        this.lastSong = p.take;
+      }
       const liked = foe.likes === move;
       const turn = takeTurn(f, move, p.quality, this.save.skills, r);
       view.battle.wobble = 1;
@@ -588,24 +637,24 @@ export class Game implements Stage {
     $('battle').hidden = true;
     view.battle = null;
     this.score.to(SCENES[r.scene].cue);
-    if (out === 'rest') this.enter('village', SCENES.village.actors.find((a) => a.id === 'bench')!.stand!);
-    if (out === 'calm') r.flags[id === 'later' ? 'laterCalm' : id] = true;
+    if (out === 'rest') this.goHome();
+    if (out === 'calm') r.flags[BOSS_SONG[id] ? `${id}Calm` : id] = true;
     this.refresh();
     await this.fade(false);
-    if (out === 'rest') await this.say('kit', 'That was plenty for one go. I carried you back to the well. You are heavier than you look.', 'What your hands learned, they keep. Try Listen first next time. It tells you what the creature needs.');
+    if (out === 'rest') await this.say('kit', `That was plenty for one go. I carried you back to ${this.home.name}. You are heavier than you look.`, 'What your hands learned, they keep. Try Listen first next time. It tells you what the creature needs.');
     if (out === 'calm') {
       this.firm = true;
       await this.give(foe.reward);
     }
     return out;
   }
-  /** Phrases of the Ode already played to The Later. */
-  private ode = 0;
+  /** Phrases already played to a creature that wants a whole song. */
+  private sung: Record<string, number> = {};
   private drawFight(news: string, options: Option[], f = this.fightNow!): void {
     const { foe } = f;
     const intent = intentOf(f);
     const max = maxCourage(this.r);
-    $('battle').innerHTML = `<div class="foebar"><div class="row between"><h2>${esc(foe.name)}</h2><span>${foe.id === 'later' ? 'Waking' : 'Calm'}</span></div>${bar(1 - f.unrest / foe.unrest, 'Calm')}
+    $('battle').innerHTML = `<div class="foebar"><div class="row between"><h2>${esc(foe.name)}</h2><span>${foe.id === 'later' ? 'Waking' : foe.id === 'mirror' ? 'Kinder' : 'Calm'}</span></div>${bar(1 - f.unrest / foe.unrest, 'Calm')}
       ${f.revealed ? `<p class="hint">Loves: ${MOVES[foe.likes].name}</p>` : ''}</div>
       <div class="mebar"><h2>Ilo and Kit</h2><span class="hearts" role="img" aria-label="Courage ${f.courage} of ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < f.courage ? 'on' : ''}"></i>`).join('')}</span></div>
       <div class="turn"><p class="news">${esc(news)}</p>${options.length ? `<p class="intent">${esc(intent.text)}</p><div class="moves">${this.choice.html(options)}</div>` : ''}</div>`;

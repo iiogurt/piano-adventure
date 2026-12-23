@@ -5,7 +5,11 @@ import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen'] as const;
+const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit'] as const;
+/** Drawn facing left. Everyone else faces right. */
+const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit'];
+/** Hovering creatures: how fast they bob. */
+const HOVER: Record<string, number> = { dozer: 1.6, murmur: 1.3, flit: 4.5 };
 const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292 };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
@@ -193,7 +197,7 @@ export class WorldView {
       g.stroke();
     }
     const items: { y: number; draw: () => void }[] = [
-      ...this.scene.fronts.map((f) => ({ y: f.base, draw: () => this.front(f.poly) })),
+      ...this.scene.fronts.map((f) => ({ y: f.base, draw: () => f.polys.forEach((p) => this.front(p)) })),
       ...this.actors.filter((a) => a.sprite).map((a) => ({ y: a.at[1], draw: () => this.actor(a) })),
       { y: hero.y, draw: () => this.ilo(hero.x, hero.y, this.heroTall(), hero) },
       { y: kit.y, draw: () => this.fox(kit.x, kit.y, this.kitTall(), kit) },
@@ -283,11 +287,11 @@ export class WorldView {
     const pic = this.pics.get(a.sprite!)!;
     const h = this.height(a);
     const w = (h * pic.width) / pic.height;
-    const phase = this.t * (a.id === 'rush' ? 7 : 1.7) + a.at[0];
+    const phase = this.t * (a.id === 'rush' ? 7 : HOVER[a.id] ?? 1.7) + a.at[0];
     const lift = a.float ? 24 + 9 * Math.sin(phase) : a.id === 'rush' ? Math.abs(Math.sin(phase)) * 9 : 0;
     // People are drawn facing right, creatures facing left. Everyone looks at Ilo.
     const side = this.hero.x - a.at[0];
-    if (!a.sprite!.startsWith('flower') && Math.abs(side) > 24) this.turned.set(a.id, side < 0 !== ['dozer', 'rush', 'clench'].includes(a.id));
+    if (!a.sprite!.startsWith('flower') && Math.abs(side) > 24) this.turned.set(a.id, side < 0 !== LEFT_FACING.includes(a.id));
     const turned = this.turned.get(a.id) ?? false;
     this.shadow(a.at[0], a.at[1], w * 0.5, a.float ? 0.25 : 0.4);
     g.save();
@@ -380,13 +384,25 @@ export class WorldView {
     const h = vh * 0.42;
     this.ilo(left + vw * 0.2, foot, h, standing(1));
     this.fox(left + vw * 0.32, foot + 22, h * 0.48, standing(1), 0.3 + 0.4 * b.glow);
-    if (b.sprite) {
+    if (b.sprite === 'mirror') {
+      // Your own reflection, silver at first. The calmer it is, the more of you comes back.
+      const x = left + vw * 0.7 + Math.sin(b.wobble * 26) * b.wobble * 16;
+      this.shadow(x, foot, h * 0.27, 0.25);
+      g.save();
+      g.translate(x, foot);
+      g.scale(-1, 1);
+      for (const [pic, a] of [[this.coat ? this.dyed(this.coat) : this.pics.get('ilo')!, b.calm], [this.silver(), 0.85 * (1 - b.calm)]] as const) {
+        g.globalAlpha = a;
+        this.walker(pic, ILO, 0, 0, h, { ...standing(1), rest: a });
+      }
+      g.restore();
+    } else if (b.sprite) {
       const pic = this.pics.get(b.sprite)!;
       const fh = h * 0.86;
       const w = (fh * pic.width) / pic.height;
       const x = left + vw * 0.7 + Math.sin(b.wobble * 26) * b.wobble * 16;
       const speed = b.sprite === 'rush' ? 6 * (1 - 0.8 * b.calm) : 1.6;
-      const lift = b.sprite === 'dozer' ? 26 + 10 * Math.sin(this.t * speed) : b.sprite === 'rush' ? Math.abs(Math.sin(this.t * speed)) * 14 * (1 - b.calm) : 0;
+      const lift = HOVER[b.sprite] ? 26 + 10 * Math.sin(this.t * HOVER[b.sprite]!) : b.sprite === 'rush' ? Math.abs(Math.sin(this.t * speed)) * 14 * (1 - b.calm) : 0;
       this.shadow(x, foot, w * 0.5);
       g.save();
       g.translate(x, foot - lift);
@@ -426,6 +442,21 @@ export class WorldView {
     return { s, vw, vh, fx, fy };
   }
 
+  /** Ilo as the old mirror sees them: only the standing pose is needed. */
+  private silver(): HTMLCanvasElement {
+    const done = this.coats.get('silver');
+    if (done) return done;
+    const c = sheet(ILO.w, (this.pics.get('ilo') as HTMLImageElement).height);
+    const g = c.getContext('2d')!;
+    g.filter = 'grayscale(1) brightness(1.35) contrast(.9)';
+    g.drawImage(this.pics.get('ilo')!, 0, 0);
+    g.filter = 'none';
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgb(120 170 230 / .38)';
+    g.fillRect(0, 0, c.width, c.height);
+    this.coats.set('silver', c);
+    return c;
+  }
   /** Repaints the teal of the coat and leaves skin, brass and leather alone. */
   private dyed(coat: ItemId): HTMLCanvasElement {
     const done = this.coats.get(coat);

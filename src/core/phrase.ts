@@ -5,6 +5,8 @@ export interface Step {
   beats: number;
   fingers?: string;
   touch?: Touch;
+  /** Smooth: hold on until the next note sounds. Short: let go at once. */
+  join?: 'smooth' | 'short';
   /** Finish the step by pressing the pedal after the notes sound. */
   pedal?: boolean;
 }
@@ -14,14 +16,24 @@ export type Heard =
   | { kind: 'partial' }
   | { kind: 'touch'; got: Touch; want: Touch }
   | { kind: 'needPedal' }
-  | { kind: 'step'; index: number }
-  | { kind: 'done' };
+  /** `smooth` tells whether this note grew out of the one before, when that was asked. */
+  | { kind: 'step'; index: number; smooth?: boolean }
+  | { kind: 'done' }
+  | { kind: 'short'; ok: boolean };
+
+/** A gap this small still sounds joined. */
+const JOINED_MS = 90;
+const SHORT_MS = 320;
 
 /** Follows a phrase at the player's pace. A wrong note never moves them back. */
 export class PhraseFollower {
   index = 0;
   strays = 0;
   readonly onsets: number[] = [];
+  /** How often notes were joined, or kept short, as asked. It teaches and never blocks the way. */
+  readonly joins = { good: 0, all: 0 };
+  private last: { step: Step; down: Set<number>; at: number; off: number } | null = null;
+  private pressed = new Set<number>();
   private held = new Map<number, number>();
   private waitingForPedal = false;
 
@@ -46,6 +58,7 @@ export class PhraseFollower {
       return { kind: 'stray', note };
     }
     if (this.waitingForPedal) return { kind: 'needPedal' };
+    this.pressed.add(note);
     this.held.set(target, velocity);
     if (!step.notes.every((n) => this.held.has(n))) return { kind: 'partial' };
 
@@ -54,6 +67,7 @@ export class PhraseFollower {
       const got = touchOf(mean, this.opts.touch);
       if (got !== step.touch) {
         this.held.clear();
+        this.pressed.clear();
         return { kind: 'touch', got, want: step.touch };
       }
     }
@@ -62,13 +76,38 @@ export class PhraseFollower {
       this.waitingForPedal = true;
       return { kind: 'needPedal' };
     }
-    return this.advance();
+    const smooth = this.joined(step, ms);
+    this.last = { step, down: new Set(this.pressed), at: ms, off: Infinity };
+    this.pressed.clear();
+    const heard = this.advance();
+    return heard.kind === 'step' && smooth !== undefined ? { ...heard, smooth } : heard;
+  }
+  private joined(step: Step, ms: number): boolean | undefined {
+    const { last } = this;
+    if (step.join !== 'smooth' || last?.step.join !== 'smooth' || last.step.notes[0] === step.notes[0]) return undefined;
+    const ok = last.down.size > 0 || ms - last.off <= JOINED_MS;
+    this.joins.all++;
+    if (ok) this.joins.good++;
+    return ok;
   }
 
-  noteOff(note: number): void {
+  noteOff(note: number, ms = 0): Heard | null {
+    this.pressed.delete(note);
+    const { last } = this;
+    let heard: Heard | null = null;
+    if (last?.down.delete(note) && !last.down.size) {
+      last.off = ms;
+      if (last.step.join === 'short') {
+        const ok = ms - last.at <= SHORT_MS;
+        this.joins.all++;
+        if (ok) this.joins.good++;
+        heard = { kind: 'short', ok };
+      }
+    }
     const step = this.current;
     const target = step && this.match(step, note);
     if (target !== undefined && !this.waitingForPedal) this.held.delete(target);
+    return heard;
   }
 
   pedalDown(): Heard | null {

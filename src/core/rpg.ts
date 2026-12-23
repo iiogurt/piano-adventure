@@ -8,13 +8,15 @@ export const ITEMS = {
   tuningfork: { name: 'Silver tuning fork', price: 45, text: 'Worn. Listening calms 30% more.' },
   clair: { name: 'Au clair de la lune', price: 25, text: 'Sheet music. A new song for your songbook.' },
   saints: { name: 'When the Saints', price: 25, text: 'Sheet music. A new song for your songbook.' },
+  row: { name: 'Lightly Row', price: 25, text: 'Sheet music. A new song for your songbook.' },
+  paperlight: { name: 'Paper lantern', price: 45, text: 'Worn. Melodies calm 30% more.' },
   ember: { name: 'Ember coat', price: 30, text: 'A coat dyed the colour of embers.' },
   plum: { name: 'Plum coat', price: 30, text: 'A coat dyed deep plum.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork'];
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight'];
 export const COATS: ItemId[] = ['ember', 'plum'];
-export const SHEETS: ItemId[] = ['clair', 'saints'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row'];
 
 export const PATHS = ['Listener', 'Storyteller', 'Builder'] as const;
 export type Path = (typeof PATHS)[number];
@@ -23,7 +25,7 @@ export const PATH_GIFT: Record<Path, string> = {
   Storyteller: 'Melodies calm more, and friends pay you better.',
   Builder: 'One more courage, and chords calm more.',
 };
-export const SCENE_IDS = ['village', 'bridge', 'hollow'] as const;
+export const SCENE_IDS = ['village', 'bridge', 'hollow', 'landing', 'reeds', 'mere'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 
 export interface Rpg {

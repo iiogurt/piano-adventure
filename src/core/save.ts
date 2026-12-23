@@ -19,6 +19,8 @@ export interface Save {
   zoom: number;
   skills: SkillLevels;
   finished: Record<string, number>;
+  /** The first thing you ever played here, as [ms, key, strength], where strength 0 lets go. */
+  first: [number, number, number][];
   /** The adventure. Missing in saves from 0.1, which then start it fresh. */
   rpg: Rpg;
 }
@@ -33,7 +35,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, rpg: newRpg() };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, first: [], rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -66,6 +68,8 @@ export function parseSave(text: string | null): Save {
   save.zoom = num(raw.zoom, 1, MAX_ZOOM, save.zoom);
   if (isObj(raw.skills)) for (const s of SKILLS) save.skills[s] = num(raw.skills[s], 0, 1, 0);
   if (isObj(raw.finished)) for (const [k, v] of Object.entries(raw.finished)) save.finished[k] = num(v, 0, 1e6, 0);
+  if (Array.isArray(raw.first)) save.first = raw.first.slice(0, 600).filter((n): n is [number, number, number] =>
+    Array.isArray(n) && n.length === 3 && n.every((v) => typeof v === 'number' && v >= 0) && n[0] < 6e5 && n[1] < 128 && n[2] < 128);
   save.rpg = parseRpg(raw.rpg);
   return save;
 }

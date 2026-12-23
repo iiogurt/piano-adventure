@@ -32,6 +32,9 @@ The isles hang on the strings of the First Instrument. As long as somebody plays
 - **Vesper**: the greatest pianist of the isles, who made one mistake in front of everyone. Vesper silenced the palace so nobody would ever hear another. The one you are looking for, not the one you defeat.
 - **Oma Brill**: miller of Millwright's Reach, counts everything aloud, teaches pulse.
 - **Senn**: lantern keeper, speaks only in whispers, teaches touch and listening.
+- **Tarn**: keeps the ferry and the lanterns of the marsh, teaches smooth notes.
+- **Wren**: plays every night so softly that nobody hears it, teaches answering by ear, and loud and soft.
+- **Tib** and Admiral, the frog: run a frog choir, teach short notes.
 - **The Twins, Left and Right**: haven't spoken for years. You are the one who plays them back together.
 
 ### The Resistances
@@ -50,7 +53,7 @@ They are what stops real people from practising. You never destroy them. You wak
 
 1. **First Light Valley.** Ilo strikes one key of a ruined piano. A flower opens and Kit is born. The Hush notices.
 2. **Millwright's Reach.** The mills have lost their beat. The Later sleeps on the great wheel.
-3. **Lantern Marsh.** Loud steps put the lanterns out. Senn tells how Vesper once played so softly that rain stopped to listen.
+3. **Lantern Marsh.** The lanterns burn on music, and people have become too shy to be heard. Tarn teaches the long line, Wren learns to play aloud, and The Mirror learns to compare you only with yourself. (In the prototype this is chapter two, because First Light Valley is not built yet.)
 4. **Belfry Wood.** Each bell holds a line of a letter. Read in order, they are Vesper's farewell.
 5. **Twin Peaks.** Left and Right must cross a bridge together. Midpoint: Kit goes silent, and you learn to continue without help on screen.
 6. **The Glass Tide.** Harmony raises the sea. The Flawless tears up every imperfect page, and you play on.
@@ -68,7 +71,7 @@ They are what stops real people from practising. You never destroy them. You wak
 | 6 The Glass Tide | Chords, changes, accompaniment, pedal | Scarborough Fair, four-chord songs |
 | 7 Vesper's Palace | Phrasing, memory, improvising, performing | Your choice of three complete pieces |
 
-Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.4.
+Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.6.
 
 ### Skill to gameplay
 
@@ -118,6 +121,8 @@ You take turns with a creature. It shows what it is about to do, such as yawning
 | Breathe | One long note. Wins back courage | Pressure |
 
 The right answer keeps your courage. Playing badly still calms it more than half as much as playing well. If courage runs out you wake at the well, with everything you learned.
+
+Smooth and short notes are judged by when keys go up. A gap of up to 90 milliseconds still counts as joined, and a note under 320 milliseconds counts as short. A miss is named and lowers the result a little, but the music always goes on.
 
 Longer pieces come in three to five phrases. You can hear the phrase first, then play it note by note, then in your own tempo, and at last with the orchestra. If a bar resists, Kit offers it smaller: one hand, fewer notes, slower. After a few good tries it grows back.
 

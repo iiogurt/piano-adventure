@@ -32,6 +32,7 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
   const u = (w - 125) / units;
   let x = 112;
   beats = 0;
+  let from: number | null = null;
   steps.forEach((s, i) => {
     const cls = i < index ? 'played' : i === index ? 'now' : 'next';
     const pos = s.notes.map((n) => staffStep(n + shift));
@@ -54,8 +55,18 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
       out.push(`<path class="stem" d="M${sx} ${up ? y(lo) : y(hi)}V${tip}"/>`);
       if (s.beats === 0.5) out.push(`<path class="stem" d="M${sx} ${tip}q2 ${up ? 9 : -9} 11 ${up ? 15 : -15}q5 ${up ? 6 : -6} 1 ${up ? 14 : -14}"/>`);
     }
-    if (s.fingers) out.push(`<text class="finger" x="${cx}" y="${bottom + sp * 3.1}">${s.fingers}</text>`);
+    if (s.join === 'short') out.push(`<circle class="full" cx="${cx}" cy="${4 - lo >= hi - 4 ? y(lo) + sp * 0.95 : y(hi) - sp * 0.95}" r="3.2"/>`);
+    if (s.touch && s.touch !== 'medium' && s.touch !== steps[i - 1]?.touch) out.push(`<text class="dynamic" x="${cx - sp * 1.5}" y="${top - 20}">${s.touch === 'soft' ? 'p' : 'f'}</text>`);
+    if (s.fingers) out.push(`<text class="finger" x="${cx}" y="${bottom + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1)}">${s.fingers}</text>`);
     out.push('</g>');
+    if (s.join === 'smooth') {
+      from ??= cx;
+      if (steps[i + 1]?.join !== 'smooth') {
+        const h = top - 18;
+        if (cx > from) out.push(`<path class="slur" d="M${from} ${h}Q${(from + cx) / 2} ${h - 34} ${cx} ${h}Q${(from + cx) / 2} ${h - 28} ${from} ${h}z"/>`);
+        from = null;
+      }
+    }
     x += u * width(s.beats);
     beats += s.beats;
     if (beats % 4 === 0 && i < steps.length - 1) {

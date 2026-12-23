@@ -4,6 +4,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+Chapter two, Lantern Marsh.
+
+### Added
+
+- **A second isle** with three places: the landing, the Reed Walk and the Still Water. After chapter one, ask The Later on the Hollow Stage to carry you. Tarn's boat takes you home.
+- Three new people, Tarn, Wren and Tib. Three new creatures, the Murmur, the Bellower and the Flitter. And The Mirror, which plays back the first recording it has of you beside the one of today.
+- **New skills:** smooth notes, short notes, and loud against soft. The game hears whether notes join or let go, says so, and never stops the music for it. The staff shows slurs, dots, f and p.
+- Smooth and short notes return in encounters once you have learned them.
+- Three flowers, four songs for the songbook, a paper lantern to wear, and two new pieces of recorded music.
+
+### Fixed
+
+- The lantern on the well no longer hides whoever passes behind it with a block of paving. The pillar and the arch on the bridge are traced closely too.
+
 ## [0.3.1] - 2026-12-23
 
 ### Changed
