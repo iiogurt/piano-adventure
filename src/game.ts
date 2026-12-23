@@ -147,7 +147,10 @@ export class Game implements Stage {
     }
     for (const f of [this.view.hero, this.view.kit]) f.rest = f.moving ? 0 : Math.min(1, f.rest + dt / 0.16);
     this.view.covered = this.performer.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
-    if (this.playing) this.view.draw(dt);
+    if (!this.playing) return;
+    this.view.draw(dt);
+    const face = $('talk').hidden ? null : $('talk').querySelector<HTMLCanvasElement>('.portrait');
+    if (face) this.view.face(face, face.dataset.who!);
   }
   private walk(dt: number): void {
     const { hero } = this.view;
@@ -336,6 +339,7 @@ export class Game implements Stage {
   }
   /** Notes played while walking: the world hears them, wherever you are. */
   freeNote(note: number): void {
+    this.view.puppets.hear();
     const { hero } = this.view;
     this.view.burst(hero.x, hero.y - SCENES[this.r.scene].tall(hero.y), 'note');
     if (note % 12 === 0 || note % 12 === 7) this.view.burst(hero.x, hero.y, 'spark', 3);
@@ -392,9 +396,10 @@ export class Game implements Stage {
     const el = $('talk');
     el.hidden = false;
     el.dataset.who = who;
-    el.innerHTML = `${who === 'tale' || who === 'later' || who === 'mirror' ? '' : `<div class="portrait ${who}" aria-hidden="true"></div>`}<div class="words">${NAMES[who] ? `<h2>${NAMES[who]}</h2>` : ''}<p>${esc(text)}</p><div class="answers">${this.choice.html(options)}</div><button class="leave" data-pick="-1">${this.firm ? 'Skip' : 'Leave'} <kbd>Esc</kbd></button></div>`;
+    el.innerHTML = `${who === 'tale' || who === 'later' || who === 'mirror' ? '' : `<canvas class="portrait" data-who="${who}" aria-hidden="true"></canvas>`}<div class="words">${NAMES[who] ? `<h2>${NAMES[who]}</h2>` : ''}<p>${esc(text)}</p><div class="answers">${this.choice.html(options)}</div><button class="leave" data-pick="-1">${this.firm ? 'Skip' : 'Leave'} <kbd>Esc</kbd></button></div>`;
     $('live').textContent = `${NAMES[who]}: ${text}`;
     this.voice(who);
+    this.view.puppets.say(text);
   }
   /** Everyone speaks with an instrument instead of a recorded voice. */
   private voice(who: Speaker): void {

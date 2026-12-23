@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.4.1, prototype.** Two chapters are playable from start to end. These are pictures of the running game.
+**Status: 0.5.0, prototype.** Two chapters are playable from start to end. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -63,6 +63,7 @@ The Arturia KeyLab 88 mk3 has a full profile. There are also profiles for 61 key
 src/midi      reading MIDI, controller profiles, mapping to game actions
 src/core      following a phrase, skills, encounters, trade, walking, saves
 src/content   places, story, quests, tunes and sound choices
+src/content/rigs.ts   the joints and habits of the villagers
 src/audio     instruments and adaptive score
 tools/score   the written score, and the program that records it
 src/ui        world, notation, choices, instrument setup, styles

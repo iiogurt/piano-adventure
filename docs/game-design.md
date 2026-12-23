@@ -71,7 +71,7 @@ They are what stops real people from practising. You never destroy them. You wak
 | 6 The Glass Tide | Chords, changes, accompaniment, pedal | Scarborough Fair, four-chord songs |
 | 7 Vesper's Palace | Phrasing, memory, improvising, performing | Your choice of three complete pieces |
 
-Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.6.
+Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.7.
 
 ### Skill to gameplay
 

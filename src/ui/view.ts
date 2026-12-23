@@ -1,6 +1,8 @@
 import type { Actor, SceneDef } from '../content/world';
 import type { Poly, Pt } from '../core/nav';
 import type { ItemId } from '../core/rpg';
+import { FACES } from '../content/rigs';
+import { Puppets } from './puppet';
 import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
@@ -39,6 +41,8 @@ export class WorldView {
   private pics = new Map<string, HTMLImageElement | HTMLCanvasElement>();
   private coats = new Map<string, HTMLCanvasElement>();
   private motes: Mote[] = [];
+  private faces = new Map<string, HTMLImageElement>();
+  readonly puppets = new Puppets();
   private cam = { x: W / 2, y: H / 2 };
   private scale = 1;
   zoom = 1;
@@ -88,6 +92,7 @@ export class WorldView {
         g.fillRect(0, 0, W, H);
         this.grey.set(s, c);
       }),
+      ...Object.keys(FACES).map(async (s) => this.faces.set(s, await image(`./art/portraits/${s}.webp`))),
       ...SPRITES.map(async (s) => this.pics.set(s, await image(`./art/sprites/${s}.webp`))),
     ]);
   }
@@ -118,6 +123,7 @@ export class WorldView {
     const { g, canvas } = this;
     this.t += dt;
     this.settle(dt);
+    this.puppets.tick(dt);
     const dpr = canvas.width / innerWidth;
     if (this.battle) this.drawBattle(dpr, dt);
     else this.drawWorld(dpr, dt);
@@ -296,9 +302,18 @@ export class WorldView {
     this.shadow(a.at[0], a.at[1], w * 0.5, a.float ? 0.25 : 0.4);
     g.save();
     g.translate(a.at[0], a.at[1] - lift + 4);
-    g.scale(turned ? -1 : 1, 1 + (this.calm ? 0 : 0.009 * Math.sin(phase)));
-    g.drawImage(pic, -w / 2, -h, w, h);
+    g.scale(turned ? -1 : 1, 1);
+    const close = Math.hypot(side, this.hero.y - a.at[1]) < 190;
+    if (this.calm || !this.puppets.villager(g, a.id, pic as HTMLImageElement, h, this.scale * this.canvas.width / innerWidth, close)) {
+      g.scale(1, 1 + (this.calm ? 0 : 0.009 * Math.sin(phase)));
+      g.drawImage(pic, -w / 2, -h, w, h);
+    }
     g.restore();
+  }
+  /** The face of whoever is speaking, on its own small canvas. */
+  face(out: HTMLCanvasElement, who: string): void {
+    const pic = this.faces.get(who);
+    if (pic) this.puppets.face(out, who, pic, this.calm);
   }
   private label(text: string, x: number, y: number): void {
     const { g } = this;
@@ -426,6 +441,7 @@ export class WorldView {
   }
   /** Notes float from Ilo during an encounter or a piece. */
   sing(): void {
+    this.puppets.hear();
     if (!this.battle) return this.burst(this.hero.x, this.hero.y - this.scene.tall(this.hero.y), 'note');
     const { vw, vh, fx, fy } = this.stage();
     this.burst(fx - vw * (0.22 + Math.random() * 0.1), fy - vh * 0.12, 'note');

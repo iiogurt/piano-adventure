@@ -1,0 +1,163 @@
+/**
+ * How the villagers move. Each drawing is a puppet: soft regions that turn or
+ * shift around a joint. All places are in pixels of the drawing itself.
+ */
+export interface Beat {
+  /** Seconds, with an own offset for everyone so nobody moves in step. */
+  t: number;
+  /** Slow wandering between -1 and 1. Another `seed` wanders on its own. */
+  drift(speed: number, seed?: number): number;
+  /** From 0 to 1 and back while the person does their own little thing. */
+  act: number;
+  /** The same moment as `n` separate pulses. */
+  pulses(n: number): number;
+  /** 1 while Ilo stands close. */
+  near: number;
+  /** Jumps to 1 with every note the player plays, and fades. */
+  music: number;
+  /** Opens and closes from 0 to 1 while speaking. */
+  talk: number;
+}
+export interface Move { turn?: number; x?: number; y?: number; /** Cloth: how far it ripples sideways. */ ripple?: number }
+export interface Part { /** Middle and radius. */ at: [x: number, y: number, rx: number, ry: number]; joint?: [x: number, y: number]; move(b: Beat): Move }
+export interface Rig {
+  /** Parents come before what they carry: a head before its hat. */
+  parts: Part[];
+  body(b: Beat): { lean?: number; stretch?: number; hop?: number };
+  /** Middle and half size of each eye. The lid slides down over it. */
+  eyes?: [x: number, y: number, rx: number, ry: number][];
+  /** Take the skin of the closed eye from the cheek, where hair hangs over the brow. */
+  cheek?: boolean;
+  /** Brighter than drawn, for dark clothes in dark places. */
+  light?: number;
+  /** The habit: how long it lasts, and about how often it comes. */
+  act: { lasts: number; every: number };
+}
+const { sin, cos } = Math;
+const breath = (b: Beat, speed = 1.5) => sin(b.t * speed);
+
+export const RIGS: Record<string, Rig> = {
+  // Counts everything, with her head and the ladle.
+  brill: {
+    act: { lasts: 2.8, every: 7 },
+    body: (b) => ({ lean: 9 * b.drift(0.5), stretch: 0.012 * breath(b) - 0.014 * b.music }),
+    parts: [
+      { at: [40, 215, 40, 90], joint: [50, 150], move: (b) => ({ turn: 0.05 * b.drift(0.6, 2) - 0.1 * b.act }) },
+      { at: [118, 52, 66, 72], joint: [115, 102], move: (b) => ({ turn: 0.09 * b.drift(0.45, 1) - 0.05 * b.near, y: 9 * b.pulses(4) + 6 * b.music }) },
+      { at: [111, 135, 20, 48], joint: [104, 90], move: (b) => ({ turn: 0.1 * sin(b.t * 1.7 - 0.6) + 0.12 * b.pulses(4) }) },
+      { at: [172, 240, 17, 46], joint: [172, 205], move: (b) => ({ turn: 0.07 * sin(b.t * 2.1) + 0.09 * b.act * sin(b.t * 9) }) },
+      { at: [97, 275, 30, 48], joint: [97, 232], move: (b) => ({ turn: 0.05 * sin(b.t * 1.9) }) },
+      { at: [105, 345, 115, 55], move: (b) => ({ ripple: 4 + 2 * b.act }) },
+    ],
+  },
+  // Everything on him rings. Laughs with the whole load.
+  barto: {
+    act: { lasts: 1.9, every: 8 },
+    body: (b) => ({ lean: 9 * b.drift(0.55), stretch: 0.014 * breath(b, 1.3) - 0.03 * b.pulses(5) - 0.014 * b.music }),
+    parts: [
+      { at: [160, 85, 150, 105], joint: [175, 215], move: (b) => ({ turn: 0.05 * sin(b.t * 1.1) + 0.05 * b.act * sin(b.t * 14) }) },
+      { at: [205, 172, 72, 62], joint: [205, 225], move: (b) => ({ turn: 0.07 * b.drift(0.5, 1) - 0.08 * b.act - 0.03 * b.near, y: 6 * b.music }) },
+      ...([[22, 190, 158, 0], [32, 328, 296, 1], [54, 345, 312, 2], [281, 155, 118, 3], [182, 365, 338, 4]] as const).map(([x, y, hang, i]): Part => (
+        { at: [x, y, 22, 36], joint: [x, hang], move: (b) => ({ turn: 0.17 * sin(b.t * (2.1 + i * 0.17) + i) + 0.2 * b.act * sin(b.t * 13 + i) }) })),
+      { at: [262, 300, 34, 85], joint: [240, 215], move: (b) => ({ turn: 0.06 * sin(b.t * 1.6), ripple: 3 }) },
+    ],
+  },
+  // Holds the bird up to see whether it will fly.
+  pim: {
+    act: { lasts: 2.4, every: 6 },
+    body: (b) => ({ lean: 10 * b.drift(0.9), stretch: 0.013 * breath(b, 1.9) + 0.035 * b.act - 0.02 * b.music, hop: 5 * b.act * b.pulses(3) }),
+    parts: [
+      { at: [75, 48, 66, 60], joint: [85, 98], move: (b) => ({ turn: 0.1 * b.drift(0.8, 1) - 0.13 * b.act - 0.07 * b.near, y: 5 * b.music }) },
+      { at: [62, 14, 46, 22], move: () => ({ ripple: 2.5 }) },
+      { at: [128, 146, 52, 74], joint: [85, 165], move: (b) => ({ y: -22 * b.act + 2 * b.drift(1.1, 2), turn: 0.04 * b.drift(0.7, 3) }) },
+      { at: [138, 118, 24, 26], joint: [128, 140], move: (b) => ({ turn: 0.22 * b.act * sin(b.t * 16) }) },
+      { at: [130, 172, 14, 26], joint: [130, 150], move: (b) => ({ turn: 0.22 * sin(b.t * 2.6) }) },
+      { at: [25, 205, 32, 42], joint: [55, 150], move: (b) => ({ turn: 0.05 * sin(b.t * 1.8) }) },
+      { at: [80, 222, 62, 28], move: () => ({ ripple: 2.5 }) },
+    ],
+  },
+  // Lifts the lantern to see who is there.
+  senn: {
+    act: { lasts: 3.6, every: 9 },
+    body: (b) => ({ lean: 8 * b.drift(0.35), stretch: 0.009 * breath(b, 1.1) - 0.008 * b.music }),
+    parts: [
+      { at: [150, 68, 66, 88], joint: [140, 135], move: (b) => ({ turn: 0.07 * b.drift(0.35, 1) - 0.09 * b.act - 0.04 * b.near, y: 4 * b.music }) },
+      { at: [165, 132, 34, 40], joint: [165, 90], move: (b) => ({ turn: 0.05 * sin(b.t * 1.2), ripple: 2 }) },
+      { at: [228, 250, 66, 115], joint: [150, 200], move: (b) => ({ y: -26 * b.act + 2 * b.drift(0.6, 2) }) },
+      { at: [231, 275, 50, 70], joint: [238, 212], move: (b) => ({ turn: 0.09 * sin(b.t * 1.7) + 0.07 * b.act * sin(b.t * 3.4) }) },
+      { at: [65, 430, 95, 100], move: () => ({ ripple: 7 }) },
+      { at: [235, 400, 30, 75], move: () => ({ ripple: 6 }) },
+    ],
+  },
+  // Looks up from under the hat, as if to read the weather.
+  tarn: {
+    light: 1.35,
+    act: { lasts: 3.4, every: 8 },
+    body: (b) => ({ lean: 11 * b.drift(0.4), stretch: 0.012 * breath(b, 1.2) - 0.012 * b.music }),
+    parts: [
+      { at: [112, 62, 88, 78], joint: [125, 115], move: (b) => ({ turn: 0.07 * b.drift(0.4, 1) - 0.15 * b.act - 0.06 * b.near, y: 6 * b.music }) },
+      { at: [140, 160, 24, 48], joint: [130, 108], move: (b) => ({ turn: 0.06 * sin(b.t * 1.5), ripple: 1.5 }) },
+      { at: [38, 335, 46, 130], joint: [70, 200], move: (b) => ({ turn: 0.025 * b.drift(0.7, 2) }) },
+      { at: [122, 258, 14, 38], joint: [122, 222], move: (b) => ({ turn: 0.18 * sin(b.t * 2) }) },
+      { at: [190, 235, 24, 46], joint: [180, 185], move: (b) => ({ turn: 0.08 * b.drift(0.8, 3) - 0.14 * b.act }) },
+      { at: [185, 325, 24, 52], move: () => ({ ripple: 5 }) },
+    ],
+  },
+  // The thumbs never quite stop playing.
+  wren: {
+    act: { lasts: 3.6, every: 5.5 },
+    body: (b) => ({ lean: 10 * b.drift(0.5) + 6 * b.act * sin(b.t * 2.4), stretch: 0.01 * breath(b, 1.4) - 0.01 * b.music }),
+    parts: [
+      { at: [88, 45, 54, 62], joint: [80, 92], move: (b) => ({ turn: 0.08 * b.drift(0.5, 1) + 0.09 * b.act * sin(b.t * 2.4) - 0.1 * b.near, y: 5 * b.music }) },
+      { at: [71, 135, 15, 80], joint: [66, 45], move: (b) => ({ turn: 0.05 * sin(b.t * 1.5), ripple: 2 }) },
+      { at: [122, 138, 50, 56], joint: [80, 165], move: (b) => ({ turn: 0.05 * b.drift(0.8, 2) + 0.05 * b.act * sin(b.t * 2.4) }) },
+      { at: [118, 137, 15, 12], move: (b) => ({ y: 4 * b.act * Math.max(0, sin(b.t * 11)) }) },
+      { at: [144, 135, 13, 13], move: (b) => ({ y: 4 * b.act * Math.max(0, cos(b.t * 8)) }) },
+      { at: [70, 230, 20, 36], joint: [80, 190], move: (b) => ({ turn: 0.07 * sin(b.t * 1.7) }) },
+      { at: [32, 225, 42, 68], move: () => ({ ripple: 4 }) },
+      { at: [85, 335, 85, 55], move: () => ({ ripple: 5 }) },
+    ],
+  },
+  // Hops. The frog lands a little later.
+  tib: {
+    act: { lasts: 1.5, every: 5 },
+    body: (b) => ({ lean: 11 * b.drift(1), stretch: 0.014 * breath(b, 2) + 0.05 * b.act - 0.1 * b.pulses(2) * (1 - b.act) - 0.02 * b.music, hop: 34 * b.act * b.pulses(2) }),
+    parts: [
+      { at: [95, 62, 68, 60], joint: [88, 100], move: (b) => ({ turn: 0.1 * b.drift(0.9, 1) - 0.09 * b.near, y: 5 * b.music }) },
+      { at: [95, 14, 30, 24], joint: [95, 32], move: (b) => ({ y: -9 * b.act - 4 * Math.max(0, sin(b.t * 0.9)) ** 12, turn: 0.05 * b.drift(1.2, 4) }) },
+      { at: [145, 185, 28, 58], joint: [125, 135], move: (b) => ({ turn: 0.07 * b.drift(1.1, 2) - 0.13 * b.act }) },
+      { at: [45, 205, 30, 60], joint: [50, 150], move: (b) => ({ turn: 0.07 * b.drift(1, 3) + 0.13 * b.act }) },
+      { at: [16, 208, 26, 36], joint: [50, 172], move: (b) => ({ turn: 0.06 * sin(b.t * 2.2) }) },
+    ],
+  },
+};
+
+const talking = (at: Part['at'], far: number): Part => ({ at, move: (b) => ({ y: far * b.talk }) });
+const face = (at: Part['at'], joint: Part['joint'], more = 1): Part => ({
+  at, joint: joint!, move: (b) => ({ turn: more * (0.028 * b.drift(0.5, 1) + 0.022 * b.act), y: more * (1.6 * b.drift(0.7, 3) + 2.6 * b.act + 3 * b.music) }),
+});
+const upright = (far: number): Rig['body'] => (b) => ({ lean: far * b.drift(0.4), stretch: 0.007 * breath(b, 1.4) });
+
+/** The large faces beside the words. They breathe, blink, nod and speak. */
+export const FACES: Record<string, Rig & { /** Width on the screen, and where it stands. */ wide: number; shift?: [number, number] }> = {
+  brill: { wide: 270, act: { lasts: 1.6, every: 5 }, body: upright(4), eyes: [[91, 47, 8, 4], [116, 42, 9, 4.5]], parts: [
+    face([112, 45, 66, 82], [110, 100]), talking([105, 73, 20, 14], 2.2), { at: [146, 270, 26, 42], joint: [146, 228], move: (b) => ({ turn: 0.06 * sin(b.t * 2) }) }] },
+  barto: { wide: 290, act: { lasts: 1.8, every: 5 }, body: upright(6), eyes: [[222, 242, 9, 5], [253, 234, 7, 6]], parts: [
+    { at: [150, 100, 180, 120], joint: [180, 250], move: (b) => ({ turn: 0.02 * sin(b.t * 1.1) }) }, face([225, 235, 90, 95], [225, 320]), talking([232, 286, 42, 28], 3.6),
+    { at: [337, 210, 26, 48], joint: [337, 160], move: (b) => ({ turn: 0.16 * sin(b.t * 2.2) }) }, { at: [84, 260, 20, 26], joint: [84, 235], move: (b) => ({ turn: 0.16 * sin(b.t * 2.5) }) }] },
+  pim: { wide: 230, act: { lasts: 1.3, every: 4 }, body: upright(4), cheek: true, eyes: [[77, 63, 8, 6], [102, 67, 7.5, 6]], parts: [
+    face([80, 50, 66, 62], [85, 100], 1.3), talking([88, 90, 17, 10], 2), { at: [120, 160, 48, 36], joint: [90, 180], move: (b) => ({ y: -7 * b.act + b.drift(1, 2) }) }] },
+  senn: { wide: 270, act: { lasts: 2.4, every: 7 }, body: upright(3), eyes: [[115, 51, 7, 3], [134, 53, 6, 3]], parts: [
+    face([125, 60, 62, 82], [120, 115], 0.8), talking([127, 80, 13, 11], 1.6), { at: [87, 262, 36, 66], joint: [87, 200], move: (b) => ({ turn: 0.06 * sin(b.t * 1.5) }) }] },
+  tarn: { wide: 270, act: { lasts: 2, every: 6 }, body: upright(7), eyes: [[262, 116, 11, 5], [307, 124, 10, 5]], parts: [
+    face([255, 105, 175, 145], [250, 225], 1), talking([272, 180, 44, 28], 4.5)] },
+  wren: { wide: 250, act: { lasts: 2, every: 5 }, body: upright(7), eyes: [[194, 104, 12, 7], [238, 114, 11, 7]], parts: [
+    face([205, 105, 120, 150], [195, 225], 1), talking([206, 168, 32, 18], 3.4), { at: [330, 385, 90, 80], joint: [240, 430], move: (b) => ({ turn: 0.025 * b.drift(0.8, 2), y: 3 * b.act }) }] },
+  tib: { wide: 215, act: { lasts: 1.3, every: 4 }, body: upright(9), eyes: [[171, 152, 12, 7], [222, 160, 11, 6]], parts: [
+    face([185, 120, 150, 155], [190, 240], 1.5), { at: [185, 30, 70, 46], joint: [185, 62], move: (b) => ({ y: -9 * Math.max(0, sin(b.t * 1.1)) ** 10 }) }, talking([190, 216, 40, 22], 4.6)] },
+  kit: { wide: 230, shift: [8, 34], act: { lasts: 1.4, every: 4 }, body: upright(8), eyes: [[81, 197, 17, 18], [173, 203, 22, 18]], parts: [
+    { at: [330, 370, 110, 145], joint: [235, 480], move: (b) => ({ turn: 0.07 * sin(b.t * 1.9) + 0.05 * b.act * sin(b.t * 7) }) },
+    face([125, 150, 170, 180], [130, 300], 1.4), { at: [45, 50, 42, 62], joint: [62, 110], move: (b) => ({ turn: -0.2 * Math.max(0, sin(b.t * 0.7)) ** 20 }) },
+    { at: [250, 60, 48, 72], joint: [232, 118], move: (b) => ({ turn: 0.18 * Math.max(0, sin(b.t * 0.53 + 2)) ** 20 }) }, { at: [288, 148, 38, 42], joint: [262, 178], move: (b) => ({ turn: 0.1 * sin(b.t * 2.3) }) },
+    talking([115, 264, 36, 20], 5)] },
+};

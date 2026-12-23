@@ -4,6 +4,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- **The villagers are alive.** They breathe, shift their weight and look around, and their clothes, bells and braids swing along. Everyone has a habit: Oma Brill counts, Barto laughs with his whole load, Pim lifts the bird, Senn raises the lantern, Tarn reads the weather, Wren plays, and Tib hops with a frog that lands a little later.
+- They notice you when you come close, and nod to every note you play.
+- The faces beside the words breathe, blink, nod and move their mouths while they speak. Kit twitches an ear.
+- All of this rests when your system asks for less motion, or has no graphics card.
+
 ## [0.4.1] - 2026-12-23
 
 ### Fixed

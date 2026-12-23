@@ -56,15 +56,7 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .words > p { padding-right: 96px; }
 .words p { font-size: 25px; line-height: 1.35; text-wrap: pretty; }
 .answers { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: auto; }
-.portrait { flex: none; width: 250px; height: 300px; margin-right: -14px; background: no-repeat top center; mask: linear-gradient(#000 80%, transparent), linear-gradient(90deg, transparent, #000 16%); mask-composite: intersect; }
-.portrait.brill { background-image: url('/art/portraits/brill.webp'); background-size: 270px auto; }
-.portrait.barto { background-image: url('/art/portraits/barto.webp'); background-size: 290px auto; }
-.portrait.pim { background-image: url('/art/portraits/pim.webp'); background-size: 230px auto; }
-.portrait.senn { background-image: url('/art/portraits/senn.webp'); background-size: 270px auto; }
-.portrait.tarn { background-image: url('/art/portraits/tarn.webp'); background-size: 270px auto; }
-.portrait.wren { background-image: url('/art/portraits/wren.webp'); background-size: 250px auto; }
-.portrait.tib { background-image: url('/art/portraits/tib.webp'); background-size: 215px auto; }
-.portrait.kit { background-image: url('/art/portraits/kit.webp'); background-size: 230px auto; background-position: 8px 34px; }
+.portrait { flex: none; width: 250px; height: 300px; margin-right: -14px; mask: linear-gradient(#000 80%, transparent), linear-gradient(90deg, transparent, #000 16%); mask-composite: intersect; }
 #talk[data-who='tale'] .words { text-align: center; align-items: center; }
 #talk[data-who='tale'] .answers { align-items: center; }
 

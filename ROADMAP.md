@@ -22,22 +22,28 @@ Prove that real playing can drive an encounter.
 
 **Check:** the player who asked for this finds the walking, the controls and the music right. *Walking and perspective are confirmed. Controls and music are still open.*
 
-## 0.4 Lantern Marsh (this version)
+## 0.4 Lantern Marsh (done)
 
 - The second playable isle, brought forward: smooth and short notes, loud and soft, playing by ear, and The Mirror.
 
 **Check:** a beginner can hear the difference between joined and separate notes in their own playing afterwards. *Not done yet.*
 
-## 0.5 One finished place
+## 0.5 Living villagers (this version)
 
-- The Sleeping Bridge at final quality: more poses for everyone, weather, lip and hand movement, idle movement for the villagers, a score recorded by players.
+- Idle movement, habits and reactions for all seven villagers, and faces that blink and speak.
+
+**Check:** the player finds that people feel alive, without being distracted from the notes. *Waiting for that play test.*
+
+## 0.6 One finished place
+
+- The Sleeping Bridge at final quality: villagers who walk about, more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
 - Final notation and key display, readable from the piano bench.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.6 First Light Valley
+## 0.7 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -45,11 +51,11 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.7 to 0.8 The isles
+## 0.8 The isles
 
-- 0.7 Belfry Wood (both hands, one after the other) and Twin Peaks (bass clef, both hands)
-- 0.8 The Glass Tide
-- 0.8 Vesper's Palace, free play and recordings to share
+- Belfry Wood (both hands, one after the other) and Twin Peaks (bass clef, both hands)
+- The Glass Tide
+- Vesper's Palace, free play and recordings to share
 
 ## 0.9 Beta
 
