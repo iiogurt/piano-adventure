@@ -14,15 +14,18 @@ export const ITEMS = {
   acorn: { name: 'Bronze acorn', price: 45, text: 'Worn. Chords calm 30% more.' },
   star: { name: 'Twinkle, Twinkle', price: 30, text: 'Sheet music for both hands. A new song for your songbook.' },
   scarf: { name: 'Painted scarf', price: 45, text: 'Worn. Breathing wins back one more courage.' },
+  grace: { name: 'Amazing Grace', price: 30, text: 'Sheet music for both hands. A new song for your songbook.' },
+  page: { name: 'Torn page', price: 45, text: 'Worn. The first time a creature gets to you costs no courage.' },
   ember: { name: 'Ember coat', price: 30, text: 'A coat dyed the colour of embers.' },
   plum: { name: 'Plum coat', price: 30, text: 'A coat dyed deep plum.' },
   leaf: { name: 'Copper leaf coat', price: 35, text: 'A coat the colour of an old wood in autumn.' },
   ice: { name: 'Glacier coat', price: 35, text: 'A coat as blue as old ice.' },
+  kelp: { name: 'Kelp coat', price: 35, text: 'A coat as green as the sea on a good day.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf'];
-export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice'];
-export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star'];
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page'];
+export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace'];
 
 export const PATHS = ['Listener', 'Storyteller', 'Builder'] as const;
 export type Path = (typeof PATHS)[number];
@@ -31,7 +34,7 @@ export const PATH_GIFT: Record<Path, string> = {
   Storyteller: 'Melodies calm more, and friends pay you better.',
   Builder: 'One more courage, and chords calm more.',
 };
-export const SCENE_IDS = ['village', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown', 'ledge', 'span', 'eyrie'] as const;
+export const SCENE_IDS = ['village', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown', 'ledge', 'span', 'eyrie', 'quay', 'flats', 'light'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 
 export interface Rpg {

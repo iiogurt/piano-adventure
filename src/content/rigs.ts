@@ -184,6 +184,39 @@ export const RIGS: Record<string, Rig> = {
       { at: [90, 272, 76, 34], move: () => ({ ripple: 2.5 }) },
     ],
   },
+  // Rocks from foot to foot, like somebody on a boat. Laughs from the belly.
+  marlo: {
+    act: { lasts: 2.4, every: 6 },
+    body: (b) => ({ lean: 12 * sin(b.t * 0.9), stretch: 0.014 * breath(b, 1.2) - 0.014 * b.music, hop: 3 * b.act * b.pulses(4) }),
+    parts: [
+      { at: [122, 50, 50, 62], joint: [118, 92], move: (b) => ({ turn: 0.05 * b.drift(0.5, 1) - 0.1 * b.act - 0.06 * b.near, y: 5 * b.music }) },
+      { at: [82, 250, 26, 28], joint: [82, 224], move: (b) => ({ turn: 0.22 * sin(b.t * 0.9 + 0.6) }) },
+      { at: [30, 215, 32, 95], joint: [42, 115], move: (b) => ({ turn: 0.035 * b.drift(0.7, 2) }) },
+      { at: [105, 300, 92, 34], move: () => ({ ripple: 2.5 }) },
+    ],
+  },
+  // Stands very still, and lets only the braid swing.
+  nerea: {
+    act: { lasts: 3, every: 6.5 },
+    body: (b) => ({ lean: 6 * b.drift(0.4), stretch: 0.012 * breath(b, 1.2) - 0.012 * b.music }),
+    parts: [
+      { at: [92, 45, 48, 56], joint: [92, 84], move: (b) => ({ turn: 0.06 * b.drift(0.5, 1) + 0.12 * b.act - 0.06 * b.near, y: 5 * b.act + 5 * b.music }) },
+      { at: [82, 128, 15, 40], joint: [74, 88], move: (b) => ({ turn: 0.1 * sin(b.t * 1.5) }) },
+      { at: [28, 220, 28, 80], joint: [36, 130], move: (b) => ({ turn: 0.05 * b.act * sin(b.t * 5) + 0.025 * b.drift(0.7, 2) }) },
+      { at: [88, 292, 54, 36], move: () => ({ ripple: 2.5 }) },
+    ],
+  },
+  // Looks at a page that is not there, finds a mistake in it, and winces.
+  perrin: {
+    act: { lasts: 1.6, every: 4 },
+    body: (b) => ({ lean: 9 * b.drift(0.9), stretch: 0.013 * breath(b, 1.9) - 0.018 * b.act - 0.012 * b.music }),
+    parts: [
+      { at: [82, 45, 50, 58], joint: [82, 90], move: (b) => ({ turn: 0.08 * b.drift(0.9, 1) + 0.12 * b.act * sin(b.t * 9) - 0.07 * b.near, y: 6 * b.act + 5 * b.music }) },
+      { at: [24, 200, 26, 85], joint: [34, 110], move: (b) => ({ turn: 0.04 * b.drift(1, 2) - 0.06 * b.act }) },
+      { at: [50, 215, 16, 22], joint: [50, 196], move: (b) => ({ turn: 0.12 * sin(b.t * 2.2) }) },
+      { at: [76, 288, 60, 34], move: () => ({ ripple: 3 }) },
+    ],
+  },
   // Tilts her head at a sign that is not there yet.
   nima: {
     act: { lasts: 1.8, every: 4.5 },
@@ -231,6 +264,12 @@ export const FACES: Record<string, Rig & { /** Width on the screen, and where it
     face([215, 90, 100, 130], [205, 200], 0.9), talking([247, 160, 36, 30], 3.6)] },
   rin: { wide: 245, act: { lasts: 1.5, every: 4 }, body: upright(7), eyes: [[212, 135, 12, 6], [250, 130, 9, 6]], parts: [
     face([190, 100, 110, 130], [200, 215], 1.1), { at: [100, 110, 26, 60], joint: [125, 60], move: (b) => ({ turn: 0.08 * sin(b.t * 2.1) }) }, talking([230, 180, 30, 18], 3.2)] },
+  marlo: { wide: 285, act: { lasts: 1.8, every: 5 }, body: upright(8), eyes: [[177, 81, 9, 4], [209, 78, 8, 4]], parts: [
+    face([175, 80, 88, 105], [165, 165], 1.1), talking([190, 114, 26, 16], 3), { at: [128, 388, 30, 34], joint: [128, 352], move: (b) => ({ turn: 0.1 * sin(b.t * 1.3) }) }] },
+  nerea: { wide: 250, act: { lasts: 2.2, every: 6 }, body: upright(4), eyes: [[161, 83, 9, 5], [192, 80, 7, 5]], parts: [
+    face([165, 80, 85, 105], [155, 160], 0.9), talking([175, 119, 22, 13], 2.6), { at: [128, 220, 24, 60], joint: [118, 160], move: (b) => ({ turn: 0.05 * sin(b.t * 1.5) }) }] },
+  perrin: { wide: 235, act: { lasts: 1.2, every: 3.5 }, body: upright(7), eyes: [[164, 95, 8, 5], [196, 93, 7, 5]], parts: [
+    face([165, 85, 85, 105], [160, 165], 1.4), talking([177, 133, 20, 12], 2.6)] },
   nima: { wide: 235, act: { lasts: 1.3, every: 3.5 }, body: upright(8), eyes: [[201, 145, 14, 8], [250, 136, 11, 8]], parts: [
     face([195, 110, 115, 125], [200, 215], 1.4), { at: [165, 290, 28, 90], joint: [150, 200], move: (b) => ({ turn: 0.05 * sin(b.t * 1.9) }) }, { at: [278, 270, 24, 80], joint: [265, 195], move: (b) => ({ turn: 0.05 * sin(b.t * 1.9 + 0.6) }) }, talking([223, 186, 28, 16], 3.4)] },
   kit: { wide: 230, shift: [8, 34], act: { lasts: 1.4, every: 4 }, body: upright(8), eyes: [[81, 197, 17, 18], [173, 203, 22, 18]], parts: [

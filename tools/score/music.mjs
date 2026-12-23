@@ -85,7 +85,36 @@ const peaksUnder = [
 ];
 const eyrie = ['r:2 B4:1 G5:1', 'E5:3 r:1', 'D5:2 B4:2', 'C5:3 r:1', 'r:2 B4:1 B5:1', 'G5:3 E5:1', 'C5:2 E5:2', 'F#5:3 r:1'];
 
+/** A sea that has forgotten how to move, and remembers it bar by bar. */
+const tide = [
+  'E5:2 C5:1 G4:1', 'A4:3 r:1', 'F5:2 E5:1 C5:1', 'D5:3 r:1',
+  'E5:1 G5:1 C6:2', 'B5:1 A5:1 E5:2', 'F5:1 A5:1 G5:1 F5:1', 'D5:4',
+  'G5:2 E5:1 C5:1', 'E5:1 D5:1 A4:2', 'A4:1 C5:1 F5:2', 'G5:1 F5:1 D5:2',
+  'E5:1.5 G5:.5 C6:2', 'A5:2 E5:2', 'F5:1 E5:1 D5:1 B4:1', 'C5:4',
+];
+const tideUnder = [
+  'C4:2 E4:2', 'E4:1 C4:1 A3:2', 'A3:2 C4:2', 'B3:1 D4:1 G4:2',
+  'G4:2 E4:2', 'C4:1 E4:1 A4:2', 'C4:2 A3:2', 'B3:2 G3:2',
+  'E4:2 G4:2', 'C4:2 E4:2', 'F4:2 A4:2', 'D4:2 B3:2',
+  'E4:2 C4:2', 'E4:1 C4:1 A3:2', 'A3:2 D4:1 F4:1', 'E4:4',
+];
+const light = ['r:1 A4:1 C5:1 D5:1', 'E5:3 r:1', 'F5:1 E5:1 C5:2', 'A4:3 r:1', 'r:1 D5:1 F5:1 A5:1', 'G5:2 E5:2', 'F5:1 E5:1 D5:1 C5:1', 'B4:3 r:1'];
+
 export const CUES = {
+  tide: {
+    bpm: 60,
+    chords: 'Cadd9 Am7 Fmaj7 G C/E Am7 Dm7 Gsus4 Cadd9 Am9 Fmaj7 G/B C/G Am7 Dm7 Cadd9',
+    base: [pad('slow', 48, 52, 71), pad('warm', 44, 50, 68), bass('cello', 54), roll('harp', '0 2 3 4 5 4 3 2', 48, 55), hits('celesta', '. . . . . . 5 .', 32)],
+    tune: [line('clarinet', tide, 64), line('horn', tideUnder, 46), bass('bass', 50, -12)],
+    full: [line('strings', tide, 60), line('slow', tideUnder, 52), pad('choir', 50, 57, 74), roll('pizz', '0 . . 2 . . 3 .', 44, 55)],
+  },
+  light: {
+    bpm: 50,
+    chords: 'Dm9 Am7 Fmaj7 Am Bbmaj7 C/E Dm7 Gsus4',
+    base: [pad('choir', 44, 50, 67), pad('slow', 44, 50, 67), bass('cello', 50), roll('harp', '0 . 2 . 3 . 5 .', 42, 57), hits('celesta', '. . . 4 . . . .', 32)],
+    tune: [line('oboe', light, 52), bass('bass', 48, -12)],
+    full: [line('strings', light, 58), line('flute', light, 42, 12), pad('horn', 40, 50, 64), roll('celesta', '. 1 . 3 . 4 . 5', 32, 69)],
+  },
   village: {
     bpm: 72,
     chords: 'Cadd9 Am7 Em7 G/B Fmaj7 C/E Dm7 Gsus4 Am7 Fmaj7 C/G G/B Fmaj7 Em7 Dm7 Gsus4',

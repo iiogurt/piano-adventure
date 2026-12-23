@@ -24,7 +24,7 @@ export interface Foe {
   reward: number;
   calm: string;
 }
-export interface Fight { foe: Foe; unrest: number; courage: number; turn: number; revealed: boolean }
+export interface Fight { foe: Foe; unrest: number; courage: number; turn: number; revealed: boolean; /** The torn page has already taken one for you. */ spared?: boolean }
 
 export const startFight = (foe: Foe, r: Rpg): Fight => ({ foe, unrest: foe.unrest, courage: r.courage, turn: 0, revealed: false });
 export const intentOf = (f: Fight): Intent => f.foe.intents[f.turn % f.foe.intents.length]!;
@@ -58,7 +58,8 @@ export function takeTurn(f: Fight, move: MoveId, quality: number, skills: SkillL
   if (move === 'breathe') f.courage = Math.min(maxCourage(r), f.courage + (r.charm === 'scarf' ? 3 : 2));
   const answered = intent.answer === move;
   if (f.unrest === 0) return { calm, answered, intent, over: 'calm' };
-  if (!answered) f.courage--;
+  if (!answered && r.charm === 'page' && !f.spared) f.spared = true;
+  else if (!answered) f.courage--;
   f.turn++;
   return { calm, answered, intent, over: f.courage <= 0 ? 'rest' : null };
 }

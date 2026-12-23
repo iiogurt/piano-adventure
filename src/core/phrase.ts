@@ -8,11 +8,15 @@ export interface Step {
   touch?: Touch;
   /** Smooth: hold on until the next note sounds. Short: let go at once. */
   join?: 'smooth' | 'short';
-  /** Which hand plays. `both`: the first note belongs to the left, the rest to the right. */
+  /** Which hand plays. `both`: the first note (or the first `lows` notes) belongs to the left, the rest to the right. */
   hand?: 'left' | 'right' | 'both';
   /** With both hands: how many beats the left note rings on under the right hand, and its finger. */
   low?: number;
   lowFinger?: string;
+  /** How many notes the left hand holds under the right one, 1 when not given. */
+  lows?: number;
+  /** A hole in the page. Written like a rest: the beat goes on, and what is played inside it costs nothing. */
+  torn?: boolean;
   /** Finish the step by pressing the pedal after the notes sound. */
   pedal?: boolean;
 }
@@ -26,6 +30,9 @@ export type Heard =
   | { kind: 'step'; index: number; smooth?: boolean; rang?: boolean }
   | { kind: 'done' }
   | { kind: 'short'; ok: boolean };
+
+/** The notes of the left hand, when both hands play. */
+export const lowsOf = (s: Step): number[] => (s.hand === 'both' ? s.notes.slice(0, s.lows ?? 1) : []);
 
 /** A gap this small still sounds joined. */
 const JOINED_MS = 90;
@@ -42,9 +49,9 @@ export class PhraseFollower {
   private pressed = new Set<number>();
   private held = new Map<number, number>();
   private waitingForPedal = false;
-  /** Every key that is down, and the low note that should ring on for some beats. */
+  /** Every key that is down, and the low notes that should ring on for some beats. */
   private keys = new Set<number>();
-  private under: { note: number; beats: number } | null = null;
+  private under: { notes: number[]; beats: number } | null = null;
 
   constructor(
     readonly steps: Step[],
@@ -102,14 +109,13 @@ export class PhraseFollower {
   private ringing(step: Step): boolean | undefined {
     const was = this.under;
     if (step.hand === 'both') {
-      const low = step.notes[0]!;
-      const note = [...this.pressed].filter((n) => n === low || (this.opts.anyOctave && (n - low) % 12 === 0)).sort((a, b) => a - b)[0];
-      this.under = note === undefined ? null : { note, beats: (step.low ?? step.beats) - step.beats };
+      const notes = lowsOf(step).flatMap((low) => [...this.pressed].filter((n) => n === low || (this.opts.anyOctave && (n - low) % 12 === 0)).sort((a, b) => a - b).slice(0, 1));
+      this.under = notes.length ? { notes, beats: (step.low ?? step.beats) - step.beats } : null;
       return undefined;
     }
     if (!was || was.beats <= 0 || step.hand === 'left') return undefined;
     was.beats -= step.beats;
-    const ok = this.keys.has(was.note);
+    const ok = was.notes.every((n) => this.keys.has(n));
     this.joins.all++;
     if (ok) this.joins.good++;
     return ok;

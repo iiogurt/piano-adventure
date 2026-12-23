@@ -2,7 +2,7 @@ import { Band } from '../audio/band';
 import type { AudioEngine } from '../audio/engine';
 import type { Task } from '../content/tasks';
 import { harmonise, readChords, type Chord } from '../core/harmony';
-import { fitToKeys, PhraseFollower, type Heard, type Step } from '../core/phrase';
+import { lowsOf, fitToKeys, PhraseFollower, type Heard, type Step } from '../core/phrase';
 import { TapTempo } from '../core/pulse';
 import type { Save } from '../core/save';
 import { EaseMeter } from '../core/skills';
@@ -185,11 +185,12 @@ export class Performer {
       const from = this.at[i]! * beat;
       const long = s.beats * beat;
       const both = s.hand === 'both';
+      const lows = lowsOf(s).length;
       const next = this.steps[i + 1];
-      later(from, () => s.notes.forEach((n, k) => this.audio.noteOn(n, both && k === 0 ? 56 : s.touch === 'soft' ? 40 : s.touch === 'loud' ? 102 : 72)));
+      later(from, () => s.notes.forEach((n, k) => this.audio.noteOn(n, both && k < lows ? (lows > 1 ? 46 : 56) : s.touch === 'soft' ? 40 : s.touch === 'loud' ? 102 : 72)));
       const off = long * (s.join === 'short' ? 0.3 : s.join === 'smooth' && next?.notes.length && next.notes[0] !== s.notes[0] ? 1.03 : 0.93);
-      later(from + off, () => s.notes.slice(both ? 1 : 0).forEach((n) => this.audio.noteOff(n)));
-      if (both) later(from + (s.low ?? s.beats) * beat * 0.96, () => this.audio.noteOff(s.notes[0]!));
+      later(from + off, () => s.notes.slice(lows).forEach((n) => this.audio.noteOff(n)));
+      if (both) later(from + (s.low ?? s.beats) * beat * 0.96, () => lowsOf(s).forEach((n) => this.audio.noteOff(n)));
     });
     later(this.at.at(-1)! * beat + 350, () => this.heard());
   }
@@ -502,8 +503,8 @@ export class Performer {
         this.strayHere = 0;
         const next = this.steps[this.follow.index]?.hand;
         const was = this.steps[h.index]!;
-        this.speech = h.rang === false ? 'The low note went away. Let it ring until its time is up.' : next && next !== was.hand ? { left: 'Now the left hand.', right: h.rang ? 'It rings on underneath. Lovely.' : 'Now the right hand.', both: 'Now both hands together.' }[next]
-          : h.rang ? 'It rings on underneath. Lovely.' : was.pedal ? 'Clear water. On to the next chord.' : h.smooth === false ? 'A small gap. Let the old key go only when the new one sounds.'
+        this.speech = h.rang === false ? 'The left hand let go. Let it ring until its time is up.' : next && next !== was.hand ? { left: 'Now the left hand.', right: h.rang ? 'It rings on underneath. Lovely.' : 'Now the right hand.', both: 'Now both hands together.' }[next]
+          : h.rang ? 'It rings on underneath. Lovely.' : was.pedal ? 'Clear water. Go on.' : h.smooth === false ? 'A small gap. Let the old key go only when the new one sounds.'
           : h.smooth ? 'Joined, like one breath.' : was.touch === 'soft' ? 'Yes. Just like that.' : was.touch === 'loud' ? 'Yes! That carried.' : 'Yes. Keep going.';
         this.audio.bell(note, 0.12);
         this.hooks.sing();
@@ -614,6 +615,6 @@ export class Performer {
     // With a left hand in play, middle C stays in sight, so it is clear where low is.
     const high = Math.max(Math.max(...every) + 1, this.steps.some((s) => s.hand) ? Math.min(low + 19, profileById(this.hooks.save().profileId).high) : 0);
     const wanted = now?.notes ?? [];
-    set('p-keys', drawKeys(low, high, hint ? wanted : [], this.hooks.held, new Set(hand === 'left' ? wanted : hand === 'both' ? wanted.slice(0, 1) : [])));
+    set('p-keys', drawKeys(low, high, hint ? wanted : [], this.hooks.held, new Set(hand === 'left' ? wanted : hand === 'both' ? lowsOf(now!) : [])));
   }
 }

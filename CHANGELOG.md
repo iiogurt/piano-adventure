@@ -4,6 +4,25 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-23
+
+The Glass Tide, the fifth playable chapter: chords, the pedal, and going on after a mistake.
+
+### Added
+
+- **Three places**: The Harbour of Still Boats, The Glass Flats and The Paper Lighthouse. The boat at Left's Ledge takes you there. The sea is glass until you play, and then it moves.
+- **Chords**, step by step: three notes at once, then changes in which some fingers stay, then chords rolled out as waves.
+- **Bright and dark**: hearing the difference between major and minor in a shell.
+- **The pedal** as part of a piece, with its line under the notes, lifted and pressed again at each new harmony.
+- **Chords in the left hand** under a tune, written on the bass staff.
+- **Holes in the page.** A piece can have bars torn out. You keep counting and come back in on time. Notes played inside a hole cost nothing.
+- Marlo, Nerea and Perrin, who all walk about, and four creatures: Brittle, Smudge, Redo and The Flawless.
+- Four songs for the songbook, among them Scarborough Fair and Amazing Grace, a charm, a coat, three flowers and two new pieces of music.
+
+### Changed
+
+- The two staffs stand further apart when the left hand plays chords, so finger numbers stay readable.
+
 ## [0.9.0] - 2026-12-23
 
 Twin Peaks, the fourth playable chapter: both hands together, and reading without help.

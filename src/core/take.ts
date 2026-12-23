@@ -1,4 +1,4 @@
-import type { Step } from './phrase';
+import { lowsOf, type Step } from './phrase';
 import { touchOf, type TouchRange } from './touch';
 
 /** One key press, in milliseconds from the first beat. `off` is Infinity while the key is down. */
@@ -77,7 +77,7 @@ export function judge(steps: Step[], beatMs: number, hits: Hit[], o: JudgeOption
         if (d <= far) [best, far] = [w, d];
       }
       if (best) best.hit = h;
-      else if (h.ms > -good && h.ms < at.at(-1)!) extras++;
+      else if (h.ms > -good && h.ms < at.at(-1)! && !steps.some((s, i) => s.torn && h.ms - lag > at[i]! - good && h.ms - lag < at[i + 1]! - good)) extras++;
     }
     return { wants, extras };
   };
@@ -122,9 +122,10 @@ export function judge(steps: Step[], beatMs: number, hits: Hit[], o: JudgeOption
     if (s.join === 'short' && played.every((w) => w.hit!.off < Infinity || until - w.hit!.ms > SHORT_MS))
       c *= count('joined', played.every((w) => w.hit!.off - w.hit!.ms <= Math.min(SHORT_MS, beatMs * s.beats * 0.7)), 0.65);
     if (s.hand === 'both' && (s.low ?? s.beats) > s.beats) {
-      const h = played[0]!.hit!;
+      const low = lowsOf(s);
+      const hs = played.filter((w) => low.includes(w.note)).map((w) => w.hit!);
       const end = (s.low ?? s.beats) * beatMs * 0.7;
-      if (h.off < Infinity || until - h.ms > end) c *= count('rang', h.off - h.ms >= end, 0.6);
+      if (hs.every((h) => h.off < Infinity || until - h.ms > end)) c *= count('rang', hs.every((h) => h.off - h.ms >= end), 0.6);
     }
     if (s.pedal && o.pedals) {
       const from = Math.min(...played.map((w) => w.hit!.ms));
@@ -155,8 +156,8 @@ export function advice(v: Verdict): string {
   if (v.extras > 1 && v.extras >= v.missed) return 'Some extra notes slipped in. Only the ones on the page, and it is there.';
   if (v.touch !== null && v.touch < 0.7) return 'The notes were there, but not the touch. Look for the p and the f.';
   if (v.joined !== null && v.joined < 0.6) return 'Right notes. Now the lengths: joined under the curved line, short with a dot.';
-  if (v.rang !== null && v.rang < 0.7) return 'Let the low note ring on while the right hand plays.';
-  if (v.pedal !== null && v.pedal < 0.7) return 'Lift the pedal and press it again just after each chord.';
+  if (v.rang !== null && v.rang < 0.7) return 'Let the left hand ring on while the right hand plays.';
+  if (v.pedal !== null && v.pedal < 0.7) return 'Lift the pedal and press it again just after each new harmony.';
   if (v.missed > 0 && v.missed >= v.marks.filter((m) => m === 'early' || m === 'late').length) return 'A few notes went by. Keep going when one is lost, and catch the next.';
   if (v.lean < -25) return 'You were ahead of the beat. Wait for it. It will come.';
   if (v.lean > 25) return 'You were behind the beat. Look one note ahead.';

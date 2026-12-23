@@ -128,6 +128,9 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 #title #device { font-size: 19px; }
 
 .line { stroke: var(--ink); stroke-opacity: .75; stroke-width: 1.6; }
+.pedal { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 2.2; }
+.torn { fill: #06181c; stroke: #f3e7c8; stroke-width: 2.5; stroke-linejoin: round; }
+.beat { fill: #f3e7c8; opacity: .5; }
 .bar { stroke: var(--ink); stroke-width: 2; }
 .clef { font: 61px 'Noto Music'; fill: var(--ink); }
 .meter { font: 700 35px var(--display); fill: var(--ink); text-anchor: middle; }
@@ -140,7 +143,7 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .stem { stroke: var(--c); stroke-width: 2.4; fill: none; }
 .slur { fill: var(--ink); opacity: .85; }
 .dynamic { font: italic 700 27px Georgia, serif; fill: #ffc861; text-anchor: middle; }
-.finger { font: 700 20px var(--body); fill: var(--c, var(--ink)); text-anchor: middle; }
+.finger { font: 700 20px var(--body); fill: var(--c, var(--ink)); text-anchor: middle; word-spacing: 4px; }
 .rest { fill: var(--ink); opacity: .8; }
 .halo { fill: var(--hot); fill-opacity: .25; }
 .white { fill: #f3ead8; } .black { fill: #1a1613; } .wanted { fill: var(--hot); } .wanted.left { fill: var(--low); } .held { fill: var(--warm); }

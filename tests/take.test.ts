@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { battleTask, hands, QUEST_TASKS, SONGBOOK, tune } from '../src/content/tasks';
 import { harmonise, readChords } from '../src/core/harmony';
-import { fitToKeys, type Step } from '../src/core/phrase';
+import { fitToKeys, lowsOf, type Step } from '../src/core/phrase';
 import { parseSave } from '../src/core/save';
 import { newSkills } from '../src/core/skills';
 import { ownSteps, readMidiFile, toPhrases } from '../src/core/smf';
@@ -14,7 +14,7 @@ const o = { anyOctave: false, touch: DEFAULT_TOUCH, pedals: null };
 const played = (steps: Step[], spoil: (h: Hit, i: number) => Hit | null = (h) => h, beat = BEAT): Hit[] => {
   const at = onsets(steps);
   return steps.flatMap((s, i) => s.notes.flatMap((note, k) => {
-    const long = s.hand === 'both' && k === 0 ? s.low ?? s.beats : s.beats;
+    const long = k < lowsOf(s).length ? s.low ?? s.beats : s.beats;
     const h = spoil({ ms: at[i]! * beat, note, velocity: s.touch === 'soft' ? 30 : s.touch === 'loud' ? 115 : 70, off: (at[i]! + (s.join === 'short' ? 0.2 : long)) * beat }, i);
     return h ? [h] : [];
   }));
@@ -31,6 +31,18 @@ describe('playing in time', () => {
       expect(v.score, t.title).toBe(1);
       expect(v.extras).toBe(0);
     }
+  });
+  it('asks nothing inside a hole in the page, but wants you back on time', () => {
+    const p = tune('C1 E3 x:2 G5:2 E3 C1');
+    const clean = played(p);
+    const inside = { ms: 2.5 * BEAT, note: 61, velocity: 60, off: 2.6 * BEAT };
+    expect(judge(p, BEAT, [...clean, inside], o)).toMatchObject({ score: 1, extras: 0 });
+    const after = { ...inside, ms: 5.5 * BEAT, off: 5.6 * BEAT };
+    expect(judge(p, BEAT, [...clean, after], o).score).toBeLessThan(1);
+    expect(judge(p, BEAT, played(p, (h, i) => (i > 1 ? { ...h, ms: h.ms - BEAT, off: h.off - BEAT } : h)), o).score).toBeLessThan(0.75);
+  });
+  it('reads chords, pedals and holes', () => {
+    expect(tune('CEG135:4p x:3 Eb3')).toEqual([{ notes: [60, 64, 67], fingers: '1 3 5', beats: 4, pedal: true }, { notes: [], beats: 3, torn: true }, { notes: [63], fingers: '3', beats: 1 }]);
   });
   it('can be passed on every kind of keyboard, however short', () => {
     for (const [low, high] of [[21, 108], [36, 96], [36, 84], [48, 72], [60, 76]] as const) for (const t of [...SONGBOOK.map((s) => s.task), ...Object.values(QUEST_TASKS)]) {

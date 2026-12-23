@@ -39,6 +39,9 @@ The isles hang on the strings of the First Instrument. As long as somebody plays
 - **Quill**: letter carrier who never lost a letter, and found one that nobody can deliver. Teaches reading for two hands.
 - **Left** and **Right**: twins on two mountains. He has the low notes, she has the tune, and neither sounds like much alone. They teach both hands together and moving over the keys.
 - **Nima**: twelve, paints songs on signposts because snow eats words. Teaches reading at sight.
+- **Marlo**: master of a harbour without water. Knows four chords and means them. Teaches chords.
+- **Nerea**: mends nets, each with one crooked knot. Teaches changing chords by keeping what may stay, and the pedal.
+- **Perrin**: copyist who has begun one song four hundred and twelve times and never heard its end. Teaches a tune over held notes.
 - **Fenn**: old woodcarver who hears low notes through the floor, teaches playing low by ear.
 - **The Twins, Left and Right**: haven't spoken for years. You are the one who plays them back together.
 
@@ -63,7 +66,7 @@ They are what stops real people from practising. You never destroy them. You wak
 3. **Lantern Marsh.** The lanterns burn on music, and people have become too shy to be heard. Tarn teaches the long line, Wren learns to play aloud, and The Mirror learns to compare you only with yourself. (In the prototype this is chapter two, because First Light Valley is not built yet.)
 4. **Belfry Wood.** Each bell holds a line of a letter by Vesper, written for two hands. The great bells interrupt each other, until The Quarrel learns to take turns. (Chapter three in the prototype.)
 5. **Twin Peaks.** The twins Left and Right held up a bridge by playing together every morning, until somebody called one of them "only the accompaniment". You lay the middle of the bridge again with two hands. Midpoint: Kit goes silent, the keys stay dark, and you learn to go on without help. The Blank forgets everything, except what hands know. (Chapter four in the prototype.)
-6. **The Glass Tide.** Harmony raises the sea. The Flawless tears up every imperfect page, and you play on.
+6. **The Glass Tide.** The sea stopped to think in the middle of a wave, because it was only ever played to perfectly, and in the end not at all. Harmony makes it water again. The Flawless, once the counter of Vesper's wrong notes, tears holes into the page while you play. You play on, and it hears an ending for the first time. (Chapter five in the prototype.)
 7. **Vesper's Palace.** No final fight. You play a whole piece, with your mistakes, for someone who is afraid of them. Then Vesper plays a wrong note, laughs, and the two of you finish the song together.
 
 ## What you learn
@@ -75,10 +78,10 @@ They are what stops real people from practising. You never destroy them. You wak
 | 3 Lantern Marsh | Soft and loud, legato and staccato, playing by ear | Au clair de la lune, call and answer |
 | 4 Belfry Wood | Left hand, treble and bass clef, both hands in turn, a held low note under a tune | Frère Jacques, Largo, Ode to Joy in turn |
 | 5 Twin Peaks | Both hands together, moving position, first sight reading | Mirror hands, painted signs, Ode to Joy with both hands |
-| 6 The Glass Tide | Chords, changes, accompaniment, pedal | Scarborough Fair, four-chord songs |
+| 6 The Glass Tide | Chords, changes, major and minor by ear, pedal, a tune over chords, playing on after a mistake | Scarborough Fair, Waves, Amazing Grace |
 | 7 Vesper's Palace | Phrasing, memory, improvising, performing | Your choice of three complete pieces |
 
-Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.11.
+Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.12.
 
 ### Skill to gameplay
 
@@ -148,6 +151,8 @@ The right answer keeps your courage. A move works once you have played it well e
 Smooth and short notes are judged by when keys go up. In a take, a gap of up to 120 milliseconds still counts as joined, and a note under 320 milliseconds counts as short. A miss lowers what the note earns.
 
 With both hands, a low note has to ring under the tune for as long as it is written. Letting go early lowers what the note earns. On short keyboards the left hand moves up, so every piece can still be played.
+
+With chords in the left hand, all low notes have to ring. The pedal is asked for once at each new harmony, just after the note. In a torn bar nothing is asked and nothing costs: only the way back in is judged.
 
 Longer pieces come in three to five phrases. Later, if a bar resists, Kit will also offer it smaller: one hand, or fewer notes.
 

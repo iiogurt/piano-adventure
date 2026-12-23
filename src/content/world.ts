@@ -27,7 +27,7 @@ export interface Actor {
   when?: (r: Rpg) => boolean;
 }
 export interface Exit { x: number; y: number; w: number; h: number; to: SceneId; at: Pt; label: string; needs?: string; blocked?: string }
-export type Isle = 'reach' | 'marsh' | 'wood' | 'peaks';
+export type Isle = 'reach' | 'marsh' | 'wood' | 'peaks' | 'tide';
 export interface SceneDef {
   id: SceneId;
   name: string;
@@ -38,6 +38,8 @@ export interface SceneDef {
   blocks: Poly[];
   /** Ground that opens later. */
   shut?: { until: string; poly: Poly };
+  /** Water that moves again once a flag is set. */
+  sea?: { after: string; poly: Poly };
   /** Painted things that hide a figure standing behind them, traced closely, each in as many parts as it takes. */
   fronts: { polys: Poly[]; base: number }[];
   /** Height of an adult at a given y. */
@@ -298,6 +300,76 @@ export const SCENES: Record<SceneId, SceneDef> = {
     ],
     exits: [{ x: 0, y: 885, w: 70, h: 145, to: 'span', at: [1940, 270], label: 'To the bridge' }],
   },
+  quay: {
+    id: 'quay', isle: 'tide', name: 'The Harbour of Still Boats', art: 'quay', cue: 'tide', arena: [960, 640],
+    floor: [[140, 700], [200, 600], [290, 550], [400, 600], [480, 606], [560, 588], [640, 540], [720, 510], [810, 462], [840, 410], [930, 380], [1010, 360], [1110, 395], [1210, 442], [1300, 486], [1400, 512], [1480, 480], [1530, 458], [1620, 470], [1690, 520], [1800, 600], [1890, 675], [1945, 742], [1840, 822], [1770, 765], [1690, 690], [1610, 628], [1530, 592], [1440, 620], [1340, 650], [1215, 636], [1185, 700], [1060, 762], [960, 810], [800, 806], [680, 806], [640, 868], [560, 838], [505, 792], [480, 700], [380, 690], [260, 716]],
+    blocks: [],
+    fronts: [{ base: 830, polys: [[[402, 645], [430, 645], [438, 840], [405, 840]], [[278, 712], [402, 662], [402, 690], [284, 734]]] }],
+    tall: (y) => 122 + (y - 450) * 0.13,
+    lights: [[148, 418], [748, 310], [1062, 70], [398, 210], [662, 170], [400, 395]],
+    sea: { after: 'flawless', poly: [[790, 1050], [960, 930], [1190, 815], [1400, 712], [1500, 700], [1640, 790], [1790, 862], [1900, 790], [2064, 640], [2064, 1168], [0, 1168], [0, 960], [200, 900], [330, 1090], [620, 1010], [740, 1090]] },
+    actors: [
+      { id: 'marlo', name: 'Marlo', sprite: 'marlo', at: [900, 610], strolls: [[1060, 540], [760, 700]], verb: 'Talk', size: 1.12 },
+      { id: 'barto', name: 'Barto', sprite: 'barto', at: [1360, 580], strolls: [[1480, 540], [1230, 560]], verb: 'Trade', size: 1.06 },
+      { id: 'quayPiano', name: 'The piano under the awning', at: [1470, 330], stand: [1420, 516], verb: 'Play', reach: 120, area: [1375, 215, 180, 180] },
+      { id: 'tideBoat', name: "Tarn's boat", at: [350, 1000], stand: [530, 795], verb: 'Go aboard', reach: 100, area: [215, 880, 290, 215] },
+      { id: 'flower13', name: 'Silent flower', sprite: 'flower', at: [560, 660], verb: 'Play to it', when: not('flower13') },
+      { id: 'flower13', name: 'Open flower', sprite: 'flowerOpen', at: [560, 660], verb: 'Smell', when: has('flower13') },
+    ],
+    exits: [{ x: 1810, y: 680, w: 130, h: 130, to: 'flats', at: [500, 770], label: 'Down onto the glass', needs: 'chords', blocked: 'The harbour master is still standing there with three fingers in the air. Let us hear what they are for.' }],
+  },
+  flats: {
+    id: 'flats', isle: 'tide', name: 'The Glass Flats', art: 'flats', cue: 'tide', arena: [980, 620],
+    floor: [[205, 560], [325, 525], [410, 600], [495, 690], [545, 650], [570, 560], [620, 470], [560, 400], [500, 330], [600, 318], [700, 302], [900, 278], [980, 282], [1060, 298], [1200, 300], [1262, 338], [1290, 372], [1400, 390], [1500, 398], [1540, 460], [1500, 520], [1475, 610], [1540, 668], [1620, 672], [1690, 640], [1735, 594], [1810, 560], [1900, 590], [2000, 628], [2064, 652], [2064, 742], [1950, 690], [1850, 645], [1775, 625], [1745, 660], [1690, 700], [1645, 790], [1665, 880], [1640, 930], [1600, 990], [1480, 1060], [1370, 1075], [1230, 1040], [1090, 1030], [950, 1025], [840, 975], [720, 930], [560, 920], [420, 885], [310, 845], [345, 800], [395, 790], [360, 710], [290, 650]],
+    blocks: [],
+    shut: { until: 'waves', poly: [[1700, 500], [1840, 520], [1850, 700], [1735, 700], [1700, 640]] },
+    fronts: [
+      { base: 690, polys: [[[1828, 592], [1850, 592], [1853, 680], [1831, 680]]] },
+      { base: 735, polys: [[[1932, 650], [1954, 650], [1957, 726], [1935, 726]]] },
+      { base: 775, polys: [[[2017, 690], [2041, 690], [2044, 766], [2021, 766]]] },
+      { base: 648, polys: [[[1718, 543], [1741, 541], [1744, 622], [1722, 624]]] },
+    ],
+    tall: (y) => 118 + (y - 450) * 0.1,
+    lights: [],
+    sea: { after: 'waves', poly: [[1705, 715], [1765, 655], [1850, 690], [1960, 745], [2064, 800], [2064, 850], [1905, 765], [1870, 830], [1740, 875], [1685, 870], [1665, 795]] },
+    actors: [
+      { id: 'nerea', name: 'Nerea', sprite: 'nerea', at: [760, 400], strolls: [[920, 380], [680, 520]], verb: 'Talk', size: 1.02 },
+      { id: 'shell', name: 'A shell as big as a loaf', at: [655, 250], stand: [650, 330], verb: 'Hold it to your ear', reach: 85, area: [590, 205, 140, 70] },
+      { id: 'brittle', name: 'Brittle', sprite: 'brittle', at: [760, 820], verb: 'Face it', size: 0.6, reach: 105, when: not('brittle') },
+      { id: 'smudge', name: 'Smudge', sprite: 'smudge', at: [1200, 880], verb: 'Face it', size: 0.78, reach: 105, when: not('smudge') },
+      { id: 'redo', name: 'Redo', sprite: 'redo', at: [1390, 690], verb: 'Face it', size: 0.7, reach: 110, when: not('redo') },
+      { id: 'waves', name: 'The boat on dry glass', at: [1650, 520], stand: [1590, 720], verb: 'Climb aboard', reach: 95, area: [1515, 170, 360, 470], when: not('waves') },
+      { id: 'sail', name: 'The boat, afloat', at: [1650, 520], stand: [1590, 720], verb: 'Climb aboard', reach: 95, area: [1515, 170, 360, 470], when: has('waves') },
+      { id: 'flower14', name: 'Silent flower', sprite: 'flower', at: [1480, 950], verb: 'Play to it', when: not('flower14') },
+      { id: 'flower14', name: 'Open flower', sprite: 'flowerOpen', at: [1480, 950], verb: 'Smell', when: has('flower14') },
+    ],
+    exits: [
+      { x: 170, y: 510, w: 160, h: 90, to: 'quay', at: [1700, 600], label: 'Up to the harbour' },
+      { x: 1994, y: 625, w: 70, h: 120, to: 'light', at: [440, 945], label: 'To the lighthouse', needs: 'waves', blocked: 'The jetty stops in the air. We need water under that boat.' },
+    ],
+  },
+  light: {
+    id: 'light', isle: 'tide', name: 'The Paper Lighthouse', art: 'light', cue: 'light', arena: [1060, 660],
+    floor: [[235, 985], [480, 868], [540, 820], [610, 772], [630, 715], [700, 680], [740, 610], [800, 565], [880, 525], [960, 510], [1100, 510], [1300, 508], [1420, 512], [1470, 545], [1520, 600], [1490, 660], [1480, 705], [1560, 745], [1580, 790], [1500, 822], [1395, 790], [1300, 800], [1180, 788], [1050, 775], [950, 785], [880, 800], [790, 798], [715, 805], [660, 860], [605, 915], [530, 985], [385, 1065], [330, 1035]],
+    blocks: [],
+    fronts: [
+      { base: 1105, polys: [[[360, 990], [386, 990], [389, 1108], [362, 1108]]] },
+      { base: 1050, polys: [[[477, 938], [500, 938], [503, 1056], [480, 1056]]] },
+      { base: 1000, polys: [[[589, 892], [611, 892], [613, 985], [591, 985]]] },
+    ],
+    tall: (y) => 122 + (y - 550) * 0.13,
+    lights: [[314, 258], [488, 498], [878, 345], [1045, 345], [742, 390], [1734, 315]],
+    sea: { after: 'flawless', poly: [[0, 700], [60, 830], [200, 900], [340, 1130], [560, 1060], [800, 1110], [1200, 1100], [1600, 1080], [1850, 950], [1950, 740], [2064, 700], [2064, 1168], [0, 1168]] },
+    actors: [
+      { id: 'perrin', name: 'Perrin', sprite: 'perrin', at: [900, 610], strolls: [[1020, 550], [800, 700]], verb: 'Talk', size: 0.98 },
+      { id: 'holes', name: 'Torn pages on a line', at: [1400, 330], stand: [1400, 540], verb: 'Look at them', reach: 95, area: [1250, 220, 350, 240] },
+      { id: 'flawless', name: 'The Flawless', sprite: 'flawless', at: [1290, 665], stand: [1130, 730], verb: 'Face it', size: 1.7, reach: 150, when: not('flawless') },
+      { id: 'moth', name: 'The Flawless', sprite: 'flawless', at: [1310, 655], stand: [1130, 730], verb: 'Sit with it', size: 1.7, reach: 150, when: has('flawless') },
+      { id: 'flower15', name: 'Silent flower', sprite: 'flower', at: [700, 755], verb: 'Play to it', when: not('flower15') },
+      { id: 'flower15', name: 'Open flower', sprite: 'flowerOpen', at: [700, 755], verb: 'Smell', when: has('flower15') },
+    ],
+    exits: [{ x: 235, y: 930, w: 125, h: 130, to: 'flats', at: [1930, 645], label: 'Back across the water' }],
+  },
 };
 /** Where Kit carries you when it was enough for one go. */
 export const HOME: Record<Isle, { scene: SceneId; at: Pt; name: string }> = {
@@ -305,6 +377,7 @@ export const HOME: Record<Isle, { scene: SceneId; at: Pt; name: string }> = {
   marsh: { scene: 'landing', at: [880, 620], name: 'the landing' },
   wood: { scene: 'grove', at: [900, 700], name: 'the clearing' },
   peaks: { scene: 'ledge', at: [900, 640], name: "Left's ledge" },
+  tide: { scene: 'quay', at: [700, 640], name: 'the harbour' },
 };
 
 export const FOES: Record<string, Foe> = {
@@ -446,6 +519,43 @@ export const FOES: Record<string, Foe> = {
       { text: 'It pulls its scarf up, and stops moving at all.', hit: 'You nearly stop, too.', answer: 'breathe', answered: 'You breathe into your hands. Then into the snow.' },
     ],
   },
+  brittle: {
+    id: 'brittle', name: 'Brittle', says: 'Not so loud. Not so near. Not so anything!', unrest: 95, reward: 36, likes: 'hush', likesText: 'It has one small crack, and spends the whole day hiding it. Something gentle would show it that nothing breaks.',
+    calm: 'It turns the cup around, so that you can see the crack. "It is where the tea comes out," it says. "I like it, actually."',
+    intents: [
+      { text: 'It tiptoes around you with its claws pressed together.', hit: 'You hardly dare to touch the keys.', answer: 'hush', answered: 'Soft is not the same as afraid. It hears the difference.' },
+      { text: 'It shows you its crack, and hides it again.', hit: 'You start counting your own cracks.', answer: 'chord', answered: 'Three notes, close together. That is how a cup holds.' },
+      { text: 'It holds its breath, in case breathing is too much.', hit: 'You hold yours. Your hands go stiff.', answer: 'breathe', answered: 'You breathe out. The cup steams a little.' },
+    ],
+  },
+  smudge: {
+    id: 'smudge', name: 'Smudge', says: 'everythingrunsintoeverything', unrest: 95, reward: 36, likes: 'chord', likesText: 'Somebody pressed the pedal long ago, and never let it up. A clear chord with a fresh pedal would help it see its own arms.',
+    calm: 'The ink clears. It counts its arms. Nine! It had been guessing at six.',
+    intents: [
+      { text: 'It melts all your notes into one grey cloud.', hit: 'You cannot tell the old sound from the new one.', answer: 'chord', answered: 'New chord, new pedal. The water is clear again.' },
+      { text: 'It hums something. Or several things.', hit: 'You nod politely. You heard nothing.', answer: 'listen', answered: 'You wait for one single note inside the fog, and find it.' },
+      { text: 'It wraps one long soft arm around the beat.', hit: 'One, two, thrfffour.', answer: 'steady', answered: 'You put the beats down one by one, like stepping stones.' },
+    ],
+  },
+  redo: {
+    id: 'redo', name: 'Redo', says: 'No. From the beginning. No. From the beginning.', unrest: 110, reward: 38, likes: 'steady', likesText: 'It has started the same walk nine hundred times, and never once seen the end of it. If the beat simply went on, so would it.',
+    calm: 'It makes a mistake, and keeps going. It is so surprised that it goes all the way to the end. "So THAT is what is there," it says.',
+    intents: [
+      { text: 'It crawls back to where it started.', hit: 'You go back too. The first bar is getting very good. The rest is not.', answer: 'steady', answered: 'You simply go on. It turns its head, and follows.' },
+      { text: 'It asks: "Was that one clean? Really clean?"', hit: 'You think about the last note, and miss the next.', answer: 'melody', answered: 'You are already playing the next line. That one is over.' },
+      { text: 'It pulls itself into its shell, to begin the day again.', hit: 'You would like to do that too.', answer: 'breathe', answered: 'You breathe once. The day carries on, and it is not such a bad one.' },
+    ],
+  },
+  flawless: {
+    id: 'flawless', name: 'The Flawless', says: 'Start again. From the beginning. This time, without the mistake.', unrest: 190, reward: 100, likes: 'melody', likesText: 'It tears a page for every wrong note. It has never stayed to hear how the song ends.',
+    calm: 'It waits for you to stop. You do not stop. And so, for the first time in its life, it hears an ending.',
+    intents: [
+      { text: 'It tears a hole in the page you are reading.', hit: 'You stop at the edge of it, and wait for permission.', answer: 'melody', answered: 'You count through the hole and come out on the other side.' },
+      { text: 'It holds up your last mistake, very politely.', hit: 'You look at it. You look at it for a long time.', answer: 'breathe', answered: 'Yes, that was one. You breathe out, and give it back.' },
+      { text: 'It asks for silence until you are ready.', hit: 'You wait to be ready. It is taking a while.', answer: 'steady', answered: 'You start before you are ready. That is how anybody ever started.' },
+      { text: 'It folds its wings over the last bar. "Not good enough to finish."', hit: 'You leave the ending out. It feels like a stair that is not there.', answer: 'chord', answered: 'You put one full chord at the end. Finished. Not perfect. Finished.' },
+    ],
+  },
   blank: {
     id: 'blank', name: 'The Blank', says: '                    ...what comes next?', unrest: 180, reward: 90, likes: 'melody', likesText: 'It eats the note you are thinking about. It cannot eat what your hands know by themselves.',
     calm: 'The white sinks out of the air, as snow. Behind it everything is still there.',
@@ -498,7 +608,21 @@ export function quests(r: Rpg): Quest[] {
             : !f.blank ? 'Face The Blank, behind Right. No glowing keys this time.'
               : !f.toldPeaks ? 'Go back to the bridge. Two people are standing on it.' : 'The bridge has a middle again. The peaks are awake.',
   });
+  if (f.toldPeaks) list.unshift({
+    title: 'The sea that stands still', done: !!f.toldTide,
+    text: !f.tide ? "Below the bridge lies a sea that does not move. Tarn's boat, at Left's Ledge, can take us down."
+      : !f.chords ? 'Talk to Marlo, in the harbour.'
+        : !f.changes ? 'Take the ramp down onto the glass, and find the net mender.'
+          : !f.waves ? (f.redo ? 'Climb into the boat on the dry glass, and play the water back.' : 'There is a boat on the dry glass. A very stubborn snail sits in front of it.')
+            : !f.fair ? 'Cross the jetty to the lighthouse, and talk to the person among the pages.'
+              : !f.holes ? 'Look at the torn pages on the washing line.'
+                : !f.flawless ? 'Face The Flawless. Whatever happens, do not start again.'
+                  : !f.toldTide ? 'The tide is coming in. Go and tell Marlo, in the harbour.' : 'The boats are floating. The tide is awake.',
+  });
   if (f.nima) list.push({ title: 'Signs nobody has read', text: f.signs ? 'You read three signs that were still wet. More of them are in your songbook, new every time.' : 'Read the signs that Nima paints, at first sight.', done: !!f.signs });
+  if (f.shellHeard) list.push({ title: 'What the shell remembers', text: f.shell ? 'Bright and dark are only one key apart.' : 'Hold the big shell to your ear, down on the flats, and play back what it says.', done: !!f.shell });
+  const tide = count('flower13', 'flower14', 'flower15');
+  if (tide) list.push({ title: 'Flowers of the tide', text: `${tide} of 3 have opened. One grows in each place.`, done: tide === 3 });
   const peaks = count('flower10', 'flower11', 'flower12');
   if (peaks) list.push({ title: 'Flowers of the peaks', text: `${peaks} of 3 have opened. One grows in each place.`, done: peaks === 3 });
   if (f.lowAsked) list.push({ title: 'What the floor remembers', text: f.low ? 'Fenn felt every note of it.' : 'Play low notes for Fenn, who hears them through the ground.', done: !!f.low });
@@ -526,6 +650,12 @@ export function colour(scene: SceneId, r: Rpg): number {
     if (scene === 'grove') return 0.4 + 0.3 * on('lefty') + 0.3 * on('low', 'flower7');
     if (scene === 'ropes') return 0.35 + 0.3 * on('letter') + 0.35 * on('tangle', 'sulk', 'skip', 'flower8');
     return 0.35 + 0.2 * on('flower9');
+  }
+  if (SCENES[scene].isle === 'tide') {
+    if (f.flawless) return 1;
+    if (scene === 'quay') return 0.45 + 0.35 * on('chords') + 0.2 * on('flower13');
+    if (scene === 'flats') return 0.4 + 0.3 * on('changes', 'waves') + 0.3 * on('brittle', 'smudge', 'redo', 'shell', 'flower14');
+    return 0.4 + 0.25 * on('fair', 'holes') + 0.1 * on('flower15');
   }
   if (SCENES[scene].isle === 'peaks') {
     if (f.blank) return 1;

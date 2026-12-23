@@ -8,16 +8,16 @@ import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank'] as const;
+const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless'] as const;
 /** Drawn facing left. Everyone else faces right. */
-const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram'];
+const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram', 'brittle', 'smudge', 'redo', 'flawless', 'moth'];
 /** Hovering creatures: how fast they bob. */
 const HOVER: Record<string, number> = { dozer: 1.6, murmur: 1.3, flit: 4.5, tangle: 2.1 };
 /** Hopping creatures: how fast they hop. */
 const HOP: Record<string, number> = { rush: 7, skip: 5 };
 /** How large a creature stands in an encounter, next to Ilo. */
-const GREAT: Record<string, number> = { quarrel: 1.12, blank: 1.02 };
-const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32, ice: 205 };
+const GREAT: Record<string, number> = { quarrel: 1.12, blank: 1.02, flawless: 1.1 };
+const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32, ice: 205, kelp: 130 };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
   const i = new Image();
@@ -68,6 +68,8 @@ export class WorldView {
   millTurns = false;
   /** The bridge between the peaks has its middle back. */
   bridged = false;
+  /** The sea here is water again. */
+  flows = false;
   /** Kit has lost its voice, and its light. */
   hushed = false;
   battle: BattleView | null = null;
@@ -153,6 +155,7 @@ export class WorldView {
     const { g } = this;
     g.drawImage(this.art.get(this.scene.art)!, 0, 0, W, H);
     if (this.bridged && this.scene.id === 'span') this.planks();
+    if (this.flows) this.water();
     if (this.millTurns && this.scene.id === 'village') for (const [x, y, r, dir] of [[776, 270, 33, 1], [748, 228, 26, -1], [703, 293, 34, -1]] as const) this.gear(x, y, r, dir);
     if (this.shown < 0.99) {
       g.globalAlpha = 1 - this.shown;
@@ -193,6 +196,34 @@ export class WorldView {
       g.lineWidth = 2;
       g.stroke();
     }
+  }
+  /** Bands of light that wander over the water. */
+  private water(): void {
+    const { g } = this;
+    const poly = this.scene.sea!.poly;
+    g.save();
+    g.beginPath();
+    poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.clip();
+    g.globalCompositeOperation = 'lighter';
+    g.lineCap = 'round';
+    const ys = poly.map((p) => p[1]);
+    const top = Math.min(...ys);
+    const t = this.calm ? 0 : this.t;
+    for (let y = top, i = 0; y < Math.max(...ys); y += 17, i++) {
+      g.strokeStyle = `rgb(190 245 235 / ${0.1 + 0.07 * Math.sin(t * 0.9 + i * 1.7)})`;
+      g.lineWidth = 2 + 1.5 * Math.sin(i * 2.3 + t * 0.7);
+      for (let x = -80 + ((i * 97 + t * (10 + (i % 3) * 5)) % 150); x < W; x += 150) {
+        const long = 34 + 26 * Math.sin(i * 1.9 + x * 0.004);
+        const bob = 5 * Math.sin(t * 1.3 + x * 0.01 + i);
+        g.beginPath();
+        g.moveTo(x, y + bob);
+        g.quadraticCurveTo(x + long / 2, y + bob - 7, x + long, y + bob);
+        g.stroke();
+      }
+    }
+    g.restore();
   }
   private lights(): void {
     const { g } = this;

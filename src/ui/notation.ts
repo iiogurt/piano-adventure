@@ -1,4 +1,4 @@
-import type { Step } from '../core/phrase';
+import { lowsOf, type Step } from '../core/phrase';
 import type { Mark } from '../core/take';
 
 const LETTER = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
@@ -25,7 +25,9 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
   const lowest = Math.min(...steps.flatMap((s) => s.notes));
   const shift = taught ? 0 : lowest < 57 ? 12 * Math.ceil((60 - lowest) / 12) : lowest > 79 ? -12 * Math.floor((lowest - 60) / 12) : 0;
   const top = 50;
-  const under = high && low ? 168 : top; // top line of the lower staff
+  /** Chords in the left hand reach higher, so the staffs move apart. */
+  const room = steps.some((s) => lowsOf(s).length > 1) ? 22 : 0;
+  const under = high && low ? 168 + room : top; // top line of the lower staff
   const staffs = [...(high ? [{ top, bass: false }] : []), ...(low ? [{ top: under, bass: true }] : [])];
   const out: string[] = [];
   for (const s of staffs) {
@@ -89,23 +91,45 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
   const waits = (to: number) => {
     if (staffs.length > 1) for (const s of staffs) if (!bar.used.has(s.bass)) out.push(`<rect class="rest" x="${(bar.from + to) / 2 - 12}" y="${s.top + sp}" width="24" height="${sp * 0.55}"/>`);
   };
+  /** Where the pedal went down, drawn as a line that closes at the next change. */
+  let foot: number | null = null;
+  const floor = staffs.at(-1)!.top + 4 * sp + sp * 4.1;
+  const pedal = (a: number, b: number) => `<path class="pedal" d="M${a} ${floor - 8}V${floor}H${b}V${floor - 8}"/>`;
   steps.forEach((s, i) => {
     const cx = x + u * 0.28;
     const mark = marks?.[i];
     const look = mark === 'missed' ? 'missed' : mark === 'early' || mark === 'late' ? 'off' : mark === 'good' ? 'right' : i === index ? 'now' : !marks && i < index ? 'played' : 'next';
     out.push(`<g class="${look}" data-x="${cx}">`);
-    if (!s.notes.length) {
+    if (s.torn) {
+      // A ragged hole, right through the page.
+      const a = x - u * 0.02;
+      const b = x + u * width(s.beats) - u * 0.12;
+      const y0 = staffs[0]!.top - 16;
+      const y1 = staffs.at(-1)!.top + 4 * sp + 16;
+      const rag = (k: number) => 5 * Math.sin(k * 2.7) + 4 * Math.sin(k * 5.3 + 1);
+      const n = 9;
+      const edge = [...Array.from({ length: n }, (_, k) => [a + ((b - a) * k) / n, y0 + rag(k)]), ...Array.from({ length: n }, (_, k) => [b + rag(k + 3), y0 + ((y1 - y0) * k) / n]),
+        ...Array.from({ length: n }, (_, k) => [b - ((b - a) * k) / n, y1 + rag(k + 6)]), ...Array.from({ length: n }, (_, k) => [a + rag(k + 8), y1 - ((y1 - y0) * k) / n])];
+      out.push(`<path class="torn" d="M${edge.map(([ex, ey]) => `${ex!.toFixed(1)} ${ey!.toFixed(1)}`).join('L')}z"/>`);
+      for (let k = 0; k < s.beats; k++) out.push(`<circle class="beat" cx="${a + ((b - a) * (k + 0.5)) / s.beats}" cy="${(y0 + y1) / 2}" r="5"/>`);
+      bar.used.add(true).add(false);
+    } else if (!s.notes.length) {
       const [glyph, down] = s.beats >= 4 ? ['\u{1D13B}', 1.4] : s.beats >= 2 ? ['\u{1D13C}', 2] : s.beats >= 1 ? ['\u{1D13D}', 2.6] : ['\u{1D13E}', 2.5];
       const y = (s.hand === 'left' ? under : top) + down * sp;
       out.push(`<text class="silence" x="${cx}" y="${y}">${glyph}${s.beats === 3 || s.beats === 1.5 ? '.' : ''}</text>`);
       bar.used.add(s.hand === 'left');
     } else if (s.hand === 'both') {
-      draw(s, i, cx, s.notes.slice(0, 1), s.low ?? s.beats, s.lowFinger, true);
-      draw(s, i, cx, s.notes.slice(1), s.beats, s.fingers, false);
+      const lows = lowsOf(s);
+      draw(s, i, cx, lows, s.low ?? s.beats, s.lowFinger, true);
+      draw(s, i, cx, s.notes.slice(lows.length), s.beats, s.fingers, false);
       bar.used.add(true).add(false);
     } else {
       draw(s, i, cx, s.notes, s.beats, s.fingers, s.hand === 'left');
       bar.used.add(s.hand === 'left');
+    }
+    if (s.pedal) {
+      if (foot !== null) out.push(pedal(foot, cx - 5));
+      foot = cx;
     }
     if (s.touch && s.touch !== 'medium' && s.touch !== steps[i - 1]?.touch) out.push(`<text class="dynamic" x="${cx - sp * 1.5}" y="${top - 20}">${s.touch === 'soft' ? 'p' : 'f'}</text>`);
     out.push('</g>');
@@ -127,7 +151,8 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
       bar = { from: x, used: new Set() };
     }
   });
-  return `<svg class="${staffs.length > 1 ? 'grand' : ''}" viewBox="0 0 ${w} ${staffs.length > 1 ? 290 : 172}" role="img" aria-label="${label}">${out.join('')}<path id="p-head" class="head" d="M0 ${top - 14}V${staffs.at(-1)!.top + 4 * sp + 14}" visibility="hidden"/></svg>`;
+  if (foot !== null) out.push(pedal(foot, x - u * 0.1));
+  return `<svg class="${staffs.length > 1 ? 'grand' : ''}" viewBox="0 0 ${w} ${(staffs.length > 1 ? 290 + room : 172) + (foot !== null ? 10 : 0)}" role="img" aria-label="${label}">${out.join('')}<path id="p-head" class="head" d="M0 ${top - 14}V${staffs.at(-1)!.top + 4 * sp + 14}" visibility="hidden"/></svg>`;
 }
 
 /** Draws the part of the keyboard in use, with the wanted and held keys marked. Keys for the `left` hand have their own colour. */

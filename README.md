@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.9.0, prototype.** Four chapters are playable from start to end. These are pictures of the running game.
+**Status: 0.10.0, prototype.** Five chapters are playable from start to end. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -21,6 +21,10 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | Twin Peaks | Both hands, no lit keys | The Blank |
 | --- | --- | --- |
 | ![The bridge between the peaks](docs/screenshots/peaks.jpg) | ![Reading without help](docs/screenshots/dark.jpg) | ![Facing The Blank](docs/screenshots/blank.jpg) |
+
+| The Glass Tide | Chords under a tune | The Flawless |
+| --- | --- | --- |
+| ![The Glass Flats](docs/screenshots/tide.jpg) | ![A tune over chords](docs/screenshots/chords.jpg) | ![Facing The Flawless](docs/screenshots/flawless.jpg) |
 
 ## How playing works
 

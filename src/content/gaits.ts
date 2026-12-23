@@ -15,4 +15,7 @@ export const GAITS: Record<string, Gait> = {
   lin: { frames: 33, w: 156, h: 270, feet: 252, tall: 236, stride: 166, cadence: 0.62, start: 0.21 },
   rin: { frames: 34, w: 144, h: 270, feet: 252, tall: 236, stride: 148, cadence: 0.8, start: 0.32 },
   nima: { frames: 33, w: 150, h: 271, feet: 252, tall: 236, stride: 144, cadence: 0.86, start: 0.67 },
+  marlo: { frames: 32, w: 150, h: 268, feet: 249, tall: 236, stride: 155, cadence: 0.62, start: 0.75 },
+  nerea: { frames: 33, w: 148, h: 263, feet: 247, tall: 236, stride: 147, cadence: 0.64, start: 0.27 },
+  perrin: { frames: 34, w: 152, h: 267, feet: 249, tall: 236, stride: 148, cadence: 0.8, start: 0.47 },
 };

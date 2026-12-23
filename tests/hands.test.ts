@@ -18,6 +18,18 @@ describe('two hands', () => {
     expect(s.map((x) => x.hand)).toEqual(['right', 'left', 'left', 'right', 'both']);
     expect(s[4]).toMatchObject({ low: 2, lowFinger: '5', fingers: '5' });
   });
+  it('can hold a chord in the left hand under a tune', () => {
+    const p = hands('CEG531~2/E3 F4 G5:2');
+    expect(p[0]).toMatchObject({ notes: [48, 52, 55, 64], lows: 3, low: 2, lowFinger: '5 3 1', fingers: '3' });
+    const play = (letGo: boolean) => {
+      const f = new PhraseFollower(p, opts);
+      for (const n of [48, 52, 55, 64]) f.noteOn(n, 60, 0);
+      if (letGo) f.noteOff(52, 300);
+      return f.noteOn(65, 60, 700);
+    };
+    expect(play(false)).toMatchObject({ kind: 'step', rang: true });
+    expect(play(true)).toMatchObject({ kind: 'step', rang: false });
+  });
   it('wants the low note low, unless the keyboard is short', () => {
     const phrase = hands('L C5');
     expect(new PhraseFollower(phrase, opts).noteOn(60, 60, 0)).toMatchObject({ kind: 'stray' });
@@ -75,13 +87,14 @@ describe('two hands', () => {
   });
   it('keeps whole bars, so the bar lines fall where they should', () => {
     for (const t of [...Object.values(QUEST_TASKS), ...SONGBOOK.map((s) => s.task)]) for (const p of t.phrases) if (p.some((s) => s.hand) && p.length > 4) {
+      const bar = t.meter ?? 4;
       let at = 0;
       for (const s of p) {
-        expect(Math.floor(at / 4), t.title).toBe(Math.floor((at + s.beats - 0.01) / 4));
-        if (s.low) expect((at % 4) + s.low, t.title).toBeLessThanOrEqual(4);
+        expect(Math.floor(at / bar), t.title).toBe(Math.floor((at + s.beats - 0.01) / bar));
+        if (s.low) expect((at % bar) + s.low, t.title).toBeLessThanOrEqual(bar);
         at += s.beats;
       }
-      expect(at % 4, t.title).toBe(0);
+      expect(at % bar, t.title).toBe(0);
     }
   });
   it('draws the staff each hand needs', () => {
