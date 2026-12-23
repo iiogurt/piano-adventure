@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.4.0, prototype.** Two chapters are playable from start to end. These are pictures of the running game.
+**Status: 0.4.1, prototype.** Two chapters are playable from start to end. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |

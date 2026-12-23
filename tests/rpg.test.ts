@@ -220,6 +220,18 @@ describe('answers', () => {
     c.key('Enter');
     expect(await got).toBe(2);
   });
+  it('lets the letters on the buttons work on a computer keyboard too', async () => {
+    const c = setup();
+    void c.ask(three);
+    later();
+    expect(c.key('KeyD')).toBe(false); // numbers are shown, so letters mean nothing here
+    c.letters = true;
+    const got = c.ask(three);
+    vi.restoreAllMocks();
+    vi.spyOn(performance, 'now').mockReturnValue(2e9);
+    c.key('KeyD');
+    expect(await got).toBe(1);
+  });
   it('can always be left when that is allowed', async () => {
     const c = setup();
     const got = c.ask(three, true);

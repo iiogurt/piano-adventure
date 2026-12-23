@@ -30,7 +30,6 @@ kbd.k { display: none; }
 .pick.at { border-color: var(--hot); box-shadow: inset 0 0 0 1px var(--hot); }
 .leave { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px; font-size: 18px; }
 .leave kbd { height: 28px; font-size: 15px; }
-.midi .leave kbd { display: none; }
 input[type='range'] { width: min(320px, 100%); height: 32px; accent-color: var(--hot); }
 .pick span { display: flex; flex-direction: column; gap: 2px; }
 .skill, .tick { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 42px; }

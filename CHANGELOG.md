@@ -4,6 +4,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-23
+
+### Fixed
+
+- Answers show piano keys (C, D, E) for as long as a controller is connected. Before, walking with the computer keyboard turned them into numbers. The same letters, and the numbers, also answer on the computer keyboard.
+
 ## [0.4.0] - 2026-12-23
 
 Chapter two, Lantern Marsh.

@@ -16,6 +16,8 @@ export class Choice {
   private from = 0;
   private cancel = false;
   private at = 0;
+  /** The buttons show piano keys, so the same letters answer on a computer keyboard. */
+  letters = false;
 
   constructor(private root: HTMLElement) {
     root.addEventListener('click', (e) => {
@@ -88,6 +90,7 @@ export class Choice {
   key(code: string): boolean {
     if (this.options.length === 1 && !/^(Tab|Shift|Control|Alt|Meta|F\d)/.test(code)) this.pick(0);
     else if (/^(Digit|Numpad)[1-9]$/.test(code)) this.pick(Number(code.at(-1)) - 1);
+    else if (this.letters && /^Key[A-G]$/.test(code)) this.pick(LETTERS.indexOf(code.at(-1)!));
     else if (code === 'ArrowDown' || code === 'ArrowRight') this.move(1);
     else if (code === 'ArrowUp' || code === 'ArrowLeft') this.move(-1);
     else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') this.confirm();

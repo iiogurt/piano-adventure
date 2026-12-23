@@ -30,8 +30,11 @@ view.zoom = save.zoom;
 const game = new Game(save, store, audio, new Score(audio), view, setup);
 
 // ---- controller
-/** Buttons show piano keys or computer keys, whichever was used last. */
-const badges = (midi: boolean) => document.body.classList.toggle('midi', midi);
+/** Buttons show piano keys as long as a controller is there, also while the computer keyboard is used to walk. */
+const badges = (midi: boolean) => {
+  document.body.classList.toggle('midi', midi);
+  game.choice.letters = midi;
+};
 badges(save.profileId !== 'computer');
 const PAD_KEYS: Record<number, string> = { 2: 'ArrowUp', 6: 'ArrowDown', 5: 'ArrowLeft', 7: 'ArrowRight', 8: 'Enter' };
 const PAD_WAYS = { 2: 'up', 5: 'left', 6: 'down', 7: 'right' } as const;
@@ -125,7 +128,6 @@ const busyField = (t: EventTarget | null) => t instanceof HTMLSelectElement || (
 addEventListener('keydown', (e) => {
   audio.resume();
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  badges(false);
   if (e.code === 'Escape') {
     if (e.repeat) return;
     if (game.performer.active) game.performer.action('stop');
@@ -182,6 +184,7 @@ void connectMidi(onMidi, (names) => {
   const found = names.map(detectProfile).find(Boolean);
   // Only choose for the player when they have not chosen yet.
   if (found && firstRun && save.profileId === 'computer') setup.useProfile(found.id);
+  badges(names.length > 0 && (found !== undefined || save.profileId !== 'computer'));
   $('device').innerHTML = `${profileById(save.profileId).name}. ${setup.midiText()}`;
   game.drawMenu();
 }).then((state) => {

@@ -723,7 +723,7 @@ export class Game implements Stage {
     if (this.tab === 'Sound') body = this.setup.soundHtml();
     if (this.tab === 'Instrument') body = this.setup.html();
     $('panel').hidden = false;
-    $('panel').innerHTML = `<div class="card"><div class="row between"><div class="row" role="tablist">${TABS.map((t, i) => `<button role="tab" data-tab="${t}" aria-selected="${t === this.tab}" aria-pressed="${t === this.tab}"><kbd class="n">${i + 1}</kbd> ${t}</button>`).join('')}</div><button data-close="1">Close <kbd class="n">Esc</kbd></button></div>${body}</div>`;
+    $('panel').innerHTML = `<div class="card"><div class="row between"><div class="row" role="tablist">${TABS.map((t, i) => `<button role="tab" data-tab="${t}" aria-selected="${t === this.tab}" aria-pressed="${t === this.tab}"><kbd class="n">${i + 1}</kbd> ${t}</button>`).join('')}</div><button data-close="1">Close <kbd>Esc</kbd></button></div>${body}</div>`;
     if (kept >= 0) this.stops()[kept]?.focus({ preventScroll: true });
   }
   private panelClick(e: Event): void {
