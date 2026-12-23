@@ -24,6 +24,7 @@ To release: move the Unreleased notes under the new version, set the same number
 
 - Every encounter names the skill it practises.
 - Every encounter can be finished with keys only.
-- Nothing is lost by playing slowly, playing wrong or missing a day.
+- Nothing is lost by playing slowly, playing wrong or missing a day. But the way goes on only when the music was really played: right notes, in time.
+- Only tunes in the public domain, or written for the game, go into this repository. Newer hits belong in the player's own songbook, from their own MIDI file.
 - Music must be original or in the public domain. Record its source in `CREDITS.md`.
 - Large source files (layered art, raw recordings) stay out of git. Add Git LFS before the first one is needed.

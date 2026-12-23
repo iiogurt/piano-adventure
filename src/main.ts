@@ -101,6 +101,7 @@ function onInput(i: GameInput): void {
       $('world').style.filter = `brightness(${0.75 + i.level * 0.5})`;
       return;
     case 'action':
+      if (game.importer.active) return i.action === 'stop' ? game.importer.close() : undefined;
       if (game.performer.active) game.performer.action(i.action);
       else if (i.action === 'play') game.choice.active ? game.choice.confirm() : game.interact();
       else if (i.action === 'stop') game.choice.active ? game.choice.pick(-1) : game.toggleMenu();
@@ -130,12 +131,21 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Escape') {
     if (e.repeat) return;
+    if (game.importer.active) return game.importer.close();
     if (game.performer.active) game.performer.action('stop');
     else if (game.choice.active) game.choice.pick(-1, true);
     else game.toggleMenu();
     return;
   }
-  if (game.performer.active) return;
+  if (game.importer.active) return;
+  if (game.performer.active) {
+    // The letters are piano keys now, so only Enter speaks to the page.
+    if (e.code === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      document.querySelector<HTMLElement>('#p-controls .main, #p-controls [data-act="loop"]')?.click();
+    }
+    return;
+  }
   if (game.choice.active) {
     // Holding a key down is one answer, not ten. Only the arrows may run on.
     if (e.repeat ? e.code.startsWith('Arrow') && game.choice.key(e.code) : game.choice.key(e.code)) e.preventDefault();
@@ -234,4 +244,4 @@ async function boot(): Promise<void> {
   });
 }
 void boot();
-if (import.meta.env.MODE === 'e2e') Object.assign(window, { __view: view }); // lets the browser test aim its clicks
+if (import.meta.env.MODE === 'e2e') Object.assign(window, { __view: view, __game: game }); // lets the browser test aim its clicks

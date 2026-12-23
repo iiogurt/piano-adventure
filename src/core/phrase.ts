@@ -1,6 +1,7 @@
 import { touchOf, type Touch, type TouchRange } from './touch';
 
 export interface Step {
+  /** Empty for a rest. */
   notes: number[];
   beats: number;
   fingers?: string;
@@ -48,7 +49,12 @@ export class PhraseFollower {
   constructor(
     readonly steps: Step[],
     private opts: { touch: TouchRange; anyOctave: boolean; hasPedal: boolean },
-  ) {}
+  ) {
+    this.skipRests();
+  }
+  private skipRests(): void {
+    while (this.steps[this.index]?.notes.length === 0) this.index++;
+  }
 
   get current(): Step | undefined {
     return this.steps[this.index];
@@ -152,6 +158,7 @@ export class PhraseFollower {
     this.held.clear();
     this.waitingForPedal = false;
     const index = this.index++;
+    this.skipRests();
     return this.done ? { kind: 'done' } : { kind: 'step', index };
   }
 }

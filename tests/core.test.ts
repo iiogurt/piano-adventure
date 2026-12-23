@@ -88,7 +88,7 @@ describe('fitting music to a keyboard', () => {
         }
   });
   it('writes whole bars', () => {
-    for (const e of ALL) for (const ph of e.phrases) expect(ph.reduce((s, x) => s + x.beats, 0) % 4).toBe(0);
+    for (const e of ALL) for (const ph of e.phrases) expect(ph.reduce((s, x) => s + x.beats, 0) % (e.meter ?? 4)).toBe(0);
   });
 });
 

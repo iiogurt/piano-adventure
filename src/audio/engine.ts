@@ -7,7 +7,7 @@ import type { PianoId, Sound } from '../content/sound';
 export const LAYERS = ['piano', 'music', 'world', 'beat'] as const;
 export type Layer = (typeof LAYERS)[number];
 type Set_ = 'strings' | 'harp' | 'flute' | 'clarinet' | 'bassoon' | 'electric' | 'celesta';
-export type Instrument = 'piano' | Exclude<Set_, 'electric'>;
+export type Instrument = 'piano' | Set_;
 
 const freq = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const NAMES: Record<string, number> = { C: 0, Ds: 3, D: 2, E: 4, F: 5, Fs: 6, G: 7, A: 9, B: 11 };
@@ -298,6 +298,20 @@ export class AudioEngine {
     clearInterval(this.clickTimer);
     this.clickTimer = undefined;
   }
+  /** Milliseconds between scheduling a sound for now and hearing it. */
+  get delay(): number {
+    return 1000 * (this.ctx.outputLatency || this.ctx.baseLatency || 0);
+  }
+  click(when: number, strong: boolean, level = 1): void {
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.frequency.value = strong ? 1320 : 880;
+    g.gain.setValueAtTime(0.25 * level, when);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
+    o.connect(g).connect(this.layers.beat);
+    o.start(when);
+    o.stop(when + 0.07);
+  }
   /** Schedules ahead on the audio clock, so the beat does not wobble with the screen. */
   startBeat(bpm: number): void {
     this.stopBeat();
@@ -305,14 +319,7 @@ export class AudioEngine {
     let n = 0;
     const plan = () => {
       while (next < this.ctx.currentTime + 0.15) {
-        const o = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        o.frequency.value = n++ % 4 ? 880 : 1320;
-        g.gain.setValueAtTime(0.25, next);
-        g.gain.exponentialRampToValueAtTime(0.0001, next + 0.06);
-        o.connect(g).connect(this.layers.beat);
-        o.start(next);
-        o.stop(next + 0.07);
+        this.click(next, n++ % 4 === 0);
         next += 60 / bpm;
       }
     };

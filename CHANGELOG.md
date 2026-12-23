@@ -4,6 +4,31 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
+Really playing: the way goes on once the music was played, not once the last right key was found.
+
+### Added
+
+- **Hear it first.** Each piece plays in full before you try, then phrase by phrase, with a line moving over the notes.
+- **Play it in time.** After finding the notes, you play each phrase with a count, clicks and a small band. Right notes, timing, extra notes, touch, joined and short notes, held low notes and the pedal all count.
+- **A standard to reach**: 75% by default. Below it you stay on the phrase, see which notes were early, late or missed, and get one piece of advice. **Menu, Practice** changes it to 60% or 88%.
+- Four speeds, and any speed by tapping. A slower speed passes too, and the beat slows down by itself after two takes that were far off.
+- **The whole piece in one go** at the end, with a way back to the weakest phrase.
+- **Tunes everybody knows**, open from the start: Jingle Bells, Korobeiniki, In the Hall of the Mountain King, Spring, the Can-can, Für Elise, Carol of the Bells, and a dance tune of our own.
+- **Bring your own song**: takes the tune from a MIDI file, writes it for a beginner and teaches it. The file stays in your browser.
+- Up to three stars for each song. New stars earn echoes, and songs you have passed appear in encounters.
+- Sharps, naturals, rests and three beats in a bar in the notation.
+
+### Changed
+
+- Moves in encounters work only when they were played well enough. You can try as often as you like.
+- The early recording that The Mirror plays back is now your very first take in time, for new saves.
+
+### Removed
+
+- Reaching the end of a piece by trying keys until the right one sounds.
+
 ## [0.7.0] - 2026-12-23
 
 Chapter three, Belfry Wood: both hands.

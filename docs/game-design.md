@@ -13,8 +13,8 @@ Adults and teenagers who own a keyboard, love music and have never got past the 
 ## Principles
 
 1. **Skill is the magic.** Every power is a real piano skill. No points for tapping quickly.
-2. **The game waits.** Notes wait for you. Tempo comes in only when the tempo is the lesson.
-3. **Mistakes are part of the story.** A wrong note gets a kind word and a glow. It never costs progress.
+2. **Hear it, find it, play it.** You know how it should sound before you try. Notes wait while you look for them. Then you play in time, at a speed you choose.
+3. **You go on when you can play it.** There is a clear standard, and nothing is taken away for missing it. A failed take says what to change.
 4. **Discomfort has a face.** Laziness, tension and perfectionism are creatures you can meet, understand and wake.
 5. **It must sound beautiful early.** One right note on a rich piano, answered by strings, in the first minute.
 6. **Hands leave the game better.** What you learn works on any piano, without the screen.
@@ -75,7 +75,7 @@ They are what stops real people from practising. You never destroy them. You wak
 | 6 The Glass Tide | Chords, changes, accompaniment, pedal | Scarborough Fair, four-chord songs |
 | 7 Vesper's Palace | Phrasing, memory, improvising, performing | Your choice of three complete pieces |
 
-Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.9.
+Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.10.
 
 ### Skill to gameplay
 
@@ -83,7 +83,7 @@ Each skill returns in later isles, mixed with new ones, because spaced and varie
 | --- | --- |
 | Posture and ease | Camp warm-up. Key pressure after a note shows tension |
 | Finding keys | Stepping stones shaped like the keyboard, hidden notes in the landscape |
-| Pulse | Mills, rowing, walking. Measured against your own tempo, so slow and even wins |
+| Pulse | Mills, rowing, walking. Measured against a beat at the speed you choose, so slow and even wins |
 | Touch | Sneaking past sleepers, breaking ice, lighting lanterns to one level |
 | Ear | Echo birds sing, you answer. No notation on screen |
 | Reading | Maps and ruins written on a staff |
@@ -118,19 +118,35 @@ You take turns with a creature. It shows what it is about to do, such as yawning
 | Move | What you play | Answers |
 | --- | --- | --- |
 | Melody | Read a short phrase | Doubt and sadness |
-| Steady beat | Even notes, own tempo | Yawns and hurry |
+| Steady beat | Even notes on the beat | Yawns and hurry |
 | Soft touch | Quiet notes | Tension |
 | Listen | Repeat by ear. Shows what it loves | Noise and mist |
 | Chord | Notes together, with pedal | Weight |
 | Breathe | One long note. Wins back courage | Pressure |
 
-The right answer keeps your courage. Playing badly still calms it more than half as much as playing well. If courage runs out you wake at the well, with everything you learned.
+The right answer keeps your courage. A move works once you have played it well enough, and works better the better you play. You can try as often as you like. The creature waits. If courage runs out you wake at the well, with everything you learned.
 
-Smooth and short notes are judged by when keys go up. A gap of up to 90 milliseconds still counts as joined, and a note under 320 milliseconds counts as short. A miss is named and lowers the result a little, but the music always goes on.
+### Learning a piece
 
-With both hands, a low note has to ring under the tune for as long as it is written. Letting go early is named in the same friendly way. On short keyboards the left hand moves up, so every piece can still be played.
+| Step | What happens |
+| --- | --- |
+| Hear it | The whole piece, then the first phrase, with the line moving over the notes and the keys lighting up |
+| Find the notes | The music waits for each right note. Many misses, and Kit asks for it once more |
+| Play it in time | One bar of count, then clicks and a small band. Notes turn green, or show early, late or missed |
+| Result | A percentage against the standard, and the one thing most worth changing |
+| The whole piece | All phrases in one go. The weakest phrase can be practised again |
 
-Longer pieces come in three to five phrases. You can hear the phrase first, then play it note by note, then in your own tempo, and at last with the orchestra. If a bar resists, Kit offers it smaller: one hand, fewer notes, slower. After a few good tries it grows back.
+**The standard.** Each note earns up to 1: full within about 110 to 170 milliseconds of the beat, half within twice that, a little beyond. Each extra note costs 0.4. The sum over all notes has to reach 60% (Gentle), 75% (Normal) or 88% (Strict). A steady delay of up to 120 milliseconds, from the player or the equipment, is taken out first. A slower speed passes too. After two takes far below the standard, the beat gets slower by itself.
+
+**Stars.** One for passing, two from 86%, three from 95% at full speed. New stars earn echoes.
+
+**Hits.** The songbook opens with tunes most people know. A song you have passed joins your melodies in encounters. Newer hits are protected by copyright, so the game cannot include them. Players bring them as their own MIDI files, which stay in their browser.
+
+Smooth and short notes are judged by when keys go up. In a take, a gap of up to 120 milliseconds still counts as joined, and a note under 320 milliseconds counts as short. A miss lowers what the note earns.
+
+With both hands, a low note has to ring under the tune for as long as it is written. Letting go early lowers what the note earns. On short keyboards the left hand moves up, so every piece can still be played.
+
+Longer pieces come in three to five phrases. Later, if a bar resists, Kit will also offer it smaller: one hand, or fewer notes.
 
 ### Bosses
 

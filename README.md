@@ -1,6 +1,6 @@
 # The Unplayed Isles
 
-A role-playing adventure that teaches beginners to play the piano. You walk, talk, trade and choose your way through a silent world, and wake it by playing real music on a MIDI keyboard, at your own pace. Working title.
+A role-playing adventure that teaches beginners to play the piano. You walk, talk, trade and choose your way through a silent world, and wake it by playing real music on a MIDI keyboard. You hear each piece first, find its notes, and go on once you can play it in time. Working title.
 
 ![Walking in Millwright's Reach](docs/screenshots/village.jpg)
 
@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.7.0, prototype.** Three chapters are playable from start to end. These are pictures of the running game.
+**Status: 0.8.0, prototype.** Three chapters are playable from start to end. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -17,6 +17,18 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | Belfry Wood | Both hands, in turn | The Quarrel |
 | --- | --- | --- |
 | ![Belfry Wood](docs/screenshots/wood.jpg) | ![Reading for two hands](docs/screenshots/hands.jpg) | ![Facing The Quarrel](docs/screenshots/quarrel.jpg) |
+
+## How playing works
+
+![Playing in time](docs/screenshots/practice.jpg)
+
+1. **Hear it.** The whole piece first, then the phrase you are about to learn.
+2. **Find the notes.** No clock. The music waits for the right key.
+3. **Play it in time.** After a count, with a small band. You go on when enough was right: by default 75% of the notes, on the beat.
+
+If it does not work yet, the notes show what was early, late or missed, and you can choose 50, 65, 80 or 100% speed. When every phrase works, you play the piece in one go. **Menu, Practice** sets how strict this is.
+
+The songbook opens with tunes most people know, from Jingle Bells to Für Elise and Korobeiniki. **Bring your own song** takes the tune out of any MIDI file and teaches it the same way. The file is read in your browser and never sent anywhere.
 
 ## Play the prototype
 
@@ -41,6 +53,7 @@ Open the address it prints, plug in your keyboard and allow MIDI when the browse
 | Leave a talk, a shop or an encounter | Esc, the button on screen, or Stop on the controller |
 | Open the menu | Esc or M. Then numbers or arrows and Enter |
 | Choose how your piano sounds | Menu, Sound |
+| Go on or try again while playing | Enter, the first note of the phrase, or Loop on the controller |
 
 Without a controller, use the keys A to ; for notes, Shift for loud and the space bar for the pedal. Progress is saved in the browser.
 
@@ -65,7 +78,7 @@ The Arturia KeyLab 88 mk3 has a full profile. There are also profiles for 61 key
 
 ```text
 src/midi      reading MIDI, controller profiles, mapping to game actions
-src/core      following a phrase, skills, encounters, trade, walking, saves
+src/core      following a phrase, judging a take, reading MIDI files, skills, encounters, trade, walking, saves
 src/content   places, story, quests, tunes and sound choices
 src/content/rigs.ts   the joints and habits of the villagers
 src/content/gaits.ts  the walking drawings of the villagers, measured

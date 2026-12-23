@@ -14,6 +14,9 @@ import { GAITS } from './content/gaits';
 import { dirOf, GROUND, ground, ILO, KIT, strides, turn } from './core/walk';
 import { Choice, type Option } from './ui/choice';
 import { bar, esc } from './ui/html';
+import { Importer } from './ui/import';
+import { ownSteps } from './core/smf';
+import { STANDARDS, type StandardId } from './core/take';
 import { Performer, type Played } from './ui/perform';
 import type { Setup } from './ui/setup';
 import type { WorldView } from './ui/view';
@@ -21,7 +24,7 @@ import type { WorldView } from './ui/view';
 const NAMES: Record<Speaker, string> = { kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tarn: 'Tarn', wren: 'Wren', tib: 'Tib', mirror: 'The Mirror', hollis: 'Hollis', quill: 'Quill', fenn: 'Fenn', quarrel: 'The Quarrel', tale: '' };
 const $ = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Sound', 'Instrument'] as const;
+const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Practice', 'Sound', 'Instrument'] as const;
 type Tab = (typeof TABS)[number];
 /** Thrown to walk out of a conversation, and caught where the scene began. */
 const LEFT = Symbol('left');
@@ -36,6 +39,7 @@ const BOSS_SONG: Record<string, { title: string; goal: string; phrases: Step[][]
 export class Game implements Stage {
   readonly choice: Choice;
   readonly performer: Performer;
+  readonly importer: Importer;
   readonly held = new Set<number>();
   /** Direction from keys or pads, each part from -1 to 1. */
   readonly stick = new Set<'up' | 'down' | 'left' | 'right'>();
@@ -64,6 +68,7 @@ export class Game implements Stage {
 
   constructor(private save: Save, private store: () => void, private audio: AudioEngine, private score: Score, private view: WorldView, private setup: Setup) {
     this.choice = new Choice(document.body);
+    this.importer = new Importer($('panel'), audio);
     this.performer = new Performer($('perform'), audio, {
       save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t),
     });
@@ -447,8 +452,8 @@ export class Game implements Stage {
     if (!p) return null;
     this.lastTake = p.take;
     // Kept for much later, when somebody asks how it all began.
-    if (!this.save.first.length && task.kind !== 'breathe') this.save.first = p.take.flatMap(({ ms, input: i }): [number, number, number][] =>
-      i.type === 'noteOn' || i.type === 'noteOff' ? [[Math.round(ms - p.take[0]!.ms), i.note, i.type === 'noteOn' ? i.velocity : 0]] : []).slice(0, 600);
+    if (!this.save.first.length && task.kind !== 'breathe') this.save.first = p.early.flatMap(({ ms, input: i }): [number, number, number][] =>
+      i.type === 'noteOn' || i.type === 'noteOff' ? [[Math.round(ms - p.early[0]!.ms), i.note, i.type === 'noteOn' ? i.velocity : 0]] : []).slice(0, 600);
     const before = level(this.save.skills);
     for (const s of task.skills) {
       const evidence = s === 'Pulse' ? p.even ?? 0.5 : s === 'Ease' ? p.ease ?? (task.kind === 'breathe' ? 0.8 : null) : p.quality;
@@ -547,15 +552,22 @@ export class Game implements Stage {
   private wear(id: ItemId | null): void {
     this.r.coat = this.view.coat = id;
   }
-  private songs(): { task: Task; id: string; open: boolean }[] {
-    return SONGBOOK.map((s) => ({ ...s, open: !s.needs || this.has(s.needs) || !!this.r.items[s.needs as ItemId] }));
+  private songs(): { task: Task; id: string; open: boolean; hit?: boolean; own?: boolean }[] {
+    return [
+      ...this.save.own.map((s) => ({ id: s.id, own: true, open: true, task: { title: s.title, kind: 'read' as const, goal: '', bpm: s.bpm, meter: s.meter, skills: ['Pulse' as const, 'Reading' as const], phrases: s.phrases.map(ownSteps) } })),
+      ...SONGBOOK.map((s) => ({ ...s, open: !s.needs || this.has(s.needs) || !!this.r.items[s.needs as ItemId] })),
+    ];
+  }
+  private songNote(s: { id: string; task: Task; own?: boolean }): string {
+    const stars = this.save.stars[s.id] ?? 0;
+    return `${stars ? `${'\u2605'.repeat(stars)}${'\u2606'.repeat(3 - stars)} ` : ''}${s.own ? 'Your own song' : s.task.skills.join(' and ')}`;
   }
   async songbook(): Promise<void> {
     for (;;) {
       const songs = this.songs().filter((s) => s.open);
-      const options: Option[] = [...songs.map((s) => ({ label: s.task.title, note: s.task.skills.join(' and ') + (this.save.finished[s.id] ? `, played ${this.save.finished[s.id]}` : '') })), ...(this.lastTake.length ? [{ label: 'Hear what I just played' }] : []), { label: 'Close the songbook' }];
+      const options: Option[] = [...songs.map((s) => ({ label: s.task.title, note: this.songNote(s) })), { label: 'Bring your own song', note: 'From a MIDI file, any tune you love' }, ...(this.lastTake.length ? [{ label: 'Hear what I just played' }] : []), { label: 'Close the songbook' }];
       $('panel').hidden = false;
-      $('panel').innerHTML = `<div class="card"><h1>Songbook</h1><p>Nothing here is scored against anyone. Pick something, or simply play.</p><div class="grid">${this.choice.html(options)}</div></div>`;
+      $('panel').innerHTML = `<div class="card"><h1>Songbook</h1><p>Hear it, find the notes, play it in time. Three stars are for a nearly perfect take at full speed.</p><div class="grid">${this.choice.html(options)}</div></div>`;
       const i = await this.choice.ask(options, true);
       const song = songs[i];
       if (song) {
@@ -563,13 +575,30 @@ export class Game implements Stage {
         const p = await this.perform(song.task);
         if (p) {
           this.save.finished[song.id] = (this.save.finished[song.id] ?? 0) + 1;
+          const more = p.stars - (this.save.stars[song.id] ?? 0);
+          if (more > 0) {
+            this.save.stars[song.id] = p.stars;
+            await this.give(more * 5);
+          }
           this.store();
-          await this.say('kit', p.even !== null && p.even > 0.8 ? `Your beat was ${Math.round(p.even * 100)}% even, by your own clock. I could have danced to it.` : p.strays === 0 ? 'Every single note, where it belongs.' : 'You stayed with it to the end. That is the part nobody can teach.');
+          const percent = Math.round(p.score * 100);
+          await this.say('kit', p.stars === 3 ? `${percent}% at full speed! Somebody in the next village is humming it now.` : p.tries > this.stubborn(song.task) ? `It took ${p.tries} takes, and you stayed. ${percent}%. That is the part nobody can teach.` : p.stars === 2 ? `${percent}%. I could have danced to it. For the third star, take it at full speed.` : `${percent}%. The whole song, from start to end, and in time.`);
+        }
+      } else if (options[i]?.label.startsWith('Bring')) {
+        const own = await this.importer.open();
+        if (own) {
+          this.save.own = [own, ...this.save.own].slice(0, 60);
+          this.store();
+          this.toast(`${own.title} is in your songbook.`);
         }
       } else if (options[i]?.label.startsWith('Hear')) this.playBack(this.lastTake);
       else break;
     }
     $('panel').hidden = true;
+  }
+  /** More takes than this mean the player really had to work for it. */
+  private stubborn(task: Task): number {
+    return task.phrases.length * 2 + 1;
   }
   /** Ends a recording early, and lets its keys go. */
   private quiet(): void {
@@ -633,7 +662,7 @@ export class Game implements Stage {
       const part = (this.sung[id] ?? 0) % (song?.phrases.length ?? 1);
       const task = song
         ? { ...battleTask('melody', 0, this.save.skills, {}), title: `${song.title}, phrase ${part + 1} of ${song.phrases.length}`, goal: song.goal, phrases: [song.phrases[part]!] }
-        : battleTask(move, f.turn, this.save.skills, { clair: this.owns('clair'), saints: this.owns('saints'), row: this.owns('row'), smooth: this.has('oar'), short: this.has('hop'), left: this.has('lefty'), turns: this.has('letter'), under: this.has('flower9') || this.has('quarrel') });
+        : battleTask(move, f.turn, this.save.skills, { songs: this.songs().filter((s) => (s.hit || s.own) && this.save.stars[s.id]).map((s) => s.task), clair: this.owns('clair'), saints: this.owns('saints'), row: this.owns('row'), smooth: this.has('oar'), short: this.has('hop'), left: this.has('lefty'), turns: this.has('letter'), under: this.has('flower9') || this.has('quarrel') });
       this.drawFight(news, []);
       $('battle').classList.add('playing');
       const p = await this.perform(task, showAll);
@@ -650,7 +679,7 @@ export class Game implements Stage {
       view.battle.glow = 1;
       view.battle.calm = this.score.calm = 1 - f.unrest / foe.unrest;
       view.colour = Math.max(view.colour, colour(r.scene, r) + (1 - colour(r.scene, r)) * view.battle.calm);
-      this.drawFight(`${liked ? 'It loves that. ' : ''}${p.quality > 0.85 ? 'Beautifully played.' : p.quality > 0.6 ? 'Well played.' : 'Every note counted.'} ${turn.calm} calmer.${move === 'listen' ? ` ${foe.likesText}` : ''}`, []);
+      this.drawFight(`${liked ? 'It loves that. ' : ''}${p.quality > 0.85 ? 'Beautifully played.' : p.quality > 0.6 ? 'Well played.' : 'You did it, and in time.'} ${turn.calm} calmer.${move === 'listen' ? ` ${foe.likesText}` : ''}`, []);
       await this.pause(1900);
       if (turn.over === 'calm') { out = 'calm'; break; }
       news = turn.answered ? turn.intent.answered : turn.intent.hit;
@@ -750,7 +779,9 @@ export class Game implements Stage {
         return `<button class="choice" data-wear="${id}" ${can ? `aria-pressed="${worn}"` : 'disabled'}><span>${ITEMS[id].name}${isKept(id) ? '' : `, ${r.items[id]}`}</span><small>${ITEMS[id].text}${can ? (worn ? ' Press to take off.' : ' Press to wear.') : ''}</small></button>`;
       }).join('')}</div>${own.length ? '' : '<p>Empty, apart from a biscuit crumb. Kit says it was already there.</p>'}`;
     }
-    if (this.tab === 'Songbook') body = `<p>Sit down at a piano to play these.</p><div class="grid">${this.songs().map((s) => `<div class="choice still"><span>${s.open ? esc(s.task.title) : 'A song you have not met yet'}</span><small>${s.open ? `${s.task.skills.join(' and ')}${this.save.finished[s.id] ? `, played ${this.save.finished[s.id]}` : ''}` : 'Keep exploring'}</small></div>`).join('')}</div>`;
+    if (this.tab === 'Songbook') body = `<p>Sit down at any piano to play these, or to bring a song of your own.</p><div class="grid">${this.songs().map((s) => `<div class="choice still"><span>${s.open ? esc(s.task.title) : 'A song you have not met yet'}</span><small>${s.open ? this.songNote(s) : 'Keep exploring'}</small>${s.own ? `<button data-forget="${esc(s.id)}">Remove</button>` : ''}</div>`).join('')}</div>`;
+    if (this.tab === 'Practice') body = `<p>You hear every piece first. Then you find the notes, and then you play it in time. The way goes on when enough of it was right: the notes, the beat, and what the page asks for, such as soft or smooth. A slower speed is always allowed.</p>
+      <h3>How much is enough?</h3><div class="grid">${Object.entries(STANDARDS).map(([id, s]) => `<button class="choice" data-standard="${id}" aria-pressed="${id === this.save.standard}"><span>${s.name}</span><small>${s.text}</small></button>`).join('')}</div>`;
     if (this.tab === 'Sound') body = this.setup.soundHtml();
     if (this.tab === 'Instrument') body = this.setup.html();
     $('panel').hidden = false;
@@ -772,6 +803,15 @@ export class Game implements Stage {
       const id = d.wear as ItemId;
       if (COATS.includes(id)) this.wear(this.r.coat === id ? null : id);
       else this.r.charm = this.r.charm === id ? null : id;
+    } else if (d.standard) this.save.standard = d.standard as StandardId;
+    else if (d.forget) {
+      if (!b.dataset.sure) {
+        b.dataset.sure = '1';
+        b.textContent = 'Really remove?';
+        return;
+      }
+      this.save.own = this.save.own.filter((s) => s.id !== d.forget);
+      delete this.save.stars[d.forget];
     } else if (!this.setup.click(d)) return;
     this.store();
     this.drawMenu();

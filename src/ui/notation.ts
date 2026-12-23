@@ -1,4 +1,5 @@
 import type { Step } from '../core/phrase';
+import type { Mark } from '../core/take';
 
 const LETTER = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 const E4 = 2 + 7 * 5;
@@ -14,7 +15,7 @@ const SP = 15;
  * Draws the music. One hand gets one staff, treble or bass. Two hands get both, joined.
  * The current step glows, played steps change colour.
  */
-export function drawStaff(steps: Step[], index: number, label: string): string {
+export function drawStaff(steps: Step[], index: number, label: string, { meter = 4, marks, words = false }: { meter?: number; /** How each step went, for playing in time. */ marks?: Mark[]; /** Says early, late or missed under the note. */ words?: boolean } = {}): string {
   const sp = SP;
   const w = 1000;
   const taught = steps.some((s) => s.hand);
@@ -30,7 +31,7 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
   for (const s of staffs) {
     for (let i = 0; i < 5; i++) out.push(`<path class="line" d="M0 ${s.top + i * sp}H${w}"/>`);
     out.push(s.bass ? `<text class="clef" x="6" y="${s.top + 3.6 * sp}">&#119074;</text>` : `<text class="clef" x="6" y="${s.top + 4 * sp}">&#119070;</text>`);
-    out.push(`<text class="meter" x="76" y="${s.top + 2 * sp - 2}">4</text><text class="meter" x="76" y="${s.top + 4 * sp - 2}">4</text>`);
+    out.push(`<text class="meter" x="76" y="${s.top + 2 * sp - 2}">${meter}</text><text class="meter" x="76" y="${s.top + 4 * sp - 2}">4</text>`);
   }
   if (shift) out.push(`<text class="finger" x="26" y="${shift > 0 ? top + 4 * sp + 40 : top - 26}">${Math.abs(shift) > 12 ? 15 : 8}</text>`);
   if (staffs.length > 1) out.push(`<path class="bar" d="M1 ${top}V${under + 4 * sp}"/>`);
@@ -40,12 +41,14 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
   steps.forEach((s, i) => {
     units += width(s.beats);
     beats += s.beats;
-    if (beats % 4 === 0 && i < steps.length - 1) units += 0.45;
+    if (beats % meter === 0 && i < steps.length - 1) units += 0.45;
   });
   const u = (w - 125) / units;
   let x = 112;
   beats = 0;
   let from: number | null = null;
+  /** Notes raised by a sharp in this bar. */
+  let raised = new Set<string>();
   /** One note or chord on one staff. */
   const draw = (s: Step, i: number, cx: number, notes: number[], long: number, finger: string | undefined, bass: boolean) => {
     const staff = bass ? under : top;
@@ -58,6 +61,13 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
     for (const p of pos) {
       const cy = y(p);
       out.push(`<ellipse class="${long < 2 ? 'full' : 'open'}" cx="${cx}" cy="${cy}" rx="${sp * 0.62}" ry="${sp * 0.45}" transform="rotate(-20 ${cx} ${cy})"/>`);
+      const line = `${bass}${p}`;
+      const black = BLACK.has(notes[pos.indexOf(p)]! % 12);
+      if (black !== raised.has(line)) {
+        out.push(`<text class="sign" x="${cx - sp * 1.5}" y="${cy + 8}">${black ? '\u266F' : '\u266E'}</text>`);
+        if (black) raised.add(line);
+        else raised.delete(line);
+      }
       for (let l = -2; l >= p; l -= 2) out.push(`<path class="line" d="M${cx - sp * 1.05} ${y(l)}h${sp * 2.1}"/>`);
       for (let l = 10; l <= p; l += 2) out.push(`<path class="line" d="M${cx - sp * 1.05} ${y(l)}h${sp * 2.1}"/>`);
       if (long === 1.5 || long === 3) out.push(`<circle class="full" cx="${cx + sp * 1.2}" cy="${cy - sp * 0.3}" r="2.6"/>`);
@@ -70,7 +80,9 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
       if (long === 0.5) out.push(`<path class="stem" d="M${sx} ${tip}q2 ${up ? 9 : -9} 11 ${up ? 15 : -15}q5 ${up ? 6 : -6} 1 ${up ? 14 : -14}"/>`);
     }
     if (s.join === 'short') out.push(`<circle class="full" cx="${cx}" cy="${up ? y(lo) + sp * 0.95 : y(hi) - sp * 0.95}" r="3.2"/>`);
-    if (finger) out.push(`<text class="finger" x="${cx}" y="${bottom + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1)}">${finger}</text>`);
+    const mark = words ? marks?.[i] : undefined;
+    if (mark && mark !== 'good' && mark !== 'wait') out.push(`<text class="finger" x="${cx}" y="${bottom + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1)}">${mark}</text>`);
+    else if (finger) out.push(`<text class="finger" x="${cx}" y="${bottom + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1)}">${finger}</text>`);
   };
   /** A staff that waits for a whole bar shows a rest, as printed music does. */
   let bar = { from: x, used: new Set<boolean>() };
@@ -79,8 +91,15 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
   };
   steps.forEach((s, i) => {
     const cx = x + u * 0.28;
-    out.push(`<g class="${i < index ? 'played' : i === index ? 'now' : 'next'}">`);
-    if (s.hand === 'both') {
+    const mark = marks?.[i];
+    const look = mark === 'missed' ? 'missed' : mark === 'early' || mark === 'late' ? 'off' : mark === 'good' ? 'right' : i === index ? 'now' : !marks && i < index ? 'played' : 'next';
+    out.push(`<g class="${look}" data-x="${cx}">`);
+    if (!s.notes.length) {
+      const [glyph, down] = s.beats >= 4 ? ['\u{1D13B}', 1.4] : s.beats >= 2 ? ['\u{1D13C}', 2] : s.beats >= 1 ? ['\u{1D13D}', 2.6] : ['\u{1D13E}', 2.5];
+      const y = (s.hand === 'left' ? under : top) + down * sp;
+      out.push(`<text class="silence" x="${cx}" y="${y}">${glyph}${s.beats === 3 || s.beats === 1.5 ? '.' : ''}</text>`);
+      bar.used.add(s.hand === 'left');
+    } else if (s.hand === 'both') {
       draw(s, i, cx, s.notes.slice(0, 1), s.low ?? s.beats, s.lowFinger, true);
       draw(s, i, cx, s.notes.slice(1), s.beats, s.fingers, false);
       bar.used.add(true).add(false);
@@ -100,14 +119,15 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
     }
     x += u * width(s.beats);
     beats += s.beats;
-    if (beats % 4 === 0 || i === steps.length - 1) waits(x);
-    if (beats % 4 === 0 && i < steps.length - 1) {
+    if (beats % meter === 0 || i === steps.length - 1) waits(x);
+    if (beats % meter === 0) raised = new Set();
+    if (beats % meter === 0 && i < steps.length - 1) {
       out.push(`<path class="bar" d="M${x + u * 0.05} ${staffs[0]!.top}V${staffs.at(-1)!.top + 4 * sp}"/>`);
       x += u * 0.45;
       bar = { from: x, used: new Set() };
     }
   });
-  return `<svg class="${staffs.length > 1 ? 'grand' : ''}" viewBox="0 0 ${w} ${staffs.length > 1 ? 290 : 172}" role="img" aria-label="${label}">${out.join('')}</svg>`;
+  return `<svg class="${staffs.length > 1 ? 'grand' : ''}" viewBox="0 0 ${w} ${staffs.length > 1 ? 290 : 172}" role="img" aria-label="${label}">${out.join('')}<path id="p-head" class="head" d="M0 ${top - 14}V${staffs.at(-1)!.top + 4 * sp + 14}" visibility="hidden"/></svg>`;
 }
 
 /** Draws the part of the keyboard in use, with the wanted and held keys marked. Keys for the `left` hand have their own colour. */

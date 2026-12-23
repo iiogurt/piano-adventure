@@ -11,6 +11,11 @@ export interface Task {
   bpm: number;
   skills: Skill[];
   phrases: Step[][];
+  /** Beats in a bar, 4 when not given. */
+  meter?: number;
+  /** What plays along. Chords are written for each phrase, one for each bar, and found by ear when missing. */
+  groove?: 'calm' | 'march' | 'dance' | 'none';
+  chords?: string[];
   opening?: string;
 }
 
@@ -35,13 +40,18 @@ export function hands(text: string, join?: Step['join']): Step[] {
     return [{ ...step!, hand: 'both', notes: [NOTE[m[1]!]! - 12, ...step!.notes], low: Number(m[3] ?? 4), lowFinger: m[2]! }];
   });
 }
-/** Writes a melody as "E3 F4 D2:2": note, finger, and beats when not 1. A last "!" is loud and "?" is soft. */
+/**
+ * Writes a melody as "E3 F4 D2:2": note, finger, and beats when not 1. A last "!" is loud and "?" is soft.
+ * "F#'4" is F sharp an octave up with finger 4, and "r:2" a rest.
+ */
 export function tune(text: string, all?: Touch, join?: Step['join']): Step[] {
   return text.split(' ').map((t) => {
-    const m = /^([A-G])(\d)(?::([\d.]+))?([!?])?$/.exec(t);
+    const rest = /^r(?::([\d.]+))?$/.exec(t);
+    if (rest) return { notes: [], beats: Number(rest[1] ?? 1) };
+    const m = /^([A-G])([#b]?)('?)(\d)(?::([\d.]+))?([!?])?$/.exec(t);
     if (!m) throw new Error(`Bad note in tune: ${t}`);
-    const touch = m[4] === '!' ? 'loud' : m[4] === '?' ? 'soft' : all;
-    return { notes: [NOTE[m[1]!]!], fingers: m[2]!, beats: Number(m[3] ?? 1), ...(touch && { touch }), ...(join && { join }) };
+    const touch = m[6] === '!' ? 'loud' : m[6] === '?' ? 'soft' : all;
+    return { notes: [NOTE[m[1]!]! + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] ? 12 : 0)], fingers: m[4]!, beats: Number(m[5] ?? 1), ...(touch && { touch }), ...(join && { join }) };
   });
 }
 const chord = (names: string, fingers = '1 3 5'): Step => ({ notes: [...names].map((n) => NOTE[n]!), fingers, beats: 4, pedal: true });
@@ -67,10 +77,28 @@ const task = (t: Partial<Task> & Pick<Task, 'title' | 'goal' | 'phrases'>): Task
 const OAR = ['C1:2 D2:2 E3:2 D2:2', 'E3 F4 G5 F4 E3:2 C1:2', 'G5 F4 E3 D2 C1:4'].map((p) => tune(p, undefined, 'smooth'));
 const HOP = ['C1 C1 G5 G5 E3 E3 C1:2', 'C1 E3 G5 E3 C1 E3 G5:2'].map((p) => tune(p, undefined, 'short'));
 
+/** Tunes that everybody knows, open from the start. All of them are old enough to belong to everyone. */
+const hit = (id: string, title: string, bpm: number, phrases: string[], more: Partial<Task> = {}) => ({
+  id, hit: true, task: task({ title, goal: 'A tune you know. Let the beat carry you.', bpm, skills: ['Pulse', 'Reading'], phrases: phrases.map((p) => tune(p)), ...more }),
+});
+const KING = "A1 B2 C'3 D'4 E'5 C'3 E'5:2";
+const BELL = "C'3 B2:0.5 C'3:0.5 A1 C'3 B2:0.5 C'3:0.5 A1";
+const HITS = [
+  hit('jingle', 'Jingle Bells, Pierpont', 104, ['E3 E3 E3:2 E3 E3 E3:2', 'E3 G5 C1:1.5 D2:0.5 E3:4', 'F4 F4 F4:1.5 F4:0.5 F4 E3 E3 E3:0.5 E3:0.5', 'G5 G5 F4 D2 C1:4'], { groove: 'march', chords: ['C C', 'C C', 'F C', 'G C'] }),
+  hit('korobeiniki', 'Korobeiniki, the tune of the falling blocks', 132, ["E'5:2 B2 C'3 D'4:2 C'3 B2", "A1:2 A1 C'3 E'5:2 D'4 C'3", "B2:3 C'3 D'4:2 E'5:2", "C'3:2 A1:2 A1:4"], { groove: 'dance', chords: ['E E', 'Am Am', 'E E', 'Am Am'] }),
+  hit('king', 'In the Hall of the Mountain King, Grieg', 120, [KING, "D#'4 B2 D#'4:2 D'4 Bb2 D'4:2", KING, "D#'4 B2 D'4 B2 A1:4"], { groove: 'march', chords: ['Am Am', 'B Bb', 'Am Am', 'E Am'] }),
+  hit('spring', 'Spring, Vivaldi', 92, ['r:3 C1 E3 E3 E3 D2:0.5 C1:0.5', 'G5:3 G5:0.5 F4:0.5 E3 E3 E3 D2:0.5 C1:0.5', 'G5:3 G5:0.5 F4:0.5 E3 F4:0.5 G5:0.5 F4 E3', 'D2:4 C1:4'], { groove: 'calm', chords: ['C C', 'C C', 'C C', 'G C'] }),
+  hit('cancan', 'Can-can, Offenbach', 138, ['C1:4 D2 F4 E3 D2', 'G5:2 G5:2 G4 A5 E2 F3', 'D1:2 D1:2 D1 F3 E2 D1', "C1 C'5 B4 A3 G4 F3 E2 D1 C1:4"], { groove: 'march', chords: ['C G', 'C F', 'G G', 'C G C'] }),
+  hit('elise', 'Für Elise, Beethoven', 66, ["r:2 E'5:0.5 D#'4:0.5 E'5:0.5 D#'4:0.5 E'5:0.5 B2:0.5 D'4:0.5 C'3:0.5", 'A5:1.5 C1:0.5 E2:0.5 A5:0.5 B5:1.5 E1:0.5 G#3:0.5 B5:0.5', "C'5:2 E'5:0.5 D#'4:0.5 E'5:0.5 D#'4:0.5 E'5:0.5 B2:0.5 D'4:0.5 C'3:0.5", "A5:1.5 C1:0.5 E2:0.5 A5:0.5 B5:1.5 E1:0.5 C'5:0.5 B4:0.5 A3:3"], { meter: 3, groove: 'calm', chords: ['Am Am', 'Am E', 'Am Am', 'Am E Am'] }),
+  hit('carol', 'Carol of the Bells, Leontovych', 100, [BELL, "E'5 D'4:0.5 E'5:0.5 C'3 E'5 D'4:0.5 E'5:0.5 C'3", BELL, "C'3 B2:0.5 C'3:0.5 A1 A1:3"], { meter: 3, groove: 'calm', chords: ['Am Am', 'C C', 'F F', 'F Am'] }),
+  hit('neon', 'Neon over the Marsh, a dance tune of our own', 112, ["A1:0.5 A1:0.5 C'3:0.5 A1:0.5 E'5 D'4 C'3:0.5 C'3:0.5 D'4:0.5 C'3:0.5 A1:2", "B2:0.5 B2:0.5 D'4:0.5 B2:0.5 E'5 D'4 C'3:0.5 D'4:0.5 C'3:0.5 B2:0.5 A1:2", "A1:0.5 A1:0.5 C'3:0.5 A1:0.5 E'5 D'4 C'3:0.5 C'3:0.5 D'4:0.5 C'3:0.5 A1:2", "E'5 E'5 D'4:0.5 C'3:0.5 B2 A1:4"], { groove: 'dance', chords: ['Am F', 'G Am', 'Am F', 'E Am'] }),
+];
+
 /** Pieces that can be played at any piano. `needs` is a story flag or a bought sheet. */
-export const SONGBOOK: { id: string; needs?: string; task: Task }[] = [
+export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }[] = [
+  ...HITS,
   { id: 'steps', task: task({ title: 'First steps', goal: 'Five neighbours, up and down.', phrases: [tune('C1 D2 E3 F4 G5:2 G5:2'), tune('G5 F4 E3 D2 C1:4')] }) },
-  { id: 'tide', task: task({ title: 'Four chords', goal: 'Play the chord, then lift the pedal and press it again.', bpm: 60, skills: ['Harmony', 'Ease'], phrases: [[chord('CEG'), chord('CFA'), chord('DGB'), chord('CEG')]] }) },
+  { id: 'tide', task: task({ title: 'Four chords', goal: 'Play the chord, then lift the pedal and press it again.', bpm: 60, skills: ['Harmony', 'Ease'], groove: 'none', phrases: [[chord('CEG'), chord('CFA'), chord('DGB'), chord('CEG')]] }) },
   { id: 'quiet', needs: 'lanterns', task: task({ title: 'A quiet step', goal: 'As soft as you can.', bpm: 60, skills: ['Touch', 'Reading'], phrases: [tune('F4 F4 G5 F4 E3 D2 C1:2', 'soft'), tune('E3 E3 F4 E3 D2 E3 C1:2', 'soft')] }) },
   { id: 'clair', needs: 'clair', task: task({ title: 'Au clair de la lune, French song', goal: 'Smooth, like moonlight.', skills: ['Touch', 'Reading'], phrases: [...CLAIR, ...CLAIR].map((p) => tune(p, undefined, 'smooth')) }) },
   { id: 'oar', needs: 'oar', task: task({ title: "The ferry keeper's song", goal: 'Join the notes, like an oar that never leaves the water.', bpm: 60, skills: ['Touch', 'Reading'], phrases: OAR }) },
@@ -82,13 +110,13 @@ export const SONGBOOK: { id: string; needs?: string; task: Task }[] = [
   { id: 'largo', needs: 'largo', task: task({ title: 'Largo from the New World, Dvořák', goal: 'Hold each low note while the tune walks above it.', bpm: 60, skills: ['Hands together', 'Touch'], phrases: LARGO.map((p) => hands(p)) }) },
   { id: 'odeboth', needs: 'toldWood', task: task({ title: 'Ode to Joy, both hands', goal: 'Low bells under the tune you know.', bpm: 66, skills: ['Hands together', 'Reading'], phrases: ODE_BOTH.map((p) => hands(p)) }) },
   { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
-  { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, your own tempo.', bpm: 72, skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
+  { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
 ];
 
 export const QUEST_TASKS = {
   mill: task({
     title: 'The mill song', goal: 'Give the wheel an even beat. Slow is welcome.', skills: ['Pulse', 'Reading'], bpm: 60,
-    opening: 'The wheel follows you, not the other way round. Pick a tempo you could keep all day.',
+    opening: 'The wheel turns only when the beat is even. Listen how it should go.',
     phrases: [tune('C1 C1 C1 C1 G5 G5 G5 G5'), tune('C1 G5 C1 G5 E3 E3 C1:2'), tune('G5 E3 C1 E3 G5 G5 C1:2')],
   }),
   lanterns: task({
@@ -156,19 +184,25 @@ const EAR_MORE = ['C1 D2 E3 C1', 'G5 F4 E3 D2', 'E3 G5 E3 C1', 'C1 G5 F4 E3'];
 const CHORDS = [['CEG', 'DGB'], ['CEG', 'CFA'], ['CFA', 'CEG'], ['DGB', 'CEG']];
 
 /** A fresh, short phrase for each turn of an encounter. Longer ones come once a skill has grown. */
-export function battleTask(move: MoveId, turn: number, skills: SkillLevels, known: Partial<Record<'clair' | 'saints' | 'row' | 'smooth' | 'short' | 'left' | 'turns' | 'under', boolean>>): Task {
+export function battleTask(move: MoveId, turn: number, skills: SkillLevels, known: Partial<Record<'clair' | 'saints' | 'row' | 'smooth' | 'short' | 'left' | 'turns' | 'under', boolean>> & { songs?: Task[] }): Task {
   /** What was learned in the marsh comes back every other turn. */
   const again = turn % 2 === 1;
   const pick = <T>(list: T[]): T => list[turn % list.length]!;
   switch (move) {
     case 'melody': {
+      // Songs the player has mastered come along into the adventure.
+      if (known.songs?.length && turn % 3 === 0) {
+        const song = known.songs[Math.floor(turn / 3) % known.songs.length]!;
+        const n = Math.floor(turn / 3) % song.phrases.length;
+        return { ...song, goal: 'You know this one. It does not, yet.', phrases: [song.phrases[n]!], ...(song.chords && { chords: [song.chords[n]!] }) };
+      }
       if (known.turns && !again) {
         const under = known.under && turn % 4 === 2;
         return task({ title: 'Melody for two hands', goal: under ? 'Hold the low note while the tune goes on.' : 'One hand asks, the other answers.', skills: ['Reading', 'Hands together'], phrases: [hands(under ? UNDER[(turn >> 2) % 3]! : TURNS[(turn >> 1) % 4]!)] });
       }
       const smooth = known.smooth && again;
       const list = [...MELODY.slice(0, skills.Reading > 0.25 ? 6 : 4), ...(known.clair ? CLAIR : []), ...(known.saints ? SAINTS.slice(0, 2) : []), ...(known.row ? ROW.slice(0, 2) : [])];
-      return task({ title: 'Melody', goal: smooth ? 'Join the notes under the curved line.' : 'Read it at your own pace.', skills: smooth ? ['Reading', 'Touch'] : ['Reading'], phrases: [tune(pick(list), undefined, smooth ? 'smooth' : undefined)] });
+      return task({ title: 'Melody', goal: smooth ? 'Join the notes under the curved line.' : 'Read it, then play it in time.', skills: smooth ? ['Reading', 'Touch'] : ['Reading'], phrases: [tune(pick(list), undefined, smooth ? 'smooth' : undefined)] });
     }
     case 'steady':
       if (known.left && !again) return task({ title: 'Steady beat', goal: 'The left hand is a good drummer. Keep it even.', skills: ['Pulse', 'Hands together'], phrases: [hands(LEFT[(turn >> 1) % 2]!)] });
@@ -178,7 +212,7 @@ export function battleTask(move: MoveId, turn: number, skills: SkillLevels, know
     case 'listen':
       return task({ title: 'Listen', kind: 'ear', goal: 'No notes to read. Listen, then answer.', skills: ['Ear'], phrases: [tune(pick(skills.Ear > 0.3 ? EAR_MORE : EAR_EASY))] });
     case 'chord':
-      return task({ title: 'Chord', goal: 'Three fingers together, then a fresh pedal.', skills: ['Harmony'], phrases: [pick(CHORDS).map((c) => chord(c))] });
+      return task({ title: 'Chord', goal: 'Three fingers together, then a fresh pedal.', skills: ['Harmony'], groove: 'none', phrases: [pick(CHORDS).map((c) => chord(c))] });
     case 'breathe':
       return task({ title: 'Breathe', kind: 'breathe', goal: 'Press one key gently. Hold it while you breathe out.', skills: ['Ease'], phrases: [tune('G5:4')] });
   }

@@ -8,6 +8,13 @@
 | Ode to Joy | Ludwig van Beethoven, Symphony No. 9 | Public domain |
 | Largo | Antonín Dvořák, Symphony No. 9 | Public domain |
 | Au clair de la lune, Lightly Row, When the Saints Go Marching In, Frère Jacques | Traditional | Public domain |
+| Jingle Bells | James Lord Pierpont, 1857 | Public domain |
+| Korobeiniki | Russian song, 19th century | Public domain |
+| In the Hall of the Mountain King | Edvard Grieg, 1875 | Public domain |
+| Spring | Antonio Vivaldi, The Four Seasons | Public domain |
+| Can-can | Jacques Offenbach, Orpheus in the Underworld, 1858 | Public domain |
+| Für Elise | Ludwig van Beethoven, 1810 | Public domain |
+| Carol of the Bells (Shchedryk) | Mykola Leontovych, 1916, the tune only | Public domain, check for each country before release |
 | Other tunes and the score | Written for this project | Project |
 | Piano samples in `public/piano` | Salamander Grand Piano V3 by Alexander Holm, from the `@audio-samples/piano-mp3-velocity*` packages, a selection of notes | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | The recorded score in `public/music`, and the instruments in `public/ins` | Written in `tools/score`, played with [GeneralUser GS 1.471](http://www.schristiancollins.com) by S. Christian Collins | Free to use, also commercially. Its author cannot vouch for the origin of every sample, so check again before release |

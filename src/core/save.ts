@@ -1,6 +1,8 @@
 import { DEFAULT_SOUND, PIANOS, type PianoId, type Sound } from '../content/sound';
 import { ACTIONS, FEATURES, PROFILES, profileById, type Bindings, type ControlId, type Feature } from '../midi/profiles';
 import type { KnobMode } from '../midi/mapper';
+import type { OwnSong } from './smf';
+import { STANDARDS, type StandardId } from './take';
 import { newRpg, parseRpg, type Rpg } from './rpg';
 import { newSkills, SKILLS, type SkillLevels } from './skills';
 import { DEFAULT_TOUCH, type TouchRange } from './touch';
@@ -19,6 +21,12 @@ export interface Save {
   zoom: number;
   skills: SkillLevels;
   finished: Record<string, number>;
+  /** The best result for each song, from 1 to 3. */
+  stars: Record<string, number>;
+  /** How well something has to be played before the way goes on. */
+  standard: StandardId;
+  /** Songs the player brought along. */
+  own: OwnSong[];
   /** The first thing you ever played here, as [ms, key, strength], where strength 0 lets go. */
   first: [number, number, number][];
   /** The adventure. Missing in saves from 0.1, which then start it fresh. */
@@ -35,7 +43,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, first: [], rpg: newRpg() };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', own: [], first: [], rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -68,6 +76,14 @@ export function parseSave(text: string | null): Save {
   save.zoom = num(raw.zoom, 1, MAX_ZOOM, save.zoom);
   if (isObj(raw.skills)) for (const s of SKILLS) save.skills[s] = num(raw.skills[s], 0, 1, 0);
   if (isObj(raw.finished)) for (const [k, v] of Object.entries(raw.finished)) save.finished[k] = num(v, 0, 1e6, 0);
+  if (isObj(raw.stars)) for (const [k, v] of Object.entries(raw.stars)) save.stars[k] = Math.round(num(v, 0, 3, 0));
+  if (typeof raw.standard === 'string' && Object.hasOwn(STANDARDS, raw.standard)) save.standard = raw.standard as StandardId;
+  if (Array.isArray(raw.own)) save.own = raw.own.slice(0, 60).flatMap((o): OwnSong[] => {
+    if (!isObj(o) || typeof o.id !== 'string' || typeof o.title !== 'string' || !Array.isArray(o.phrases)) return [];
+    const phrases = o.phrases.filter((p): p is [number, number][] => Array.isArray(p) && p.length > 0 && p.every((n) =>
+      Array.isArray(n) && n.length === 2 && Number.isInteger(n[0]) && n[0] >= 0 && n[0] < 128 && [0.5, 1, 1.5, 2, 3, 4].includes(n[1])) && p.some((n) => n[0] > 0));
+    return phrases.length ? [{ id: o.id, title: o.title.slice(0, 60), bpm: num(o.bpm, 30, 200, 100), meter: [2, 3, 4].includes(o.meter as number) ? (o.meter as number) : 4, phrases }] : [];
+  });
   if (Array.isArray(raw.first)) save.first = raw.first.slice(0, 600).filter((n): n is [number, number, number] =>
     Array.isArray(n) && n.length === 3 && n.every((v) => typeof v === 'number' && v >= 0) && n[0] < 6e5 && n[1] < 128 && n[2] < 128);
   save.rpg = parseRpg(raw.rpg);
