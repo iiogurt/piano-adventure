@@ -153,7 +153,8 @@ export class Performer {
     this.all = task.phrases.map((ph) => flat.slice(n, (n += ph.length)));
     this.chords = this.all.map((ph, i) => (task.chords?.[i] ? readChords(task.chords[i]!) : harmonise(ph, this.meter)));
     const opening = task.opening ? `${task.opening} ` : '';
-    if (this.all.length > 1) {
+    if (task.sight) this.phraseBegins(0, opening);
+    else if (this.all.length > 1) {
       this.choose(WHOLE);
       this.hear(`${opening}This is the whole piece. Just listen.`, 1);
     } else this.phraseBegins(0, `${opening}Listen first.`);
@@ -168,7 +169,8 @@ export class Performer {
   }
   private phraseBegins(n: number, speech: string): void {
     this.choose(n);
-    this.hear(speech, this.all.length > 1 ? this.speed : 1);
+    if (this.task.sight) this.learn(speech);
+    else this.hear(speech, this.all.length > 1 ? this.speed : 1);
   }
 
   // ---- hear it
@@ -281,7 +283,7 @@ export class Performer {
       return this.end({ quality: 0.5 + (0.5 * (v.score - need)) / (1 - need), score: v.score, stars: starsOf(v.score, this.speed >= 1), even: v.timing });
     }
     const next = this.phrase + 1;
-    if (next < this.all.length && !this.back) return this.phraseBegins(next, `Phrase ${next + 1} of ${this.all.length}. Listen.`);
+    if (next < this.all.length && !this.back) return this.phraseBegins(next, `Phrase ${next + 1} of ${this.all.length}. ${this.task.sight ? 'New again. Look before you play.' : 'Listen.'}`);
     this.back = false;
     this.choose(WHOLE);
     this.play('You have every phrase. Now the whole piece. Your first note starts the beat.');
@@ -399,7 +401,7 @@ export class Performer {
         if (i.type !== 'noteOn') return;
         if (!this.opens(i.note)) {
           this.strayHere++;
-          this.speech = 'Start with the glowing key.';
+          this.speech = this.helps ? 'Start with the glowing key.' : 'Look at the first note on the page.';
           return this.paint();
         }
         this.begin(now);
@@ -487,6 +489,7 @@ export class Performer {
         this.strayHere++;
         this.speech = this.task.kind === 'ear' && this.strayHere < 2
           ? 'Close. Higher or lower? Hear it again if you like.'
+          : !this.helps ? 'Not that one. Read it once more.'
           : `Not that one. Look for the glowing key${this.follow.current!.notes.length > 1 ? 's' : ''}.`;
         break;
       case 'touch':
@@ -552,7 +555,7 @@ export class Performer {
     this.root.innerHTML = `<div class="sheet" data-stage="${this.stage}"><div class="row between"><div><h2>${esc(t.title)}${dots && this.phrase !== WHOLE ? `, phrase ${this.phrase + 1}` : ''}</h2>${this.stage === 'breathe' ? `<p>${esc(t.goal)}</p>` : `<ol class="stages">${steps.map(([, name], i) => `<li class="${i === here ? 'at' : i < here ? 'done' : ''}" ${i === here ? 'aria-current="step"' : ''}>${name}</li>`).join('')}</ol>`}</div>
       <div>${this.verdict ? this.score(this.verdict) : this.stage === 'play' || this.stage === 'hear' ? `<div class="count" id="p-count" aria-hidden="true">${'<i></i>'.repeat(this.meter)}</div>` : ''}
       ${dots ? `<div class="progress" role="img" aria-label="${done} of ${this.all.length} phrases passed">${this.all.map((_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div></div>
-      <p class="kitsay"><b>Kit</b> <span id="p-speech"></span><i id="p-hand" hidden></i></p>
+      <p class="kitsay"><b>${t.dark ? 'Ilo' : 'Kit'}</b> <span id="p-speech"></span><i id="p-hand" hidden></i></p>
       <div class="hud"><div id="p-staff"></div><div id="p-keys"></div></div>
       <div class="row" id="p-controls"></div></div>`;
     this.controls();
@@ -576,6 +579,13 @@ export class Performer {
             : [b('loop', 'Try again', true), b('play', 'Hear it'), this.phrase === WHOLE ? b('weak', `Practise phrase ${this.weakest() + 1}`) : b('learn', 'Find the notes')];
     el.innerHTML = `${list.join('')}${list.length ? speed : ''}${b('stop', 'Leave')}`;
   }
+  /** Whether the wanted key lights up. Help fades as reading grows: later on, only after a miss. */
+  private get helps(): boolean {
+    const { task, stage } = this;
+    const quiet = task.dark || task.sight;
+    return this.showAll || stage === 'breathe' || (stage === 'hear' && !task.dark) || ((stage === 'learn' || this.waiting) && this.strayHere >= (task.kind === 'ear' || quiet ? 2 : 1))
+      || (task.kind === 'read' && !quiet && this.hooks.save().skills.Reading < 0.5);
+  }
   private paint(index = this.stage === 'learn' ? this.follow.index : this.waiting ? this.firstStep : -1, page = this.phrase === WHOLE ? 0 : this.phrase, marks: Mark[] | undefined = this.verdict?.marks): void {
     const set = (id: string, html: string) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     const { task, stage } = this;
@@ -584,9 +594,7 @@ export class Performer {
     const steps = this.steps.slice(from, to);
     const i = index - from;
     const now = steps[i] ?? (stage === 'play' ? steps[0] : undefined);
-    // Help fades as reading grows: later on, the key lights up only after a miss.
-    const reading = this.hooks.save().skills.Reading;
-    const hint = this.showAll || breathe || stage === 'hear' || ((stage === 'learn' || this.waiting) && this.strayHere >= (task.kind === 'ear' ? 2 : 1)) || (task.kind === 'read' && reading < 0.5);
+    const hint = this.helps;
     set('p-speech', esc(this.speech));
     const hand = now?.hand;
     const sign = document.getElementById('p-hand');
@@ -596,9 +604,10 @@ export class Performer {
       sign.textContent = hand === 'both' ? 'Both hands' : hand === 'left' ? 'Left hand' : 'Right hand';
     }
     const some = marks?.slice(from, to);
+    const shown = steps[0]!.hand ? task.phrases[page]! : steps;
     if (breathe) set('p-staff', `<div class="breath ${this.breath ? 'out' : ''}"><i></i></div>`);
     else if (task.kind === 'ear') set('p-staff', `<div class="echoes" role="img" aria-label="Note ${i + 1} of ${steps.length}">${steps.map((_, k) => `<i class="${some && some[k] !== 'wait' ? { good: 'right', early: 'off', late: 'off', missed: 'missed', wait: '' }[some[k]!] : k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</div>`);
-    else set('p-staff', drawStaff(steps[0]!.hand ? task.phrases[page]! : steps, i, `${esc(task.title)}, note ${i + 1} of ${steps.length}`, { meter: this.meter, ...(some && { marks: some }), words: stage === 'result' }));
+    else set('p-staff', drawStaff(task.dark && !hint ? shown.map(({ fingers: _, lowFinger: __, ...s }) => s) : shown, i, `${esc(task.title)}, note ${i + 1} of ${steps.length}`, { meter: this.meter, ...(some && { marks: some }), words: stage === 'result' }));
     // The same stretch of keys for the whole piece, so nothing jumps while playing.
     const every = this.steps.flatMap((s) => s.notes);
     const low = Math.min(...every) - (Math.min(...every) % 12);

@@ -5,7 +5,7 @@ export const MOVES = {
   melody: { name: 'Melody', skill: 'Reading', text: 'Read a short phrase' },
   steady: { name: 'Steady beat', skill: 'Pulse', text: 'Keep it even' },
   hush: { name: 'Soft touch', skill: 'Touch', text: 'Play it quietly' },
-  listen: { name: 'Listen', skill: 'Ear', text: 'Kit sings, you answer' },
+  listen: { name: 'Listen', skill: 'Ear', text: 'Hear it, then play it back' },
   chord: { name: 'Chord', skill: 'Harmony', text: 'Notes together, with pedal' },
   breathe: { name: 'Breathe', skill: 'Ease', text: 'One long note. Wins back courage' },
 } as const satisfies Record<string, { name: string; skill: Skill; text: string }>;
@@ -55,7 +55,7 @@ export function takeTurn(f: Fight, move: MoveId, quality: number, skills: SkillL
   const calm = calmOf(move, quality, f, skills, r, hands);
   f.unrest = Math.max(0, f.unrest - calm);
   if (move === 'listen') f.revealed = true;
-  if (move === 'breathe') f.courage = Math.min(maxCourage(r), f.courage + 2);
+  if (move === 'breathe') f.courage = Math.min(maxCourage(r), f.courage + (r.charm === 'scarf' ? 3 : 2));
   const answered = intent.answer === move;
   if (f.unrest === 0) return { calm, answered, intent, over: 'calm' };
   if (!answered) f.courage--;

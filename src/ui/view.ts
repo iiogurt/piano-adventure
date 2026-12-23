@@ -8,16 +8,16 @@ import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel'] as const;
+const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank'] as const;
 /** Drawn facing left. Everyone else faces right. */
-const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel'];
+const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram'];
 /** Hovering creatures: how fast they bob. */
 const HOVER: Record<string, number> = { dozer: 1.6, murmur: 1.3, flit: 4.5, tangle: 2.1 };
 /** Hopping creatures: how fast they hop. */
 const HOP: Record<string, number> = { rush: 7, skip: 5 };
 /** How large a creature stands in an encounter, next to Ilo. */
-const GREAT: Record<string, number> = { quarrel: 1.12 };
-const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32 };
+const GREAT: Record<string, number> = { quarrel: 1.12, blank: 1.02 };
+const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32, ice: 205 };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
   const i = new Image();
@@ -66,6 +66,10 @@ export class WorldView {
   colour = 1;
   private shown = 1;
   millTurns = false;
+  /** The bridge between the peaks has its middle back. */
+  bridged = false;
+  /** Kit has lost its voice, and its light. */
+  hushed = false;
   battle: BattleView | null = null;
   /** Moves the picture up while a sheet or a speech box covers the lower part. */
   covered = 0;
@@ -148,6 +152,7 @@ export class WorldView {
   private backdrop(): void {
     const { g } = this;
     g.drawImage(this.art.get(this.scene.art)!, 0, 0, W, H);
+    if (this.bridged && this.scene.id === 'span') this.planks();
     if (this.millTurns && this.scene.id === 'village') for (const [x, y, r, dir] of [[776, 270, 33, 1], [748, 228, 26, -1], [703, 293, 34, -1]] as const) this.gear(x, y, r, dir);
     if (this.shown < 0.99) {
       g.globalAlpha = 1 - this.shown;
@@ -166,6 +171,28 @@ export class WorldView {
     g.translate(-x, -y);
     g.drawImage(this.art.get('village')!, 0, 0, W, H);
     g.restore();
+  }
+  /** The middle of the broken bridge, held up by two hands. */
+  private planks(): void {
+    const { g } = this;
+    const [a, b, c, d] = [[1366, 420], [1506, 516], [1652, 424], [1506, 342]] as const; // near edge, then far edge
+    const on = (u: number, v: number): [number, number] => [0, 1].map((k) => (a[k]! + (d[k]! - a[k]!) * u) * (1 - v) + (b[k]! + (c[k]! - b[k]!) * u) * v) as [number, number];
+    for (let i = 0; i < 6; i++) {
+      const bob = this.calm ? 0 : 2.5 * Math.sin(this.t * 1.6 + i);
+      const u = i / 6 + 0.015;
+      const path = [on(u, 0.02), on(u, 0.98), on(u + 0.135, 0.98), on(u + 0.135, 0.02)];
+      g.beginPath();
+      path.forEach(([x, y], k) => (k ? g.lineTo(x, y + bob) : g.moveTo(x, y + bob)));
+      g.closePath();
+      g.shadowColor = '#ffc861';
+      g.shadowBlur = 16;
+      g.fillStyle = `rgb(255 ${206 + 8 * (i % 2)} 112 / .9)`;
+      g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = 'rgb(255 244 205 / .9)';
+      g.lineWidth = 2;
+      g.stroke();
+    }
   }
   private lights(): void {
     const { g } = this;
@@ -283,6 +310,7 @@ export class WorldView {
   }
   private fox(x: number, y: number, h: number, f: Figure, glow = 0.3): void {
     const { g } = this;
+    if (this.hushed) glow = 0;
     this.shadow(x, y, h * 0.5, 0.32);
     g.save();
     g.globalCompositeOperation = 'lighter';
@@ -292,7 +320,10 @@ export class WorldView {
     g.fillStyle = q;
     g.fillRect(x - h * 2, y - h * 2, h * 4, h * 4);
     g.restore();
+    g.save();
+    if (this.hushed) g.filter = 'saturate(.35) brightness(.8)';
     this.walker(this.pics.get('kit')!, KIT, x, y, h, f);
+    g.restore();
   }
   private actor(a: Actor): void {
     const { g } = this;
@@ -383,7 +414,7 @@ export class WorldView {
         g.globalAlpha = a * 0.85;
         g.translate(m.x, m.y);
         g.rotate(this.t + m.size * 5);
-        g.fillStyle = `hsl(${m.hue} 85% 78%)`;
+        g.fillStyle = this.scene.isle === 'peaks' ? 'hsl(205 60% 96%)' : `hsl(${m.hue} 85% 78%)`;
         g.beginPath();
         g.ellipse(0, 0, m.size, m.size * 0.55 * Math.abs(Math.cos(this.t * 1.7 + m.size)) + 1, 0, 0, 7);
         g.fill();

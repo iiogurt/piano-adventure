@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.8.1, prototype.** Three chapters are playable from start to end. These are pictures of the running game.
+**Status: 0.9.0, prototype.** Four chapters are playable from start to end. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -17,6 +17,10 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | Belfry Wood | Both hands, in turn | The Quarrel |
 | --- | --- | --- |
 | ![Belfry Wood](docs/screenshots/wood.jpg) | ![Reading for two hands](docs/screenshots/hands.jpg) | ![Facing The Quarrel](docs/screenshots/quarrel.jpg) |
+
+| Twin Peaks | Both hands, no lit keys | The Blank |
+| --- | --- | --- |
+| ![The bridge between the peaks](docs/screenshots/peaks.jpg) | ![Reading without help](docs/screenshots/dark.jpg) | ![Facing The Blank](docs/screenshots/blank.jpg) |
 
 ## How playing works
 

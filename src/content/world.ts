@@ -27,7 +27,7 @@ export interface Actor {
   when?: (r: Rpg) => boolean;
 }
 export interface Exit { x: number; y: number; w: number; h: number; to: SceneId; at: Pt; label: string; needs?: string; blocked?: string }
-export type Isle = 'reach' | 'marsh' | 'wood';
+export type Isle = 'reach' | 'marsh' | 'wood' | 'peaks';
 export interface SceneDef {
   id: SceneId;
   name: string;
@@ -36,6 +36,8 @@ export interface SceneDef {
   cue: CueId;
   floor: Poly;
   blocks: Poly[];
+  /** Ground that opens later. */
+  shut?: { until: string; poly: Poly };
   /** Painted things that hide a figure standing behind them, traced closely, each in as many parts as it takes. */
   fronts: { polys: Poly[]; base: number }[];
   /** Height of an adult at a given y. */
@@ -49,6 +51,9 @@ export interface SceneDef {
 
 const has = (f: string) => (r: Rpg) => !!r.flags[f];
 const not = (f: string) => (r: Rpg) => !r.flags[f];
+
+/** What is in the way right now. */
+export const walls = (s: SceneDef, r: Rpg): Poly[] => (s.shut && !r.flags[s.shut.until] ? [...s.blocks, s.shut.poly] : s.blocks);
 
 export const SCENES: Record<SceneId, SceneDef> = {
   village: {
@@ -229,12 +234,77 @@ export const SCENES: Record<SceneId, SceneDef> = {
     ],
     exits: [{ x: 0, y: 830, w: 70, h: 190, to: 'ropes', at: [1830, 525], label: 'To the Fallen Bells' }],
   },
+  ledge: {
+    id: 'ledge', isle: 'peaks', name: "Left's Ledge", art: 'ledge', cue: 'peaks', arena: [1040, 660],
+    floor: [[543, 608], [652, 580], [760, 560], [847, 535], [912, 490], [978, 482], [1043, 472], [1141, 466], [1217, 484], [1347, 536], [1477, 580], [1575, 568], [1690, 578], [1570, 618], [1560, 700], [1608, 720], [1695, 785], [1792, 850], [1912, 905], [2020, 958], [2064, 967], [2064, 1075], [1955, 1090], [1792, 1040], [1650, 982], [1590, 930], [1445, 765], [1282, 717], [1130, 750], [978, 760], [826, 760], [739, 750], [695, 760], [652, 800], [608, 836], [543, 880], [434, 815], [543, 752], [578, 745], [568, 695], [521, 652]],
+    blocks: [],
+    fronts: [],
+    tall: (y) => 124 + (y - 450) * 0.13,
+    lights: [[812, 392], [1171, 310], [508, 368], [612, 405], [752, 408]],
+    actors: [
+      { id: 'lin', name: 'Left', sprite: 'lin', at: [980, 590], strolls: [[1120, 540], [840, 660]], verb: 'Talk', size: 1.1, when: not('blank') },
+      { id: 'barto', name: 'Barto', sprite: 'barto', at: [1330, 640], strolls: [[1420, 690], [1210, 660]], verb: 'Trade', size: 1.06 },
+      { id: 'ledgePiano', name: 'The piano with one long bench', at: [1370, 420], stand: [1300, 545], verb: 'Play', reach: 135, area: [1275, 280, 185, 195] },
+      { id: 'gondola', name: "Tarn's boat", at: [270, 960], stand: [520, 815], verb: 'Go aboard', reach: 100, area: [120, 760, 320, 330] },
+      { id: 'flower10', name: 'Silent flower', sprite: 'flower', at: [660, 640], verb: 'Play to it', when: not('flower10') },
+      { id: 'flower10', name: 'Open flower', sprite: 'flowerOpen', at: [660, 640], verb: 'Smell', when: has('flower10') },
+    ],
+    exits: [{ x: 1994, y: 950, w: 70, h: 140, to: 'span', at: [420, 430], label: 'To the bridge', needs: 'samefingers', blocked: 'Left is still holding out a hand towards the piano. I think we should not leave a person standing like that.' }],
+  },
+  span: {
+    id: 'span', isle: 'peaks', name: 'The Bridge Without a Middle', art: 'span', cue: 'peaks', arena: [760, 700],
+    floor: [[0, 234], [109, 266], [250, 272], [358, 296], [456, 308], [521, 352], [608, 390], [695, 425], [782, 450], [869, 456], [978, 484], [1086, 474], [1195, 440], [1260, 408], [1336, 415], [1370, 424], [1506, 348], [1560, 337], [1700, 302], [1800, 287], [1900, 252], [2064, 215], [2064, 275], [1960, 292], [1900, 325], [1780, 385], [1690, 425], [1645, 424], [1500, 510], [1440, 505], [1370, 505], [1300, 498], [1228, 530], [1150, 560], [1130, 652], [1080, 717], [1050, 800], [1030, 847], [900, 856], [600, 856], [380, 852], [250, 860], [205, 830], [222, 760], [265, 700], [312, 625], [362, 570], [365, 521], [305, 445], [245, 378], [130, 330], [0, 315]],
+    blocks: [],
+    shut: { until: 'gap', poly: [[1372, 395], [1500, 325], [1665, 424], [1500, 535]] },
+    fronts: [],
+    tall: (y) => 120 + (y - 400) * 0.12,
+    lights: [],
+    actors: [
+      { id: 'nima', name: 'Nima', sprite: 'nima', at: [640, 520], strolls: [[820, 520], [500, 460], [720, 600]], verb: 'Talk', size: 0.82 },
+      { id: 'wobble', name: 'Wobble', sprite: 'wobble', at: [1180, 492], verb: 'Face it', size: 0.8, bumps: true, reach: 105, when: not('wobble') },
+      { id: 'glance', name: 'Glance', sprite: 'glance', at: [450, 690], verb: 'Face it', size: 0.66, reach: 105, when: not('glance') },
+      { id: 'numb', name: 'Numbling', sprite: 'numb', at: [930, 760], verb: 'Face it', size: 0.68, reach: 105, when: not('numb') },
+      { id: 'gap', name: 'Where the bridge stops', at: [1470, 440], stand: [1340, 465], verb: 'Look across', reach: 80, area: [1360, 330, 290, 220], when: not('gap') },
+      { id: 'lin', name: 'Left', sprite: 'lin', at: [1130, 520], strolls: [[1010, 580], [900, 540]], verb: 'Talk', size: 1.1, when: has('blank') },
+      { id: 'rin', name: 'Right', sprite: 'rin', at: [1250, 465], strolls: [[1090, 600], [980, 510]], verb: 'Talk', size: 1.02, when: has('blank') },
+      { id: 'flower11', name: 'Silent flower', sprite: 'flower', at: [300, 790], verb: 'Play to it', when: not('flower11') },
+      { id: 'flower11', name: 'Open flower', sprite: 'flowerOpen', at: [300, 790], verb: 'Smell', when: has('flower11') },
+    ],
+    exits: [
+      { x: 0, y: 220, w: 120, h: 125, to: 'ledge', at: [1930, 1010], label: "To Left's house" },
+      { x: 1990, y: 200, w: 74, h: 90, to: 'eyrie', at: [140, 950], label: "To Right's house", needs: 'gap', blocked: 'There is a hole in the way. A very deep one. I looked.' },
+    ],
+  },
+  eyrie: {
+    id: 'eyrie', isle: 'peaks', name: "Right's Eyrie", art: 'eyrie', cue: 'eyrie', arena: [1040, 740],
+    floor: [[0, 900], [100, 892], [215, 852], [300, 805], [400, 768], [480, 748], [532, 728], [516, 690], [514, 650], [508, 605], [545, 580], [610, 566], [730, 550], [790, 525], [870, 486], [930, 470], [1040, 452], [1130, 444], [1195, 458], [1260, 482], [1395, 538], [1500, 552], [1530, 600], [1500, 640], [1440, 672], [1350, 695], [1240, 700], [1210, 780], [1190, 855], [900, 860], [850, 835], [715, 812], [665, 782], [590, 800], [520, 815], [430, 842], [345, 878], [285, 920], [200, 975], [150, 1010], [0, 1020]],
+    blocks: [],
+    fronts: [
+      { base: 995, polys: [[[205, 880], [215, 870], [235, 858], [238, 848], [243, 858], [260, 870], [266, 880], [257, 890], [258, 908], [272, 916], [270, 935], [283, 1000], [240, 1012], [210, 990], [213, 932], [207, 918], [218, 908], [215, 890]]] },
+      { base: 925, polys: [[[272, 905], [338, 862], [338, 884], [272, 928]], [[274, 935], [340, 893], [342, 910], [276, 955]], [[333, 850], [342, 842], [355, 848], [358, 918], [345, 921], [337, 905]]] },
+      { base: 882, polys: [[[356, 848], [430, 810], [432, 832], [358, 872]], [[358, 880], [432, 842], [434, 860], [360, 897]], [[426, 800], [437, 794], [449, 800], [453, 862], [440, 869], [430, 860]]] },
+      { base: 847, polys: [[[450, 800], [520, 782], [520, 802], [450, 822]], [[452, 830], [522, 812], [522, 828], [452, 845]], [[515, 775], [525, 768], [537, 774], [538, 836], [526, 839], [518, 830]]] },
+      { base: 835, polys: [[[537, 782], [592, 775], [592, 790], [537, 800]], [[538, 806], [594, 800], [594, 814], [538, 822]], [[592, 724], [611, 713], [617, 703], [623, 712], [642, 724], [634, 735], [634, 754], [648, 760], [646, 772], [650, 820], [612, 832], [594, 815], [595, 772], [590, 758], [602, 750], [602, 733]]] },
+    ],
+    tall: (y) => 128 + (y - 600) * 0.13,
+    lights: [[105, 782], [237, 897], [475, 645], [617, 742], [360, 312], [601, 360], [913, 265], [1227, 358], [1427, 428], [440, 330], [762, 295], [660, 95]],
+    actors: [
+      { id: 'rin', name: 'Right', sprite: 'rin', at: [760, 680], strolls: [[840, 580], [700, 610]], verb: 'Talk', size: 1.02, when: not('blank') },
+      { id: 'blank', name: 'The Blank', sprite: 'blank', at: [1130, 620], stand: [1010, 730], verb: 'Face it', size: 1.7, reach: 160, when: not('blank') },
+      { id: 'ram', name: 'The Blank', sprite: 'blank', at: [1130, 590], stand: [1010, 690], verb: 'Sit with it', size: 1.7, reach: 160, when: has('blank') },
+      { id: 'chimes', name: 'Wind chimes', at: [1420, 400], stand: [1300, 525], verb: 'Listen', reach: 110, area: [1300, 60, 250, 370] },
+      { id: 'flower12', name: 'Silent flower', sprite: 'flower', at: [1440, 610], verb: 'Play to it', when: not('flower12') },
+      { id: 'flower12', name: 'Open flower', sprite: 'flowerOpen', at: [1440, 610], verb: 'Smell', when: has('flower12') },
+    ],
+    exits: [{ x: 0, y: 885, w: 70, h: 145, to: 'span', at: [1940, 270], label: 'To the bridge' }],
+  },
 };
 /** Where Kit carries you when it was enough for one go. */
 export const HOME: Record<Isle, { scene: SceneId; at: Pt; name: string }> = {
   reach: { scene: 'village', at: [1540, 900], name: 'the well' },
   marsh: { scene: 'landing', at: [880, 620], name: 'the landing' },
   wood: { scene: 'grove', at: [900, 700], name: 'the clearing' },
+  peaks: { scene: 'ledge', at: [900, 640], name: "Left's ledge" },
 };
 
 export const FOES: Record<string, Foe> = {
@@ -349,6 +419,43 @@ export const FOES: Record<string, Foe> = {
       { text: 'The great wings open, and every bell on them rings.', hit: 'Your shoulders jump up to your ears.', answer: 'breathe', answered: 'You let your shoulders fall. The bells swing out.' },
     ],
   },
+  wobble: {
+    id: 'wobble', name: 'Wobble', says: 'Oh no. Oh no no no. One of us is going to fall.', unrest: 90, reward: 32, likes: 'steady', likesText: 'It is perfectly well balanced. It only forgets that, whenever nobody counts.',
+    calm: 'The stones settle, one on top of the other. It lifts one foot. Then it remembers it has none, and laughs.',
+    intents: [
+      { text: 'It leans to the left. Too far to the left.', hit: 'You lean along, without wanting to.', answer: 'steady', answered: 'One, two, three, four. The stones find their middle.' },
+      { text: 'It reaches out with both arms and grabs yours.', hit: 'Now two of you are wobbling.', answer: 'chord', answered: 'Three notes, side by side. That is something to stand on.' },
+      { text: 'It holds its breath, so that nothing moves.', hit: 'Your shoulders go hard as rock.', answer: 'breathe', answered: 'You breathe out. So does every single stone.' },
+    ],
+  },
+  glance: {
+    id: 'glance', name: 'Glance', says: 'Where are my feet? There. And now? Still there. And now?', unrest: 90, reward: 32, likes: 'listen', likesText: 'It never looks up from its own hooves. If it listened, it would hear that they are doing very well.',
+    calm: 'It looks up. There are mountains! They must have been there all this time.',
+    intents: [
+      { text: 'It stares at your hands. You stare too.', hit: 'You looked down, and lost your place on the page.', answer: 'melody', answered: 'You keep your eyes on the page. Your fingers know the way.' },
+      { text: 'It checks every step twice before it takes it.', hit: 'The tune falls apart into single notes.', answer: 'steady', answered: 'You keep walking. A small mistake is no reason to stop.' },
+      { text: 'It asks: "Are you sure that is the right key?"', hit: 'You were sure. A moment ago.', answer: 'listen', answered: 'You do not look. You listen. Yes, that is the one.' },
+    ],
+  },
+  numb: {
+    id: 'numb', name: 'Numbling', says: 'C-c-cannot feel my f-f-fingers.', unrest: 95, reward: 32, likes: 'hush', likesText: 'Cold hands go stiff, and stiff hands hit too hard. Something slow and soft would warm it.',
+    calm: 'It opens its hands and closes them again. A drop falls from its nose. "W-warm," it says.',
+    intents: [
+      { text: 'It takes your hands into its cold ones.', hit: 'Your fingers feel like ten small icicles.', answer: 'hush', answered: 'You play softly and slowly, until the feeling comes back.' },
+      { text: 'It shivers so hard that the snow jumps.', hit: 'You shiver along. Every note comes twice.', answer: 'chord', answered: 'One warm chord, all at once, like a blanket.' },
+      { text: 'It pulls its scarf up, and stops moving at all.', hit: 'You nearly stop, too.', answer: 'breathe', answered: 'You breathe into your hands. Then into the snow.' },
+    ],
+  },
+  blank: {
+    id: 'blank', name: 'The Blank', says: '                    ...what comes next?', unrest: 180, reward: 90, likes: 'melody', likesText: 'It eats the note you are thinking about. It cannot eat what your hands know by themselves.',
+    calm: 'The white sinks out of the air, as snow. Behind it everything is still there.',
+    intents: [
+      { text: 'Everything goes white. The keys, the page, your name.', hit: 'You had it. You had it just now.', answer: 'melody', answered: 'You do not think of the next note. Your hands simply play it.' },
+      { text: 'It asks: "What if you forget, in front of everybody?"', hit: 'You imagine it. In great detail.', answer: 'breathe', answered: 'Then there would be a small silence. You try one out. It is quite nice.' },
+      { text: 'It lowers its head. The beat vanishes under the snow.', hit: 'Where was the one?', answer: 'steady', answered: 'You start counting again. Anywhere. That is always allowed.' },
+      { text: 'It wipes out the middle of the song.', hit: 'You stand before the hole and look down.', answer: 'chord', answered: 'You lay one chord across it, and walk on.' },
+    ],
+  },
 };
 
 export const LETTER = ['To whoever is still playing:', 'I stopped because of one wrong note. Everyone heard it. By now, I think, nobody remembers it but me.', 'Do not come looking. And if you must, bring both hands. One to ask, and one to answer.'];
@@ -382,6 +489,18 @@ export function quests(r: Rpg): Quest[] {
           : !f.quarrel ? 'Go on to the Two Bells, and face what is arguing between them.'
             : !f.toldWood ? 'Go back to the clearing and tell Hollis.' : 'The two bells ring in turn. The wood is awake.',
   });
+  if (f.toldWood) list.unshift({
+    title: 'The bridge without a middle', done: !!f.toldPeaks,
+    text: !f.peaks ? "Two people on two mountains have not spoken for years. Tarn's boat, in the clearing of Belfry Wood, can take us."
+      : !f.samefingers ? 'Talk to Left, on the ledge.'
+        : !f.gap ? (f.wobble ? 'Stand where the bridge stops, and lay planks of sound across.' : 'Take the stairs to the bridge. Something is wobbling right in front of the hole.')
+          : !f.shift ? 'Cross the bridge, and find Right.'
+            : !f.blank ? 'Face The Blank, behind Right. No glowing keys this time.'
+              : !f.toldPeaks ? 'Go back to the bridge. Two people are standing on it.' : 'The bridge has a middle again. The peaks are awake.',
+  });
+  if (f.nima) list.push({ title: 'Signs nobody has read', text: f.signs ? 'You read three signs that were still wet. More of them are in your songbook, new every time.' : 'Read the signs that Nima paints, at first sight.', done: !!f.signs });
+  const peaks = count('flower10', 'flower11', 'flower12');
+  if (peaks) list.push({ title: 'Flowers of the peaks', text: `${peaks} of 3 have opened. One grows in each place.`, done: peaks === 3 });
   if (f.lowAsked) list.push({ title: 'What the floor remembers', text: f.low ? 'Fenn felt every note of it.' : 'Play low notes for Fenn, who hears them through the ground.', done: !!f.low });
   const wood = count('flower7', 'flower8', 'flower9');
   if (wood) list.push({ title: 'Flowers of the wood', text: `${wood} of 3 have opened. One grows in each place.`, done: wood === 3 });
@@ -407,6 +526,12 @@ export function colour(scene: SceneId, r: Rpg): number {
     if (scene === 'grove') return 0.4 + 0.3 * on('lefty') + 0.3 * on('low', 'flower7');
     if (scene === 'ropes') return 0.35 + 0.3 * on('letter') + 0.35 * on('tangle', 'sulk', 'skip', 'flower8');
     return 0.35 + 0.2 * on('flower9');
+  }
+  if (SCENES[scene].isle === 'peaks') {
+    if (f.blank) return 1;
+    if (scene === 'ledge') return 0.45 + 0.35 * on('samefingers') + 0.2 * on('flower10');
+    if (scene === 'span') return 0.4 + 0.25 * on('gap') + 0.35 * on('wobble', 'glance', 'numb', 'signs', 'flower11');
+    return 0.4 + 0.2 * on('shift') + 0.15 * on('chimes', 'flower12');
   }
   if (f.awake) return 1;
   if (scene === 'village') return 0.35 + 0.4 * on('mill') + 0.25 * on('bird', 'flower1');

@@ -66,7 +66,7 @@ export function judge(steps: Step[], beatMs: number, hits: Hit[], o: JudgeOption
   const same = (want: number, got: number) => want === got || (o.anyOctave && (want - got) % 12 === 0);
 
   const match = (lag: number) => {
-    const wants = steps.flatMap((s, step) => s.notes.map((note) => ({ step, note, hit: null as Hit | null })));
+    const wants = steps.flatMap((s, step) => [...new Set(s.notes)].map((note) => ({ step, note, hit: null as Hit | null })));
     let extras = 0;
     for (const h of [...hits].sort((a, b) => a.ms - b.ms)) {
       let best: (typeof wants)[number] | null = null;

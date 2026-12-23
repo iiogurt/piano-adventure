@@ -162,6 +162,40 @@ export const RIGS: Record<string, Rig> = {
       { at: [70, 225, 62, 34], move: () => ({ ripple: 3 }) },
     ],
   },
+  // Slow and broad. Lifts his chin to look across at the other side.
+  lin: {
+    act: { lasts: 3.6, every: 7 },
+    body: (b) => ({ lean: 7 * b.drift(0.35), stretch: 0.013 * breath(b, 1.1) - 0.012 * b.music }),
+    parts: [
+      { at: [116, 48, 52, 62], joint: [110, 88], move: (b) => ({ turn: 0.06 * b.drift(0.4, 1) - 0.1 * b.act - 0.05 * b.near, y: 5 * b.music }) },
+      { at: [70, 58, 14, 26], joint: [78, 42], move: (b) => ({ turn: 0.1 * sin(b.t * 1.6) }) },
+      { at: [36, 200, 36, 100], joint: [44, 105], move: (b) => ({ turn: 0.035 * b.drift(0.6, 2) + 0.04 * b.act }) },
+      { at: [110, 305, 92, 42], move: () => ({ ripple: 3 }) },
+    ],
+  },
+  // Cannot stand still. Counts a tune with her head.
+  rin: {
+    act: { lasts: 2.2, every: 5 },
+    body: (b) => ({ lean: 10 * b.drift(0.8), stretch: 0.012 * breath(b, 1.7) - 0.012 * b.music, hop: 2 * b.act * b.pulses(3) }),
+    parts: [
+      { at: [98, 45, 48, 58], joint: [95, 88], move: (b) => ({ turn: 0.09 * b.drift(0.8, 1) + 0.07 * b.act * sin(b.t * 6) - 0.07 * b.near, y: 5 * b.music }) },
+      { at: [52, 46, 12, 28], joint: [62, 26], move: (b) => ({ turn: 0.16 * sin(b.t * 2.3) }) },
+      { at: [34, 170, 34, 85], joint: [45, 100], move: (b) => ({ turn: 0.03 * b.drift(0.9, 2) }) },
+      { at: [90, 272, 76, 34], move: () => ({ ripple: 2.5 }) },
+    ],
+  },
+  // Tilts her head at a sign that is not there yet.
+  nima: {
+    act: { lasts: 1.8, every: 4.5 },
+    body: (b) => ({ lean: 11 * b.drift(1), stretch: 0.014 * breath(b, 2) + 0.03 * b.act - 0.02 * b.music, hop: 9 * b.act * b.pulses(2) }),
+    parts: [
+      { at: [86, 50, 48, 58], joint: [86, 92], move: (b) => ({ turn: 0.1 * b.drift(0.9, 1) + 0.14 * b.act - 0.08 * b.near, y: 5 * b.music }) },
+      { at: [66, 122, 14, 42], joint: [66, 88], move: (b) => ({ turn: 0.12 * sin(b.t * 2.2) }) },
+      { at: [110, 122, 14, 40], joint: [110, 88], move: (b) => ({ turn: 0.12 * sin(b.t * 2.2 + 0.7) }) },
+      { at: [76, 180, 78, 60], move: () => ({ ripple: 3 }) },
+      { at: [142, 215, 16, 34], joint: [138, 185], move: (b) => ({ turn: 0.1 * b.drift(1.1, 3) - 0.2 * b.act }) },
+    ],
+  },
 };
 
 const talking = (at: Part['at'], far: number): Part => ({ at, move: (b) => ({ y: far * b.talk }) });
@@ -193,6 +227,12 @@ export const FACES: Record<string, Rig & { /** Width on the screen, and where it
     face([215, 80, 100, 112], [212, 175], 1.3), talking([238, 137, 26, 15], 3.2), { at: [42, 430, 58, 60], joint: [110, 460], move: (b) => ({ turn: 0.04 * b.drift(0.9, 2), y: 3 * b.act }) }] },
   fenn: { wide: 265, act: { lasts: 2.8, every: 6 }, body: upright(5), eyes: [[233, 137, 13, 6], [276, 135, 10, 6]], parts: [
     face([230, 120, 125, 145], [220, 235]), talking([256, 205, 52, 30], 4), { at: [252, 262, 56, 60], joint: [252, 200], move: (b) => ({ turn: 0.04 * sin(b.t * 1.3), ripple: 2 }) }] },
+  lin: { wide: 265, act: { lasts: 2.2, every: 6 }, body: upright(5), eyes: [[232, 102, 11, 5], [268, 100, 9, 5]], parts: [
+    face([215, 90, 100, 130], [205, 200], 0.9), talking([247, 160, 36, 30], 3.6)] },
+  rin: { wide: 245, act: { lasts: 1.5, every: 4 }, body: upright(7), eyes: [[212, 135, 12, 6], [250, 130, 9, 6]], parts: [
+    face([190, 100, 110, 130], [200, 215], 1.1), { at: [100, 110, 26, 60], joint: [125, 60], move: (b) => ({ turn: 0.08 * sin(b.t * 2.1) }) }, talking([230, 180, 30, 18], 3.2)] },
+  nima: { wide: 235, act: { lasts: 1.3, every: 3.5 }, body: upright(8), eyes: [[201, 145, 14, 8], [250, 136, 11, 8]], parts: [
+    face([195, 110, 115, 125], [200, 215], 1.4), { at: [165, 290, 28, 90], joint: [150, 200], move: (b) => ({ turn: 0.05 * sin(b.t * 1.9) }) }, { at: [278, 270, 24, 80], joint: [265, 195], move: (b) => ({ turn: 0.05 * sin(b.t * 1.9 + 0.6) }) }, talking([223, 186, 28, 16], 3.4)] },
   kit: { wide: 230, shift: [8, 34], act: { lasts: 1.4, every: 4 }, body: upright(8), eyes: [[81, 197, 17, 18], [173, 203, 22, 18]], parts: [
     { at: [330, 370, 110, 145], joint: [235, 480], move: (b) => ({ turn: 0.07 * sin(b.t * 1.9) + 0.05 * b.act * sin(b.t * 7) }) },
     face([125, 150, 170, 180], [130, 300], 1.4), { at: [45, 50, 42, 62], joint: [62, 110], move: (b) => ({ turn: -0.2 * Math.max(0, sin(b.t * 0.7)) ** 20 }) },

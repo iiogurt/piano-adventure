@@ -4,6 +4,23 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+Twin Peaks, the fourth playable chapter: both hands together, and reading without help.
+
+### Added
+
+- **Three places**: Left's Ledge, The Bridge Without a Middle and Right's Eyrie. Tarn's boat in Belfry Wood takes you there.
+- **Both hands at the same moment**, step by step: first the same fingers in both hands, then a low note every two beats under a tune, then a hand that moves to a new place.
+- **Reading at sight**: Nima paints signs that did not exist a moment ago. Nobody plays them first, and the songbook has new ones every time.
+- **Kit goes silent.** In the second half of the chapter no key lights up at first and no finger numbers are shown. Two misses in a row bring the light back.
+- Left, Right and Nima, who all walk about, and four creatures: Wobble, Glance, Numbling and The Blank.
+- Four songs for the songbook, a charm, a coat, three flowers and two new pieces of music.
+
+### Fixed
+
+- On very short keyboards both hands can fold onto one key. That key now counts once, so such pieces can be passed.
+
 ## [0.8.1] - 2026-12-23
 
 ### Changed

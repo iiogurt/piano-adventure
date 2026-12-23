@@ -44,14 +44,20 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner can play a tune that passes from hand to hand without losing their place, and finds low notes on the bass staff. *Not done yet.*
 
-## 0.8 Really playing (this version)
+## 0.8 Really playing (done)
 
 - Every piece is heard first, then learned, then played in time against a clear standard.
 - Tunes everybody knows, and songs from the player's own MIDI files.
 
 **Check:** after one evening, the player can play a tune from the game on the piano with the screen switched off, and others recognise it. *Not done yet.*
 
-## 0.9 One finished place
+## 0.9 Twin Peaks (this version)
+
+- The fourth playable isle, brought forward: both hands together, moving position, reading at sight, and playing without lit keys.
+
+**Check:** a beginner can play Ode to Joy with both hands and no help on screen, and reads a new five-note line at the first try. *Not done yet.*
+
+## 0.10 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -60,7 +66,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.10 First Light Valley
+## 0.11 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -68,13 +74,12 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.11 The isles
+## 0.12 The isles
 
-- Twin Peaks (both hands together, reading the bass staff at sight)
 - The Glass Tide
 - Vesper's Palace, free play and recordings to share
 
-## 0.12 Beta
+## 0.13 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - Accessibility: colour-safe notes, larger notation, one-handed route, captions.

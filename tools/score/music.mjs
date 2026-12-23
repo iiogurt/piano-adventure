@@ -70,6 +70,21 @@ const battle = [
 ];
 const answer = (bars, from) => bars.map((b, i) => (i % 8 >= from ? b : 'r:4'));
 
+/** Two lines that open and close like a pair of hands. */
+const peaks = [
+  'G4:1 B4:1 D5:2', 'E5:1.5 D5:.5 B4:2', 'C5:1 E5:1 G5:2', 'F#5:1 E5:1 D5:2',
+  'D5:1 G5:1 B5:2', 'A5:1 G5:1 E5:2', 'C5:1 D5:1 E5:1 C5:1', 'D5:3 r:1',
+  'G5:1.5 F#5:.5 D5:2', 'F#5:1 E5:1 D5:1 B4:1', 'E5:1 G5:1 C6:2', 'B5:2 G5:2',
+  'A5:1 G5:1 E5:1 C5:1', 'D5:1 F#5:1 A5:2', 'G5:1.5 F#5:.5 E5:2', 'D5:4',
+];
+const peaksUnder = [
+  'G4:1 D4:1 B3:2', 'B3:1.5 D4:.5 E4:2', 'G4:1 E4:1 C4:2', 'A3:1 C4:1 D4:2',
+  'G4:1 D4:1 B3:2', 'C4:1 E4:1 G4:2', 'A3:1 B3:1 C4:1 E4:1', 'D4:3 r:1',
+  'B3:1.5 D4:.5 G4:2', 'D4:1 F#4:1 A4:1 F#4:1', 'G4:1 E4:1 C4:2', 'D4:2 B3:2',
+  'C4:1 E4:1 G4:1 E4:1', 'A4:1 F#4:1 D4:2', 'B3:1.5 D4:.5 E4:2', 'G4:2 A4:2',
+];
+const eyrie = ['r:2 B4:1 G5:1', 'E5:3 r:1', 'D5:2 B4:2', 'C5:3 r:1', 'r:2 B4:1 B5:1', 'G5:3 E5:1', 'C5:2 E5:2', 'F#5:3 r:1'];
+
 export const CUES = {
   village: {
     bpm: 72,
@@ -119,6 +134,20 @@ export const CUES = {
     base: [pad('choir', 44, 50, 67), pad('slow', 44, 50, 67), bass('cello', 52), bass('bass', 50, -12), hits('celesta', '4 . . . 1 . . .', 42), hits('timpani', 'b . . . . . . .', 24)],
     tune: [line('oboe', crown, 56), roll('harp', '0 . 2 . 4 . 3 .', 44, 57)],
     full: [line('strings', crown, 60), line('horn', crown, 44, -12), pad('strings', 44, 57, 74), hits('celesta', '. . 3 . . . 5 .', 34)],
+  },
+  peaks: {
+    bpm: 69,
+    chords: 'Gadd9 Em7 Cmaj7 D G/B Cmaj7 Am7 Dsus4 Gadd9 Bm7 Cmaj7 G/D Cmaj7 D Em7 Dsus4',
+    base: [pad('slow', 50, 54, 73), pad('warm', 44, 50, 68), bass('cello', 56), roll('harp', '0 2 . 3 . 4 . 2', 50, 57), hits('celesta', '. . . . 5 . . .', 36)],
+    tune: [line('flute', peaks, 66), line('horn', peaksUnder, 50), bass('bass', 52, -12)],
+    full: [line('strings', peaks, 62), line('slow', peaksUnder, 54), pad('choir', 50, 57, 74), roll('pizz', '0 . 2 . 3 . 2 .', 48, 55)],
+  },
+  eyrie: {
+    bpm: 52,
+    chords: 'Em9 Cmaj7 G/B Am7 Em9 Cmaj7 Am7 Bsus4',
+    base: [pad('choir', 44, 52, 69), pad('slow', 42, 52, 69), bass('cello', 48), hits('celesta', '. 5 . . . . 3 .', 36)],
+    tune: [line('clarinet', eyrie, 56), roll('harp', '0 . . 3 . . 2 .', 42, 59), bass('bass', 48, -12)],
+    full: [line('strings', eyrie, 58), line('flute', eyrie, 44, 12), pad('horn', 40, 50, 64), roll('celesta', '. 2 . 4 . 3 . 5', 34, 69)],
   },
   battle: {
     bpm: 96,

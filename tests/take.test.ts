@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { battleTask, hands, QUEST_TASKS, SONGBOOK, tune } from '../src/content/tasks';
 import { harmonise, readChords } from '../src/core/harmony';
-import type { Step } from '../src/core/phrase';
+import { fitToKeys, type Step } from '../src/core/phrase';
 import { parseSave } from '../src/core/save';
 import { newSkills } from '../src/core/skills';
 import { ownSteps, readMidiFile, toPhrases } from '../src/core/smf';
@@ -30,6 +30,18 @@ describe('playing in time', () => {
       const v = judge(steps, BEAT, played(steps), { ...o, pedals });
       expect(v.score, t.title).toBe(1);
       expect(v.extras).toBe(0);
+    }
+  });
+  it('can be passed on every kind of keyboard, however short', () => {
+    for (const [low, high] of [[21, 108], [36, 96], [36, 84], [48, 72], [60, 76]] as const) for (const t of [...SONGBOOK.map((s) => s.task), ...Object.values(QUEST_TASKS)]) {
+      if (t.kind === 'breathe') continue;
+      for (const p of t.phrases) {
+        const fit = fitToKeys(p, low, high);
+        // One finger can press a key once, even when both hands want it.
+        const once = fit.map((s) => ({ ...s, notes: [...new Set(s.notes)] }));
+        const v = judge(fit, BEAT, played(once), { ...o, anyOctave: high - low < 32 });
+        expect(v.score, `${t.title} on ${low} to ${high}`).toBeGreaterThan(0.9);
+      }
     }
   });
   it('forgives small wobbles and a steady delay', () => {

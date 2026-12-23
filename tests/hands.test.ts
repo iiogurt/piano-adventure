@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { battleTask, hands, QUEST_TASKS, SONGBOOK } from '../src/content/tasks';
+import { battleTask, freshSigns, hands, QUEST_TASKS, SONGBOOK } from '../src/content/tasks';
 import { FOES } from '../src/content/world';
 import { calmOf, startFight } from '../src/core/battle';
 import { fitToKeys, PhraseFollower } from '../src/core/phrase';
@@ -55,6 +55,23 @@ describe('two hands', () => {
       for (const s of fit) for (const n of new Set(s.notes)) f.noteOn(n, s.touch ? v[s.touch] : 64, 0);
       expect(f.done).toBe(true);
     }
+  });
+  it('can hold both hands for the same time', () => {
+    expect(hands('G1=C1:2 C5~2/E3')).toMatchObject([{ notes: [55, 60], beats: 2, low: 2, hand: 'both', fingers: '1', lowFinger: '1' }, { notes: [48, 64], beats: 1, low: 2 }]);
+  });
+  it('writes signs that are always new, and always two whole bars inside five fingers', () => {
+    const seen = new Set<string>();
+    for (let n = 0; n < 300; n++) {
+      const signs = freshSigns();
+      seen.add(JSON.stringify(signs));
+      expect(signs.length).toBe(3);
+      signs.forEach((p, i) => {
+        expect(p.reduce((t, s) => t + s.beats, 0)).toBe(8);
+        const low = i === 2 ? 48 : 60;
+        for (const s of p) expect(s.notes[0]! >= low && s.notes[0]! <= low + 7).toBe(true);
+      });
+    }
+    expect(seen.size).toBeGreaterThan(250);
   });
   it('keeps whole bars, so the bar lines fall where they should', () => {
     for (const t of [...Object.values(QUEST_TASKS), ...SONGBOOK.map((s) => s.task)]) for (const p of t.phrases) if (p.some((s) => s.hand) && p.length > 4) {

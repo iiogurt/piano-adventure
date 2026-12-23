@@ -12,4 +12,7 @@ export const GAITS: Record<string, Gait> = {
   hollis: { frames: 34, w: 154, h: 271, feet: 251, tall: 236, stride: 158, cadence: 0.62, start: 0.15 },
   quill: { frames: 33, w: 162, h: 273, feet: 253, tall: 236, stride: 165, cadence: 0.78, start: 0.39 },
   fenn: { frames: 33, w: 154, h: 257, feet: 242, tall: 236, stride: 110, cadence: 0.52, start: 0.97 },
+  lin: { frames: 33, w: 156, h: 270, feet: 252, tall: 236, stride: 166, cadence: 0.62, start: 0.21 },
+  rin: { frames: 34, w: 144, h: 270, feet: 252, tall: 236, stride: 148, cadence: 0.8, start: 0.32 },
+  nima: { frames: 33, w: 150, h: 271, feet: 252, tall: 236, stride: 144, cadence: 0.86, start: 0.67 },
 };
