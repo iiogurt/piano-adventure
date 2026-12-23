@@ -25,6 +25,9 @@ export interface Save {
   stars: Record<string, number>;
   /** How well something has to be played before the way goes on. */
   standard: StandardId;
+  /** Clicks on the beat, and chords that play along. */
+  clicks: boolean;
+  band: boolean;
   /** Songs the player brought along. */
   own: OwnSong[];
   /** The first thing you ever played here, as [ms, key, strength], where strength 0 lets go. */
@@ -43,7 +46,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', own: [], first: [], rpg: newRpg() };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', clicks: true, band: false, own: [], first: [], rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -78,6 +81,8 @@ export function parseSave(text: string | null): Save {
   if (isObj(raw.finished)) for (const [k, v] of Object.entries(raw.finished)) save.finished[k] = num(v, 0, 1e6, 0);
   if (isObj(raw.stars)) for (const [k, v] of Object.entries(raw.stars)) save.stars[k] = Math.round(num(v, 0, 3, 0));
   if (typeof raw.standard === 'string' && Object.hasOwn(STANDARDS, raw.standard)) save.standard = raw.standard as StandardId;
+  if (typeof raw.clicks === 'boolean') save.clicks = raw.clicks;
+  if (typeof raw.band === 'boolean') save.band = raw.band;
   if (Array.isArray(raw.own)) save.own = raw.own.slice(0, 60).flatMap((o): OwnSong[] => {
     if (!isObj(o) || typeof o.id !== 'string' || typeof o.title !== 'string' || !Array.isArray(o.phrases)) return [];
     const phrases = o.phrases.filter((p): p is [number, number][] => Array.isArray(p) && p.length > 0 && p.every((n) =>

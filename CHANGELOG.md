@@ -4,6 +4,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-23
+
+### Changed
+
+- Playing in time starts with your first note, not with a count. Until then the dots show the speed without a sound. A new try also starts with the first note.
+- The band that plays along is off, because its low notes sounded like something to play. **Menu, Practice** turns it on, and the clicks off.
+
 ## [0.8.0] - 2026-12-23
 
 Really playing: the way goes on once the music was played, not once the last right key was found.

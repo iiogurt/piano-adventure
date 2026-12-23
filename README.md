@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.8.0, prototype.** Three chapters are playable from start to end. These are pictures of the running game.
+**Status: 0.8.1, prototype.** Three chapters are playable from start to end. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -24,9 +24,9 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 
 1. **Hear it.** The whole piece first, then the phrase you are about to learn.
 2. **Find the notes.** No clock. The music waits for the right key.
-3. **Play it in time.** After a count, with a small band. You go on when enough was right: by default 75% of the notes, on the beat.
+3. **Play it in time.** Nothing starts without you: your first note is the first beat, and clicks follow it. You go on when enough was right: by default 75% of the notes, on the beat.
 
-If it does not work yet, the notes show what was early, late or missed, and you can choose 50, 65, 80 or 100% speed. When every phrase works, you play the piece in one go. **Menu, Practice** sets how strict this is.
+If it does not work yet, the notes show what was early, late or missed, and you can choose 50, 65, 80 or 100% speed. When every phrase works, you play the piece in one go. **Menu, Practice** sets how strict this is, and can add a small band that plays along.
 
 The songbook opens with tunes most people know, from Jingle Bells to Für Elise and Korobeiniki. **Bring your own song** takes the tune out of any MIDI file and teaches it the same way. The file is read in your browser and never sent anywhere.
 

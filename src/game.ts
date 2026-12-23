@@ -780,8 +780,9 @@ export class Game implements Stage {
       }).join('')}</div>${own.length ? '' : '<p>Empty, apart from a biscuit crumb. Kit says it was already there.</p>'}`;
     }
     if (this.tab === 'Songbook') body = `<p>Sit down at any piano to play these, or to bring a song of your own.</p><div class="grid">${this.songs().map((s) => `<div class="choice still"><span>${s.open ? esc(s.task.title) : 'A song you have not met yet'}</span><small>${s.open ? this.songNote(s) : 'Keep exploring'}</small>${s.own ? `<button data-forget="${esc(s.id)}">Remove</button>` : ''}</div>`).join('')}</div>`;
-    if (this.tab === 'Practice') body = `<p>You hear every piece first. Then you find the notes, and then you play it in time. The way goes on when enough of it was right: the notes, the beat, and what the page asks for, such as soft or smooth. A slower speed is always allowed.</p>
-      <h3>How much is enough?</h3><div class="grid">${Object.entries(STANDARDS).map(([id, s]) => `<button class="choice" data-standard="${id}" aria-pressed="${id === this.save.standard}"><span>${s.name}</span><small>${s.text}</small></button>`).join('')}</div>`;
+    if (this.tab === 'Practice') body = `<p>You hear every piece first. Then you find the notes, and then you play it in time, starting whenever you like. The way goes on when enough of it was right: the notes, the beat, and what the page asks for, such as soft or smooth. A slower speed is always allowed.</p>
+      <h3>How much is enough?</h3><div class="grid">${Object.entries(STANDARDS).map(([id, s]) => `<button class="choice" data-standard="${id}" aria-pressed="${id === this.save.standard}"><span>${s.name}</span><small>${s.text}</small></button>`).join('')}</div>
+      <h3>While you play</h3><div class="grid"><button class="choice" data-along="clicks" aria-pressed="${this.save.clicks}"><span>Clicks on the beat, ${this.save.clicks ? 'on' : 'off'}</span><small>They start with your first note</small></button><button class="choice" data-along="band" aria-pressed="${this.save.band}"><span>Small band, ${this.save.band ? 'on' : 'off'}</span><small>Chords and low notes that play along. You never play these yourself</small></button></div>`;
     if (this.tab === 'Sound') body = this.setup.soundHtml();
     if (this.tab === 'Instrument') body = this.setup.html();
     $('panel').hidden = false;
@@ -803,7 +804,8 @@ export class Game implements Stage {
       const id = d.wear as ItemId;
       if (COATS.includes(id)) this.wear(this.r.coat === id ? null : id);
       else this.r.charm = this.r.charm === id ? null : id;
-    } else if (d.standard) this.save.standard = d.standard as StandardId;
+    } else if (d.along) this.save[d.along as 'clicks' | 'band'] = !this.save[d.along as 'clicks' | 'band'];
+    else if (d.standard) this.save.standard = d.standard as StandardId;
     else if (d.forget) {
       if (!b.dataset.sure) {
         b.dataset.sure = '1';

@@ -4,20 +4,19 @@ import type { AudioEngine } from './engine';
 
 export type Groove = NonNullable<Task['groove']>;
 
-/** Plays along with the player: a count, a beat, and chords. Never the tune, which belongs to the player. */
+/** Plays along with the player: clicks, and chords when asked for. Never the tune, which belongs to the player. */
 export class Band {
   private timer: ReturnType<typeof setInterval> | undefined;
-  clicks = true;
 
   constructor(private audio: AudioEngine) {}
 
   /**
-   * Starts at `t0` on the audio clock, with `count` beats before the music. Everything is
-   * planned a little ahead on that clock, so the screen cannot make it stumble.
+   * The first beat is at `t0` on the audio clock, and nothing sounds before `from`, in half beats.
+   * Everything is planned a little ahead on that clock, so the screen cannot make it stumble.
    */
-  start(t0: number, beat: number, o: { count: number; beats: number; meter: number; groove: Groove; chords: Chord[] }): void {
+  start(t0: number, beat: number, o: { from: number; clicks: boolean; beats: number; meter: number; groove: Groove; chords: Chord[] }): void {
     this.stop();
-    let n = -o.count * 2; // in half beats
+    let n = o.from;
     const plan = () => {
       while (n < o.beats * 2 && t0 + (n * beat) / 2 < this.audio.ctx.currentTime + 0.2) {
         const when = t0 + (n * beat) / 2;
@@ -34,12 +33,12 @@ export class Band {
     this.timer = undefined;
   }
 
-  private half(n: number, when: number, beat: number, o: { meter: number; groove: Groove; chords: Chord[] }): void {
+  private half(n: number, when: number, beat: number, o: { clicks: boolean; meter: number; groove: Groove; chords: Chord[] }): void {
     const { audio } = this;
     const on = n % 2 === 0;
-    const place = (((n / 2) % o.meter) + o.meter) % o.meter;
-    if (on && (this.clicks || n < 0)) audio.click(when, place === 0, n < 0 ? 1.2 : o.groove === 'none' ? 0.9 : 0.5);
-    if (n < 0 || o.groove === 'none') return;
+    const place = (n / 2) % o.meter;
+    if (on && o.clicks) audio.click(when, place === 0, o.groove === 'none' ? 0.7 : 0.5);
+    if (o.groove === 'none') return;
     const c = o.chords[Math.floor(n / 2 / o.meter)];
     if (!c) return;
     const root = 36 + c.root;

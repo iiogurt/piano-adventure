@@ -132,7 +132,7 @@ The right answer keeps your courage. A move works once you have played it well e
 | --- | --- |
 | Hear it | The whole piece, then the first phrase, with the line moving over the notes and the keys lighting up |
 | Find the notes | The music waits for each right note. Many misses, and Kit asks for it once more |
-| Play it in time | One bar of count, then clicks and a small band. Notes turn green, or show early, late or missed |
+| Play it in time | The player's first note is the first beat, whenever they are ready. Clicks follow. A band that plays along is off at first, because its low notes can be taken for something to play. Notes turn green, or show early, late or missed |
 | Result | A percentage against the standard, and the one thing most worth changing |
 | The whole piece | All phrases in one go. The weakest phrase can be practised again |
 
