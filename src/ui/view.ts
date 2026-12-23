@@ -37,6 +37,7 @@ export class WorldView {
   private motes: Mote[] = [];
   private cam = { x: W / 2, y: H / 2 };
   private scale = 1;
+  zoom = 1;
   private t = 0;
   scene!: SceneDef;
   hero = standing(1);
@@ -167,7 +168,7 @@ export class WorldView {
 
   private drawWorld(dpr: number, dt: number): void {
     const { g, hero, kit } = this;
-    this.scale = Math.max(innerWidth / 1560, innerHeight / 880);
+    this.scale = Math.max(innerWidth / W, innerHeight / H) * this.zoom;
     const vw = innerWidth / this.scale / 2;
     const vh = innerHeight / this.scale / 2;
     const clamp = (v: number, half: number, size: number) => (half * 2 >= size ? size / 2 : Math.min(size - half, Math.max(half, v)));
@@ -175,7 +176,9 @@ export class WorldView {
     this.cam.x = clamp(this.cam.x + (hero.x - this.cam.x) * k, vw, W);
     this.lift += (this.covered - this.lift) * k;
     const want = hero.y - 110 + this.lift * vh;
-    this.cam.y = Math.min(H - vh + this.lift * vh * 1.3, Math.max(vh, this.cam.y + (want - this.cam.y) * k));
+    // Go below the painted picture only as far as it takes to keep Ilo clear of an open panel.
+    const low = Math.max(H - vh, hero.y + 50 - vh * (1 - 2 * this.lift));
+    this.cam.y = Math.min(low, Math.max(vh, this.cam.y + (want - this.cam.y) * k));
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#041a1e';
     g.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -199,7 +202,10 @@ export class WorldView {
     this.lights();
     this.weather(dt, this.cam.x - vw, this.cam.y - vh, vw * 2, vh * 2);
     for (const a of this.actors) {
-      const top = a.at[1] - (a.sprite ? this.height(a) + (a.float ? 40 : 0) : 60) - 16;
+      let top = a.at[1] - (a.sprite ? this.height(a) + (a.float ? 40 : 0) : 60) - 16;
+      // A name must not cover Ilo standing right behind.
+      const head = hero.y - this.heroTall() - 14;
+      if (a.sprite && Math.abs(hero.x - a.at[0]) < 90 && top - 40 / this.scale < hero.y && top > head) top = head;
       if (a === this.near) this.label(a.name, a.at[0], top);
       else if (this.marks.has(a.id)) this.mark(a.at[0], top);
     }
@@ -292,15 +298,20 @@ export class WorldView {
   }
   private label(text: string, x: number, y: number): void {
     const { g } = this;
-    g.font = "24px Marcellus, serif";
+    // Always the same size on the screen, however far away the view is.
+    g.save();
+    g.translate(x, y);
+    g.scale(1 / this.scale, 1 / this.scale);
+    g.font = '23px Marcellus, serif';
     g.textAlign = 'center';
     const w = g.measureText(text).width + 32;
     g.fillStyle = 'rgb(4 26 30 / .86)';
     g.beginPath();
-    g.roundRect(x - w / 2, y - 34, w, 42, 8);
+    g.roundRect(-w / 2, -34, w, 42, 8);
     g.fill();
     g.fillStyle = '#fdf3df';
-    g.fillText(text, x, y - 5);
+    g.fillText(text, 0, -5);
+    g.restore();
   }
   private mark(x: number, y: number): void {
     const { g } = this;

@@ -83,6 +83,9 @@ export class InputMapper {
       if (feature && !this.features[feature]) return null;
       return this.fromControl(control, key, e);
     }
+    // Pads play on the drum channel. A pad with an unknown number still talks and confirms, as pad 0.
+    if (e.type === 'noteOn' && e.channel === 9 && this.features.pads) return { type: 'pad', index: 0, velocity: e.velocity };
+    if (e.type === 'noteOff' && e.channel === 9 && this.features.pads) return { type: 'padOff', index: 0 };
     if (e.type === 'noteOn') return { type: 'noteOn', note: e.note, velocity: e.velocity };
     if (e.type === 'noteOff') return { type: 'noteOff', note: e.note };
     if (e.type === 'pressure' && this.features.pressure) return { type: 'pressure', level: e.value / 127 };

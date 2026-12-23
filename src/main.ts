@@ -1,7 +1,7 @@
 import { AudioEngine, LAYERS } from './audio/engine';
 import { Score } from './audio/score';
 import { SCENES } from './content/world';
-import { parseSave } from './core/save';
+import { MAX_ZOOM, parseSave } from './core/save';
 import { Game } from './game';
 import { InputMapper, type GameInput } from './midi/mapper';
 import type { MidiEvent } from './midi/parse';
@@ -26,6 +26,7 @@ audio.apply(save.sound);
 const mapper = new InputMapper(profileById(save.profileId), save.features, save.learned, save.knobMode);
 const setup = new Setup(save, mapper, audio, store, () => game.drawMenu());
 const view = new WorldView($('world') as HTMLCanvasElement);
+view.zoom = save.zoom;
 const game = new Game(save, store, audio, new Score(audio), view, setup);
 
 // ---- controller
@@ -69,12 +70,12 @@ function onInput(i: GameInput): void {
       break;
     case 'pad': {
       const way = PAD_WAYS[i.index as keyof typeof PAD_WAYS];
-      if (game.choice.active && i.index <= 8) return game.choice.only ? game.choice.confirm() : game.choice.pick(i.index - 1);
+      if (game.choice.active && i.index <= 8) return game.choice.only || i.index === 0 ? game.choice.confirm() : game.choice.pick(i.index - 1);
       if (game.menuOpen && PAD_KEYS[i.index]) return void game.menuKey(PAD_KEYS[i.index]!);
-      if (!game.inWorld) return audio.drum(i.index, i.velocity);
+      if (!game.inWorld) return audio.drum(i.index || 1, i.velocity);
       if (way) game.stick.add(way);
-      else if (i.index === 8 || i.index === 3) game.interact();
-      else audio.drum(i.index, i.velocity);
+      else if (view.near) game.interact(); // any pad that does not walk
+      else audio.drum(i.index || 1, i.velocity);
       return;
     }
     case 'padOff': {
@@ -106,7 +107,11 @@ function onInput(i: GameInput): void {
   if (game.performer.active) game.performer.input(i);
   else if (i.type === 'noteOn') {
     if (game.choice.active) game.choice.note(i.note);
-    else if (game.inWorld) game.freeNote(i.note);
+    else if (game.inWorld) {
+      // The button says E, and that is true on the piano as well, in any octave.
+      if (view.near && i.note % 12 === 4) game.interact();
+      else game.freeNote(i.note);
+    }
     else game.hurry();
   }
 }
@@ -148,13 +153,22 @@ addEventListener('keydown', (e) => {
   } else if (!e.repeat && ['KeyE', 'Enter', 'NumpadEnter', 'Space'].includes(e.code)) {
     e.preventDefault(); // or the same press would also answer the first question
     game.interact();
-  } else if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyI')) game.toggleMenu();
+  } else if (['Minus', 'NumpadSubtract', 'Equal', 'NumpadAdd'].includes(e.code)) zoom(/Sub|Minus/.test(e.code) ? 0.92 : 1.08);
+  else if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyI')) game.toggleMenu();
 }, true);
 addEventListener('keyup', (e) => {
   const way = WAYS[e.code];
   if (way) game.stick.delete(way);
 });
 addEventListener('blur', () => game.stick.clear());
+function zoom(by: number): void {
+  save.zoom = view.zoom = Math.min(MAX_ZOOM, Math.max(1, view.zoom * by));
+  store();
+}
+$('world').addEventListener('wheel', (e) => {
+  e.preventDefault(); // a trackpad pinch must not zoom the page as well
+  if (game.inWorld) zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.002));
+}, { passive: false });
 $('world').addEventListener('pointerdown', (e) => {
   audio.resume();
   game.clickAt(e.clientX, e.clientY);

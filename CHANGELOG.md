@@ -4,6 +4,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
+### Changed
+
+- The view shows almost the whole place. The mouse wheel, or - and =, moves closer and back.
+- Names keep one size on the screen and no longer cover Ilo.
+
+### Fixed
+
+- Talking with a controller: the E on the button now also works as the piano key E, in any octave. Pads that send unexpected numbers talk and confirm too, so it no longer depends on pad 8.
+
 ## [0.3.0] - 2026-12-23
 
 People, walking, controls and sound, after the first play test.

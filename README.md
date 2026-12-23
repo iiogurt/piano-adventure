@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.3.0, prototype.** One chapter is playable from start to end. These are pictures of the running game.
+**Status: 0.3.1, prototype.** One chapter is playable from start to end. These are pictures of the running game.
 
 ## Play the prototype
 
@@ -27,7 +27,8 @@ Open the address it prints, plug in your keyboard and allow MIDI when the browse
 | To | Use |
 | --- | --- |
 | Walk | Mouse click, arrow keys or WASD, or pads 2, 5, 6 and 7 |
-| Talk, trade, play | E, Enter, Space, a click, or pad 8 |
+| Talk, trade, play | E (on the computer or on the piano), Enter, Space, a click, or pad 8 |
+| See more or less of the place | Mouse wheel, or - and = |
 | Answer | Mouse, number keys, arrows and Enter, or the white key shown on the button |
 | Leave a talk, a shop or an encounter | Esc, the button on screen, or Stop on the controller |
 | Open the menu | Esc or M. Then numbers or arrows and Enter |

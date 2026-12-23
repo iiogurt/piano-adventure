@@ -5,6 +5,7 @@ import { newRpg, parseRpg, type Rpg } from './rpg';
 import { newSkills, SKILLS, type SkillLevels } from './skills';
 import { DEFAULT_TOUCH, type TouchRange } from './touch';
 
+export const MAX_ZOOM = 1.7;
 export interface Save {
   version: 1;
   profileId: string;
@@ -14,6 +15,8 @@ export interface Save {
   touch: TouchRange;
   /** Missing in saves before 0.3. */
   sound: Sound;
+  /** 1 shows as much of the place as fits, more is closer. */
+  zoom: number;
   skills: SkillLevels;
   finished: Record<string, number>;
   /** The adventure. Missing in saves from 0.1, which then start it fresh. */
@@ -30,7 +33,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, skills: newSkills(), finished: {}, rpg: newRpg() };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -60,6 +63,7 @@ export function parseSave(text: string | null): Save {
     const { piano, room, music } = raw.sound;
     save.sound = { piano: typeof piano === 'string' && Object.hasOwn(PIANOS, piano) ? (piano as PianoId) : DEFAULT_SOUND.piano, room: num(room, 0, 1, DEFAULT_SOUND.room), music: num(music, 0, 1, DEFAULT_SOUND.music) };
   }
+  save.zoom = num(raw.zoom, 1, MAX_ZOOM, save.zoom);
   if (isObj(raw.skills)) for (const s of SKILLS) save.skills[s] = num(raw.skills[s], 0, 1, 0);
   if (isObj(raw.finished)) for (const [k, v] of Object.entries(raw.finished)) save.finished[k] = num(v, 0, 1e6, 0);
   save.rpg = parseRpg(raw.rpg);

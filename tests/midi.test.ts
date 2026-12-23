@@ -35,6 +35,11 @@ describe('KeyLab 88 mk3', () => {
     m.map(on(44, 9));
     expect(m.map({ type: 'noteOff', channel: 9, note: 44 })).toEqual({ type: 'padOff', index: 1 });
   });
+  it('hears a pad with an unknown number as a pad, not as a piano key', () => {
+    const m = new InputMapper(profileById('keylab88mk3'));
+    expect(m.map({ type: 'noteOn', channel: 9, note: 60, velocity: 80 })).toEqual({ type: 'pad', index: 0, velocity: 80 });
+    expect(m.map({ type: 'noteOn', channel: 0, note: 60, velocity: 80 })).toEqual({ type: 'noteOn', note: 60, velocity: 80 });
+  });
   it('tells pads from piano keys of the same number', () => {
     expect(make().map(on(44, 0))).toEqual({ type: 'noteOn', note: 44, velocity: 80 });
   });

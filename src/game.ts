@@ -226,7 +226,7 @@ export class Game implements Stage {
     if (near !== view.near) {
       view.near = near;
       $('act').hidden = !near;
-      if (near) $('act').innerHTML = `<kbd class="n">E</kbd>${this.save.features.pads ? '<kbd class="k">Pad 8</kbd>' : ''} ${esc(near.verb)}`;
+      if (near) $('act').innerHTML = `<kbd>E</kbd> ${esc(near.verb)}`;
     }
     if (performance.now() < this.quietUntil) return;
     if (near?.bumps) return this.interact();
