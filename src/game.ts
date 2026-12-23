@@ -5,10 +5,12 @@ import { battleTask, MOONLIGHT, ODE, QUEST_TASKS, SONGBOOK, tune, type Task } fr
 import { colour, FOES, HOME, quests, SCENES, type Actor, type Isle } from './content/world';
 import { intentOf, MOVES, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
+import { Roamer } from './core/roam';
 import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, SHEETS, use, type ItemId, type Rpg, type SceneId } from './core/rpg';
 import type { Step } from './core/phrase';
 import type { Save } from './core/save';
 import { grow, SKILLS } from './core/skills';
+import { GAITS } from './content/gaits';
 import { dirOf, GROUND, ground, ILO, KIT, strides, turn } from './core/walk';
 import { Choice, type Option } from './ui/choice';
 import { bar, esc } from './ui/html';
@@ -38,6 +40,8 @@ export class Game implements Stage {
   readonly stick = new Set<'up' | 'down' | 'left' | 'right'>();
   private ground!: Ground;
   private path: Pt[] = [];
+  /** The people of this scene, wherever they have walked to. */
+  private people = new Map<Actor, { actor: Actor; roamer: Roamer }>();
   private goal: Actor | null = null;
   private trail: Pt[] = [];
   /** More than zero while a scene of the story runs and the player cannot walk. */
@@ -104,6 +108,10 @@ export class Game implements Stage {
     Object.assign(view.kit, { x: kit[0], y: kit[1], moving: false, rest: 1 });
     this.trail = [];
     this.stop();
+    this.people = new Map(scene.actors.filter((a) => a.strolls).map((a) => {
+      const roamer = new Roamer([...a.at], [a.at, ...a.strolls!]);
+      return [a, { roamer, actor: { ...a, at: roamer.at, walks: roamer.body } }];
+    }));
     view.enter(scene, colour(id, r));
     this.quietUntil = performance.now() + 900;
     this.refresh();
@@ -114,7 +122,7 @@ export class Game implements Stage {
   private refresh(): void {
     const { r, view } = this;
     const scene = SCENES[r.scene];
-    view.actors = scene.actors.filter((a) => a.when?.(r) ?? true);
+    view.actors = scene.actors.filter((a) => a.when?.(r) ?? true).map((a) => this.people.get(a)?.actor ?? a);
     view.colour = colour(r.scene, r);
     view.millTurns = !!r.flags.mill;
     const f = r.flags;
@@ -146,6 +154,7 @@ export class Game implements Stage {
       this.pace = { ilo: 0, kit: 0 };
     }
     for (const f of [this.view.hero, this.view.kit]) f.rest = f.moving ? 0 : Math.min(1, f.rest + dt / 0.16);
+    if (this.playing && !this.tab && !this.view.battle && !this.view.calm) this.stroll(dt);
     this.view.covered = this.performer.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
     if (!this.playing) return;
     this.view.draw(dt);
@@ -195,6 +204,21 @@ export class Game implements Stage {
     this.follow(dt, tall);
     if (arrived) return this.arrive();
     this.look();
+  }
+  /** The villagers go about their day, and stop for whoever comes to talk. */
+  private stroll(dt: number): void {
+    const { hero, kit } = this.view;
+    const { tall } = SCENES[this.r.scene];
+    const people = [...this.people.values()];
+    for (const { actor, roamer } of people) {
+      const gait = GAITS[actor.sprite!]!;
+      const far = ground(hero.x - actor.at[0], hero.y - actor.at[1]);
+      roamer.tick(dt, {
+        ground: this.ground, gait, tall: (y) => tall(y) * (actor.size ?? 1), left: hero.x < actor.at[0],
+        hold: far < 190 || this.goal === actor,
+        others: [[hero.x, hero.y], [kit.x, kit.y], ...people.filter((p) => p.actor !== actor).flatMap((p) => [p.actor.at, ...(p.roamer.body.goal ? [p.roamer.body.goal] : [])])],
+      });
+    }
   }
   /** Turns through the directions in between, instead of snapping round. */
   private face(who: 'ilo' | 'kit', dx: number, dy: number, dt: number): void {

@@ -4,6 +4,18 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- **The villagers walk.** Each of the seven strolls between a few places of their own, at their own pace, in eight directions, with 33 or 34 drawings to a stride. Their legs follow the ground they cover, as Ilo's do.
+- They keep out of each other's way, stop and turn to you when you come close, and wait while you talk. Standing still, they go back to their habits.
+- They stay at home when your system asks for less motion.
+
+### Fixed
+
+- Thin lines around the villagers on some graphics cards.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

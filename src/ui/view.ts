@@ -1,6 +1,7 @@
 import type { Actor, SceneDef } from '../content/world';
 import type { Poly, Pt } from '../core/nav';
 import type { ItemId } from '../core/rpg';
+import { GAITS } from '../content/gaits';
 import { FACES } from '../content/rigs';
 import { Puppets } from './puppet';
 import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
@@ -93,6 +94,7 @@ export class WorldView {
         this.grey.set(s, c);
       }),
       ...Object.keys(FACES).map(async (s) => this.faces.set(s, await image(`./art/portraits/${s}.webp`))),
+      ...Object.keys(GAITS).map(async (s) => this.pics.set(`${s} walk`, await image(`./art/sprites/${s}-walk.webp`))),
       ...SPRITES.map(async (s) => this.pics.set(s, await image(`./art/sprites/${s}.webp`))),
     ]);
   }
@@ -255,7 +257,7 @@ export class WorldView {
   kitTall(): number {
     return this.scene.tall(this.kit.y) * 0.5;
   }
-  private walker(pic: HTMLImageElement | HTMLCanvasElement, gait: Gait, x: number, y: number, h: number, f: Figure): void {
+  private walker(pic: HTMLImageElement | HTMLCanvasElement, gait: Gait, x: number, y: number, h: number, f: Pick<Figure, 'dir' | 'moving' | 'stride' | 'rest'>): void {
     const { g } = this;
     const { row, flip } = rowOf(f.dir);
     const k = h / gait.tall;
@@ -266,7 +268,7 @@ export class WorldView {
     g.scale(flip ? -k : k, k * breath);
     if (f.moving || f.rest < 1) frame(1 + (Math.floor(f.stride * gait.frames) % gait.frames));
     if (!f.moving) {
-      g.globalAlpha = f.rest;
+      g.globalAlpha *= f.rest;
       frame(0);
     }
     g.restore();
@@ -300,7 +302,17 @@ export class WorldView {
     if (!a.sprite!.startsWith('flower') && Math.abs(side) > 24) this.turned.set(a.id, side < 0 !== LEFT_FACING.includes(a.id));
     const turned = this.turned.get(a.id) ?? false;
     this.shadow(a.at[0], a.at[1], w * 0.5, a.float ? 0.25 : 0.4);
+    const pose = a.walks ? a.walks.pose : 1;
+    if (a.walks && pose < 1) {
+      // On their way, or just turning. The idle drawing fades in over the standing one, and only then takes over.
+      g.save();
+      g.globalAlpha = Math.min(1, 2 - 2 * pose);
+      this.walker(this.pics.get(`${a.sprite} walk`)!, GAITS[a.sprite!]!, a.at[0], a.at[1], h, a.walks);
+      g.restore();
+      if (!pose) return;
+    }
     g.save();
+    g.globalAlpha = Math.min(1, pose * 2);
     g.translate(a.at[0], a.at[1] - lift + 4);
     g.scale(turned ? -1 : 1, 1);
     const close = Math.hypot(side, this.hero.y - a.at[1]) < 190;
@@ -408,7 +420,7 @@ export class WorldView {
       g.scale(-1, 1);
       for (const [pic, a] of [[this.coat ? this.dyed(this.coat) : this.pics.get('ilo')!, b.calm], [this.silver(), 0.85 * (1 - b.calm)]] as const) {
         g.globalAlpha = a;
-        this.walker(pic, ILO, 0, 0, h, { ...standing(1), rest: a });
+        this.walker(pic, ILO, 0, 0, h, standing(1));
       }
       g.restore();
     } else if (b.sprite) {

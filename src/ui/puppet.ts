@@ -37,7 +37,11 @@ void main() {
     }
   }
   vec2 uv = p / size;
-  color = any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.))) ? vec4(0.) : texture(pic, uv, -.7);
+  // The detail comes from the screen, not from the bent place: where that jumps, a graphics card
+  // would reach for the blurriest copy and draw a thin line around the picture.
+  color = textureGrad(pic, uv, dFdx(p0) * .62 / size, dFdy(p0) * .62 / size);
+  vec2 rim = smoothstep(vec2(0.), vec2(1.5), min(p, size - p));
+  color *= rim.x * rim.y;
   color.rgb = min(color.rgb * light * (1. - lash), color.a);
 }`;
 const PLACE = `#version 300 es

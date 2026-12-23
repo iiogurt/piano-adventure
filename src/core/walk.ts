@@ -30,7 +30,7 @@ export function turn(now: Dir, want: Dir): Dir {
 export const ground = (dx: number, dy: number): number => Math.hypot(dx, dy / GROUND);
 
 /** A sheet of walking frames: column 0 stands, the others are one full stride of both feet. */
-export interface Gait { frames: number; w: number; h: number; feet: number; tall: number; stride: number }
+export interface Gait { frames: number; w: number; h: number; feet: number; tall: number; stride: number; /** Strides in a second at an easy walk. */ cadence?: number; /** The moment of the stride to set off from. */ start?: number }
 /** Measured in the drawings: how far the planted foot travels back during one stride. */
 export const ILO: Gait = { frames: 34, w: 229, h: 401, feet: 376, tall: 360, stride: 262 };
 export const KIT: Gait = { frames: 21, w: 246, h: 219, feet: 201, tall: 196, stride: 128 };

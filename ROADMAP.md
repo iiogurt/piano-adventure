@@ -28,22 +28,26 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner can hear the difference between joined and separate notes in their own playing afterwards. *Not done yet.*
 
-## 0.5 Living villagers (this version)
+## 0.5 Living villagers
 
 - Idle movement, habits and reactions for all seven villagers, and faces that blink and speak.
 
 **Check:** the player finds that people feel alive, without being distracted from the notes. *Waiting for that play test.*
 
-## 0.6 One finished place
+## 0.6 Walking villagers (this version)
 
-- The Sleeping Bridge at final quality: villagers who walk about, more poses, weather, a score recorded by players.
+- All seven villagers stroll about, keep out of each other's way, and stop to talk.
+
+## 0.7 One finished place
+
+- The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
 - Final notation and key display, readable from the piano bench.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.7 First Light Valley
+## 0.8 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -51,13 +55,13 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.8 The isles
+## 0.9 The isles
 
 - Belfry Wood (both hands, one after the other) and Twin Peaks (bass clef, both hands)
 - The Glass Tide
 - Vesper's Palace, free play and recordings to share
 
-## 0.9 Beta
+## 0.10 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - Accessibility: colour-safe notes, larger notation, one-handed route, captions.

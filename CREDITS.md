@@ -3,6 +3,7 @@
 | Item | Source | Rights |
 | --- | --- | --- |
 | Scenes and characters in `public/art`, and `docs/mockups` | Generated with Muse Image 2 and video models through Suno, December 2026 | Check the plan's terms for commercial use before release. Treat as concept art, to be replaced or painted over |
+| Walking villagers, `public/art/sprites/*-walk.webp` | Drawn with Nano Banana 3 and animated with Seedance 2.0 Mini through Magnific, December 2026 | As above |
 | Ode to Joy | Ludwig van Beethoven, Symphony No. 9 | Public domain |
 | Au clair de la lune, Lightly Row, When the Saints Go Marching In | Traditional | Public domain |
 | Other tunes and the score | Written for this project | Project |

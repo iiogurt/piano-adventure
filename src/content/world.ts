@@ -1,5 +1,6 @@
 import type { Foe } from '../core/battle';
 import type { Poly, Pt } from '../core/nav';
+import type { Stroller } from '../core/roam';
 import type { Rpg, SceneId } from '../core/rpg';
 import type { CueId } from '../audio/score';
 
@@ -12,6 +13,10 @@ export interface Actor {
   /** Where to stop when walking up to it. */
   stand?: Pt;
   verb: string;
+  /** People stroll between these and their first place. */
+  strolls?: Pt[];
+  /** Set while they walk about. */
+  walks?: Stroller;
   size?: number;
   reach?: number;
   float?: boolean;
@@ -61,9 +66,9 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 158 + (y - 400) * 0.17,
     lights: [[925, 285], [1062, 68], [1412, 262], [1310, 228], [385, 768], [203, 655], [1363, 712], [1350, 1018], [1712, 852], [1810, 520], [1862, 375], [2022, 435], [590, 60], [322, 178]],
     actors: [
-      { id: 'brill', name: 'Oma Brill', sprite: 'brill', at: [790, 520], verb: 'Talk' },
-      { id: 'barto', name: 'Barto', sprite: 'barto', at: [1190, 520], stand: [1070, 560], verb: 'Trade', size: 1.06 },
-      { id: 'pim', name: 'Pim', sprite: 'pim', at: [1130, 800], verb: 'Talk', size: 0.68 },
+      { id: 'brill', name: 'Oma Brill', sprite: 'brill', at: [790, 520], strolls: [[930, 480], [880, 640]], verb: 'Talk' },
+      { id: 'barto', name: 'Barto', sprite: 'barto', at: [1190, 520], strolls: [[1075, 480], [1080, 620]], verb: 'Trade', size: 1.06 },
+      { id: 'pim', name: 'Pim', sprite: 'pim', at: [1130, 800], strolls: [[960, 760], [1200, 690], [1000, 640], [1180, 880]], verb: 'Talk', size: 0.68 },
       { id: 'piano', name: 'Village piano', at: [440, 640], stand: [590, 740], verb: 'Play', reach: 190, area: [270, 500, 250, 270] },
       { id: 'bench', name: 'Bench by the well', at: [1580, 935], stand: [1540, 900], verb: 'Rest', reach: 130, area: [1470, 890, 220, 140] },
       { id: 'flower1', name: 'Silent flower', sprite: 'flower', at: [640, 840], verb: 'Play to it', when: not('flower1') },
@@ -83,7 +88,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 128 + (y - 350) * 0.2,
     lights: [[488, 370], [1385, 745], [1378, 685], [1125, 480], [85, 272]],
     actors: [
-      { id: 'senn', name: 'Senn', sprite: 'senn', at: [1000, 730], verb: 'Talk', size: 1.12 },
+      { id: 'senn', name: 'Senn', sprite: 'senn', at: [1000, 730], strolls: [[880, 780], [1150, 750], [1050, 840]], verb: 'Talk', size: 1.12 },
       { id: 'dozer', name: 'Dozer', sprite: 'dozer', at: [700, 690], verb: 'Face it', size: 0.72, float: true, bumps: true, reach: 105, when: not('dozer') },
       { id: 'rush', name: 'Rushling', sprite: 'rush', at: [1420, 500], verb: 'Face it', size: 0.62, reach: 100, when: not('rush') },
       { id: 'clench', name: 'Clenchroot', sprite: 'clench', at: [1650, 695], verb: 'Face it', size: 0.8, bumps: true, reach: 110, when: not('clench') },
@@ -124,9 +129,9 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 138 + (y - 380) * 0.14,
     lights: [[565, 332], [655, 420], [430, 525], [936, 284], [1279, 345], [1551, 425], [1790, 490], [1972, 522], [1642, 592], [783, 732], [406, 778], [535, 852], [1190, 875], [139, 940], [597, 205], [758, 153], [1453, 232], [255, 390], [440, 370], [650, 175]],
     actors: [
-      { id: 'tarn', name: 'Tarn', sprite: 'tarn', at: [745, 600], verb: 'Talk', size: 1.08 },
-      { id: 'tib', name: 'Tib', sprite: 'tib', at: [1010, 790], verb: 'Talk', size: 0.72 },
-      { id: 'barto', name: 'Barto', sprite: 'barto', at: [1180, 440], stand: [1130, 480], verb: 'Trade', size: 1.06 },
+      { id: 'tarn', name: 'Tarn', sprite: 'tarn', at: [745, 600], strolls: [[900, 470], [620, 580], [880, 690]], verb: 'Talk', size: 1.08 },
+      { id: 'tib', name: 'Tib', sprite: 'tib', at: [1010, 790], strolls: [[1180, 780], [900, 760], [1150, 650], [1040, 580]], verb: 'Talk', size: 0.72 },
+      { id: 'barto', name: 'Barto', sprite: 'barto', at: [1180, 440], strolls: [[1370, 500], [1270, 580]], verb: 'Trade', size: 1.06 },
       { id: 'reedPiano', name: 'Piano under the reeds', at: [1470, 330], stand: [1400, 470], verb: 'Play', reach: 150, area: [1370, 210, 220, 180] },
       { id: 'boat', name: "Tarn's boat", at: [330, 960], stand: [500, 845], verb: 'Go home', reach: 110, area: [40, 850, 460, 270] },
       { id: 'flower4', name: 'Silent flower', sprite: 'flower', at: [830, 405], verb: 'Play to it', when: not('flower4') },
@@ -145,7 +150,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 130 + (y - 300) * 0.13,
     lights: [[132, 474], [650, 484], [743, 428], [1146, 360], [1371, 178], [739, 227], [1471, 548], [1383, 712], [1971, 712], [841, 838]],
     actors: [
-      { id: 'wren', name: 'Wren', sprite: 'wren', at: [1268, 262], stand: [1300, 330], verb: 'Talk', size: 0.98 },
+      { id: 'wren', name: 'Wren', sprite: 'wren', at: [1268, 262], strolls: [[1310, 340], [1300, 430]], verb: 'Talk', size: 0.98 },
       { id: 'flit', name: 'Flitter', sprite: 'flit', at: [1000, 355], verb: 'Face it', size: 0.62, float: true, reach: 100, when: not('flit') },
       { id: 'bellow', name: 'Bellower', sprite: 'bellow', at: [1090, 850], verb: 'Face it', size: 0.8, reach: 110, when: not('bellow') },
       { id: 'murmur', name: 'Murmur', sprite: 'murmur', at: [1700, 762], verb: 'Face it', size: 0.86, float: true, bumps: true, reach: 115, when: not('murmur') },
