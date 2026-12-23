@@ -53,3 +53,4 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .keyname { font: 700 20px var(--body); fill: #3a3129; text-anchor: middle; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (prefers-reduced-motion: no-preference) { #scene { transition: filter .4s; } }
+body[data-scene='later'] .speech { align-self: flex-start; }
