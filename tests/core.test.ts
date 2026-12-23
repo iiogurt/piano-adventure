@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ENCOUNTERS } from '../src/content/encounters';
+import { battleTask, QUEST_TASKS, SONGBOOK } from '../src/content/tasks';
+import { MOVES, type MoveId } from '../src/core/battle';
 import { fitToKeys, PhraseFollower, type Step } from '../src/core/phrase';
 import { steadiness, TapTempo } from '../src/core/pulse';
 import { newSave, parseSave } from '../src/core/save';
@@ -8,6 +9,11 @@ import { calibrateTouch, DEFAULT_TOUCH } from '../src/core/touch';
 import { staffStep } from '../src/ui/notation';
 import { PROFILES } from '../src/midi/profiles';
 
+const songs = { clair: true, saints: true };
+const ALL = [
+  ...Object.values(QUEST_TASKS), ...SONGBOOK.map((x) => x.task),
+  ...(Object.keys(MOVES) as MoveId[]).flatMap((m) => Array.from({ length: 12 }, (_, i) => [0, 1].map((v) => battleTask(m, i, { ...newSkills(), Reading: v, Pulse: v, Ear: v }, songs))).flat()),
+];
 const opts = { touch: DEFAULT_TOUCH, anyOctave: false, hasPedal: true };
 const one = (n: number, more: Partial<Step> = {}): Step => ({ notes: [n], beats: 1, ...more });
 
@@ -52,16 +58,16 @@ describe('fitting music to a keyboard', () => {
     expect(fitToKeys([one(60)], 48, 72)[0]!.notes).toEqual([60]);
     expect(fitToKeys([one(60), one(67)], 72, 96).map((s) => s.notes[0])).toEqual([72, 79]);
   });
-  it('keeps every encounter playable on every controller', () => {
+  it('keeps every piece playable on every controller', () => {
     for (const p of PROFILES)
-      for (const e of ENCOUNTERS)
+      for (const e of ALL)
         for (const n of e.phrases.flatMap((ph) => fitToKeys(ph, p.low, p.high)).flatMap((s) => s.notes)) {
           expect(n).toBeGreaterThanOrEqual(p.low);
           expect(n).toBeLessThanOrEqual(p.high);
         }
   });
   it('writes whole bars', () => {
-    for (const e of ENCOUNTERS) for (const ph of e.phrases) expect(ph.reduce((s, x) => s + x.beats, 0) % 4).toBe(0);
+    for (const e of ALL) for (const ph of e.phrases) expect(ph.reduce((s, x) => s + x.beats, 0) % 4).toBe(0);
   });
 });
 

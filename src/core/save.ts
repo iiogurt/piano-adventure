@@ -1,5 +1,6 @@
 import { ACTIONS, FEATURES, PROFILES, profileById, type Bindings, type ControlId, type Feature } from '../midi/profiles';
 import type { KnobMode } from '../midi/mapper';
+import { newRpg, parseRpg, type Rpg } from './rpg';
 import { newSkills, SKILLS, type SkillLevels } from './skills';
 import { DEFAULT_TOUCH, type TouchRange } from './touch';
 
@@ -12,6 +13,8 @@ export interface Save {
   touch: TouchRange;
   skills: SkillLevels;
   finished: Record<string, number>;
+  /** The adventure. Missing in saves from 0.1, which then start it fresh. */
+  rpg: Rpg;
 }
 
 const KNOB_MODES: readonly string[] = ['absolute', 'relative64', 'twos', 'relative16'];
@@ -24,7 +27,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, skills: newSkills(), finished: {} };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, skills: newSkills(), finished: {}, rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -52,5 +55,6 @@ export function parseSave(text: string | null): Save {
   }
   if (isObj(raw.skills)) for (const s of SKILLS) save.skills[s] = num(raw.skills[s], 0, 1, 0);
   if (isObj(raw.finished)) for (const [k, v] of Object.entries(raw.finished)) save.finished[k] = num(v, 0, 1e6, 0);
+  save.rpg = parseRpg(raw.rpg);
   return save;
 }

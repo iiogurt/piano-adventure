@@ -2,23 +2,24 @@
 
 Each version ends with something to play. A version is done when its check is met, not on a date.
 
-## 0.1 Prototype (this version)
+## 0.1 Prototype (done)
 
 Prove that real playing can drive an encounter.
 **Check:** three encounters work on a KeyLab 88 mk3 with real hands. *The code is tested with simulated MIDI. The check on hardware is still open.*
 
-## 0.2 Look and sound
+## 0.2 A role-playing game (this version)
 
-- Choose the visual direction from the mockups.
-- Sampled concert piano with several strengths and pedal resonance.
-- Main theme and one adaptive score: layers that join as you play well.
-- Confirm KeyLab port names and transport buttons on hardware.
+- Look chosen: A, Overgrown dawn.
+- Walking, talking, choices, quests, shop, turn-based encounters and character growth, in one chapter with three places.
+- Sampled piano and a first adaptive score.
+- *Still open:* pedal resonance, and KeyLab port names and transport buttons on hardware.
 
-**Check:** a player keeps improvising at the piano for a few minutes with no task.
+**Check:** somebody who has not seen the game finishes the chapter on a real keyboard without asking for help, and wants the next one. *Not done yet.*
 
-## 0.3 One finished encounter
+## 0.3 One finished place
 
-- The Sleeping Bridge with animated Ilo, Kit, light, weather and camera.
+- The Sleeping Bridge at final quality: more poses for everyone, weather, lip and hand movement, a recorded score.
+- Balance courage, prices and rewards from real play.
 - Final notation and key display, readable from the piano bench.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 

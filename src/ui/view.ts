@@ -1,0 +1,436 @@
+import type { Actor, SceneDef } from '../content/world';
+import type { Poly, Pt } from '../core/nav';
+import type { ItemId } from '../core/rpg';
+
+const W = 2064;
+const H = 1168;
+const FRAMES = 16;
+const CELL_W = 216;
+const CELL_H = 376;
+const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen'] as const;
+const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292 };
+
+const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
+  const i = new Image();
+  i.onload = () => ok(i);
+  i.onerror = () => bad(new Error(`Could not load ${src}`));
+  i.src = src;
+});
+const sheet = (w: number, h: number) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+};
+
+export type Facing = 'front' | 'back' | 'left' | 'right';
+export interface Figure { x: number; y: number; face: Facing; moving: boolean; stride: number }
+interface Mote { x: number; y: number; vx: number; vy: number; life: number; age: number; kind: 'petal' | 'dust' | 'note' | 'spark'; size: number; hue: number }
+export interface BattleView { sprite: string | null; wobble: number; glow: number; calm: number }
+
+/** Draws the world: scene, people, light, weather and the stage of an encounter. */
+export class WorldView {
+  private g: CanvasRenderingContext2D;
+  private art = new Map<string, HTMLImageElement>();
+  private grey = new Map<string, HTMLCanvasElement>();
+  private pics = new Map<string, HTMLImageElement | HTMLCanvasElement>();
+  private coats = new Map<string, HTMLCanvasElement>();
+  private motes: Mote[] = [];
+  private cam = { x: W / 2, y: H / 2 };
+  private scale = 1;
+  private t = 0;
+  scene!: SceneDef;
+  hero: Figure = { x: 0, y: 0, face: 'front', moving: false, stride: 0 };
+  kit: Figure = { x: 0, y: 0, face: 'right', moving: false, stride: 0 };
+  actors: Actor[] = [];
+  near: Actor | null = null;
+  marks = new Set<string>();
+  target: Pt | null = null;
+  coat: ItemId | null = null;
+  /** 0 is silent and grey, 1 is fully awake. */
+  colour = 1;
+  private shown = 1;
+  millTurns = false;
+  battle: BattleView | null = null;
+  /** Moves the picture up while a sheet or a speech box covers the lower part. */
+  covered = 0;
+  private lift = 0;
+  calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  constructor(private canvas: HTMLCanvasElement) {
+    this.g = canvas.getContext('2d')!;
+    const fit = () => {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(innerWidth * dpr);
+      canvas.height = Math.round(innerHeight * dpr);
+    };
+    addEventListener('resize', fit);
+    fit();
+  }
+
+  async load(scenes: string[]): Promise<void> {
+    await Promise.all([
+      ...scenes.map(async (s) => {
+        const pic = await image(`./art/${s}.jpg`);
+        this.art.set(s, pic);
+        const c = sheet(W, H);
+        const g = c.getContext('2d')!;
+        g.filter = 'saturate(.18) brightness(.66) contrast(.95)';
+        g.drawImage(pic, 0, 0, W, H);
+        g.filter = 'none';
+        g.fillStyle = 'rgb(40 62 88 / .28)';
+        g.fillRect(0, 0, W, H);
+        this.grey.set(s, c);
+      }),
+      ...SPRITES.map(async (s) => this.pics.set(s, await image(`./art/sprites/${s}.webp`))),
+    ]);
+  }
+
+  enter(scene: SceneDef, colour: number): void {
+    this.scene = scene;
+    this.colour = this.shown = colour;
+    this.motes = [];
+    this.target = null;
+    this.cam = { x: this.hero.x, y: this.hero.y - 100 };
+  }
+
+  toWorld(px: number, py: number): Pt {
+    return [this.cam.x + (px - innerWidth / 2) / this.scale, this.cam.y + (py - innerHeight / 2) / this.scale];
+  }
+  /** Notes and sparks rising from a place, as an answer to playing. */
+  burst(x: number, y: number, kind: 'note' | 'spark', n = 1): void {
+    if (this.calm) n = Math.min(n, 2);
+    for (let i = 0; i < n; i++)
+      this.motes.push({ x: x + (Math.random() - 0.5) * 60, y: y - Math.random() * 60, vx: (Math.random() - 0.5) * 40, vy: -40 - Math.random() * 60, life: 1.6 + Math.random(), age: 0, kind, size: kind === 'note' ? 26 : 5, hue: 40 + Math.random() * 14 });
+  }
+  /** Colour runs back into the scene, slowly enough to watch. */
+  private settle(dt: number): void {
+    this.shown += Math.sign(this.colour - this.shown) * Math.min(Math.abs(this.colour - this.shown), dt * 0.16);
+  }
+
+  draw(dt: number): void {
+    const { g, canvas } = this;
+    this.t += dt;
+    this.settle(dt);
+    const dpr = canvas.width / innerWidth;
+    if (this.battle) this.drawBattle(dpr, dt);
+    else this.drawWorld(dpr, dt);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const v = g.createRadialGradient(canvas.width / 2, canvas.height * 0.48, canvas.height * 0.45, canvas.width / 2, canvas.height / 2, canvas.width * 0.68);
+    v.addColorStop(0, 'rgb(4 20 26 / 0)');
+    v.addColorStop(1, 'rgb(4 20 26 / .62)');
+    g.fillStyle = v;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  private place(dpr: number, scale: number, x: number, y: number): void {
+    const s = scale * dpr;
+    this.g.setTransform(s, 0, 0, s, this.canvas.width / 2 - x * s, this.canvas.height / 2 - y * s);
+  }
+  private backdrop(): void {
+    const { g } = this;
+    g.drawImage(this.art.get(this.scene.art)!, 0, 0, W, H);
+    if (this.millTurns && this.scene.id === 'village') for (const [x, y, r, dir] of [[776, 270, 33, 1], [748, 228, 26, -1], [703, 293, 34, -1]] as const) this.gear(x, y, r, dir);
+    if (this.shown < 0.99) {
+      g.globalAlpha = 1 - this.shown;
+      g.drawImage(this.grey.get(this.scene.art)!, 0, 0);
+      g.globalAlpha = 1;
+    }
+  }
+  private gear(x: number, y: number, r: number, dir: number): void {
+    const { g } = this;
+    g.save();
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.clip();
+    g.translate(x, y);
+    g.rotate(this.t * 0.6 * dir);
+    g.translate(-x, -y);
+    g.drawImage(this.art.get('village')!, 0, 0, W, H);
+    g.restore();
+  }
+  private lights(): void {
+    const { g } = this;
+    g.globalCompositeOperation = 'lighter';
+    for (const [i, [x, y]] of this.scene.lights.entries()) {
+      const f = 0.75 + 0.18 * Math.sin(this.t * 2.1 + i * 2.4) + 0.07 * Math.sin(this.t * 9 + i);
+      const r = 95 * f;
+      const q = g.createRadialGradient(x, y, 0, x, y, r);
+      q.addColorStop(0, `rgb(255 180 80 / ${0.42 * f * (0.25 + 0.75 * this.shown)})`);
+      q.addColorStop(1, 'rgb(255 160 60 / 0)');
+      g.fillStyle = q;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  private drawWorld(dpr: number, dt: number): void {
+    const { g, hero, kit } = this;
+    this.scale = Math.max(innerWidth / 1560, innerHeight / 880);
+    const vw = innerWidth / this.scale / 2;
+    const vh = innerHeight / this.scale / 2;
+    const clamp = (v: number, half: number, size: number) => (half * 2 >= size ? size / 2 : Math.min(size - half, Math.max(half, v)));
+    const k = 1 - Math.exp(-dt * 3.2);
+    this.cam.x = clamp(this.cam.x + (hero.x - this.cam.x) * k, vw, W);
+    this.lift += (this.covered - this.lift) * k;
+    const want = hero.y - 110 + this.lift * vh;
+    this.cam.y = Math.min(H - vh + this.lift * vh * 1.3, Math.max(vh, this.cam.y + (want - this.cam.y) * k));
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#041a1e';
+    g.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.place(dpr, this.scale, this.cam.x, this.cam.y);
+    this.backdrop();
+    if (this.target) {
+      const p = 1 + 0.12 * Math.sin(this.t * 6);
+      g.strokeStyle = 'rgb(255 200 97 / .85)';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.ellipse(this.target[0], this.target[1], 24 * p, 11 * p, 0, 0, 7);
+      g.stroke();
+    }
+    const items: { y: number; draw: () => void }[] = [
+      ...this.scene.fronts.map((f) => ({ y: f.base, draw: () => this.front(f.poly) })),
+      ...this.actors.filter((a) => a.sprite).map((a) => ({ y: a.at[1], draw: () => this.actor(a) })),
+      { y: hero.y, draw: () => this.ilo(hero.x, hero.y, this.scene.tall(hero.y), hero) },
+      { y: kit.y, draw: () => this.fox(kit.x, kit.y, this.scene.tall(kit.y) * 0.42, kit) },
+    ];
+    items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
+    this.lights();
+    this.weather(dt, this.cam.x - vw, this.cam.y - vh, vw * 2, vh * 2);
+    for (const a of this.actors) {
+      const top = a.at[1] - (a.sprite ? this.height(a) + (a.float ? 40 : 0) : 60) - 16;
+      if (a === this.near) this.label(a.name, a.at[0], top);
+      else if (this.marks.has(a.id)) this.mark(a.at[0], top);
+    }
+    for (const e of this.scene.exits) {
+      const x = Math.min(W - 170, Math.max(170, e.x + e.w / 2));
+      if (Math.hypot(hero.x - e.x - e.w / 2, hero.y - e.y - e.h / 2) < 430) this.label(e.x > W / 2 ? `${e.label} \u2192` : `\u2190 ${e.label}`, x, Math.min(H - 40, e.y + e.h + 40));
+    }
+  }
+  private height(a: Actor): number {
+    return this.scene.tall(a.at[1]) * (a.sprite?.startsWith('flower') ? 0.46 : a.size ?? 1);
+  }
+  private front(poly: Poly): void {
+    const { g } = this;
+    g.save();
+    g.beginPath();
+    poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.clip();
+    this.backdrop();
+    g.restore();
+  }
+  private shadow(x: number, y: number, w: number, a = 0.42): void {
+    const { g } = this;
+    g.save();
+    g.translate(x, y);
+    g.scale(1, 0.32);
+    const q = g.createRadialGradient(0, 0, 0, 0, 0, w);
+    q.addColorStop(0, `rgb(10 16 30 / ${a})`);
+    q.addColorStop(1, 'rgb(10 16 30 / 0)');
+    g.fillStyle = q;
+    g.fillRect(-w, -w, w * 2, w * 2);
+    g.restore();
+  }
+  private ilo(x: number, y: number, h: number, f: Figure): void {
+    const { g } = this;
+    const pic = this.coat ? this.dyed(this.coat) : this.pics.get('ilo')!;
+    const row = f.face === 'front' ? 0 : f.face === 'back' ? 2 : 1;
+    // Standing: the frame where the feet pass each other, breathing slowly.
+    const col = f.moving ? Math.floor(f.stride * FRAMES) % FRAMES : row === 1 ? 3 : 2;
+    const breath = f.moving || this.calm ? 1 : 1 + 0.008 * Math.sin(this.t * 2);
+    const k = (h * 1.06) / CELL_H;
+    this.shadow(x, y, h * 0.32);
+    g.save();
+    g.translate(x, y + 4 * k);
+    g.scale(f.face === 'left' ? -k : k, k * breath);
+    g.drawImage(pic, col * CELL_W, row * CELL_H, CELL_W, CELL_H, -CELL_W / 2, -CELL_H, CELL_W, CELL_H);
+    g.restore();
+  }
+  private fox(x: number, y: number, h: number, f: Figure, pose = 4): void {
+    const { g } = this;
+    const pic = this.pics.get('kit') as HTMLImageElement;
+    const cw = pic.width / 8;
+    const col = f.moving ? Math.floor(f.stride * 8) % 4 : pose;
+    const k = h / pic.height;
+    const lift = f.moving ? Math.abs(Math.sin(f.stride * Math.PI * 4)) * h * 0.09 : 0;
+    this.shadow(x, y, h * 0.5, 0.3);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const q = g.createRadialGradient(x, y - h / 2, 0, x, y - h / 2, h * 1.5);
+    q.addColorStop(0, 'rgb(255 190 80 / .3)');
+    q.addColorStop(1, 'rgb(255 170 60 / 0)');
+    g.fillStyle = q;
+    g.fillRect(x - h * 2, y - h * 2, h * 4, h * 4);
+    g.globalCompositeOperation = 'source-over';
+    g.translate(x, y - lift);
+    g.scale(f.face === 'left' ? -k : k, k);
+    g.drawImage(pic, col * cw, 0, cw, pic.height, -cw / 2, -pic.height, cw, pic.height);
+    g.restore();
+  }
+  private actor(a: Actor): void {
+    const { g } = this;
+    const pic = this.pics.get(a.sprite!)!;
+    const h = this.height(a);
+    const w = (h * pic.width) / pic.height;
+    const phase = this.t * (a.id === 'rush' ? 7 : 1.7) + a.at[0];
+    const lift = a.float ? 24 + 9 * Math.sin(phase) : a.id === 'rush' ? Math.abs(Math.sin(phase)) * 9 : 0;
+    const turned = !a.sprite!.startsWith('flower') && a.id !== 'barto' && this.hero.x < a.at[0] !== (a.id === 'dozer');
+    this.shadow(a.at[0], a.at[1], w * 0.5, a.float ? 0.25 : 0.4);
+    g.save();
+    g.translate(a.at[0], a.at[1] - lift + 4);
+    g.scale(turned ? -1 : 1, 1 + (this.calm ? 0 : 0.009 * Math.sin(phase)));
+    g.drawImage(pic, -w / 2, -h, w, h);
+    g.restore();
+  }
+  private label(text: string, x: number, y: number): void {
+    const { g } = this;
+    g.font = "24px Marcellus, serif";
+    g.textAlign = 'center';
+    const w = g.measureText(text).width + 32;
+    g.fillStyle = 'rgb(4 26 30 / .86)';
+    g.beginPath();
+    g.roundRect(x - w / 2, y - 34, w, 42, 8);
+    g.fill();
+    g.fillStyle = '#fdf3df';
+    g.fillText(text, x, y - 5);
+  }
+  private mark(x: number, y: number): void {
+    const { g } = this;
+    const lift = this.calm ? 0 : 6 * Math.sin(this.t * 3);
+    g.font = '46px "Noto Music", serif';
+    g.textAlign = 'center';
+    g.lineWidth = 6;
+    g.strokeStyle = 'rgb(4 26 30 / .9)';
+    g.strokeText('\u266A', x, y + lift);
+    g.fillStyle = '#ffc861';
+    g.fillText('\u266A', x, y + lift);
+  }
+
+  private weather(dt: number, x: number, y: number, w: number, h: number): void {
+    const { g } = this;
+    const want = this.calm ? 0 : 46;
+    const drifting = this.motes.filter((m) => m.kind === 'petal' || m.kind === 'dust').length;
+    if (drifting < want) {
+      const petal = Math.random() < 0.25 + 0.4 * this.shown;
+      this.motes.push({ x: x + Math.random() * w * 1.1, y: y + Math.random() * h * 0.8, vx: petal ? -22 - Math.random() * 26 : -4, vy: petal ? 16 + Math.random() * 20 : -7, life: 5 + Math.random() * 5, age: 0, kind: petal ? 'petal' : 'dust', size: petal ? 5 + Math.random() * 4 : 1.5 + Math.random() * 2, hue: 8 + Math.random() * 10 });
+    }
+    this.motes = this.motes.filter((m) => (m.age += dt) < m.life);
+    for (const m of this.motes) {
+      m.x += (m.vx + Math.sin(this.t * 1.3 + m.size * 9) * 14) * dt;
+      m.y += m.vy * dt;
+      const a = Math.min(1, m.age * 2, (m.life - m.age) * 0.9);
+      if (m.kind === 'note') {
+        g.globalAlpha = a;
+        g.font = `${m.size}px "Noto Music", serif`;
+        g.fillStyle = '#ffd98a';
+        g.fillText('\u266A', m.x, m.y);
+      } else if (m.kind === 'petal') {
+        g.save();
+        g.globalAlpha = a * 0.85;
+        g.translate(m.x, m.y);
+        g.rotate(this.t + m.size * 5);
+        g.fillStyle = `hsl(${m.hue} 85% 78%)`;
+        g.beginPath();
+        g.ellipse(0, 0, m.size, m.size * 0.55 * Math.abs(Math.cos(this.t * 1.7 + m.size)) + 1, 0, 0, 7);
+        g.fill();
+        g.restore();
+      } else {
+        g.globalAlpha = a * 0.8;
+        g.fillStyle = `hsl(${m.kind === 'spark' ? m.hue : 45} 100% 78%)`;
+        g.beginPath();
+        g.arc(m.x, m.y, m.size, 0, 7);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+  }
+
+  /** An encounter: the camera drops low, Ilo and Kit on the left, the creature on the right. */
+  private drawBattle(dpr: number, dt: number): void {
+    const { g } = this;
+    const b = this.battle!;
+    b.wobble = Math.max(0, b.wobble - dt * 1.6);
+    b.glow = Math.max(0, b.glow - dt * 0.9);
+    const giant = b.sprite === null;
+    const { s, vw, vh, fx, fy } = this.stage();
+    const drift = this.calm ? 0 : Math.sin(this.t * 0.25) * 12;
+    this.place(dpr, s, fx + drift, fy);
+    this.backdrop();
+    const left = fx - vw / 2;
+    const foot = fy - vh / 2 + vh * (innerWidth < 760 ? 0.5 : 0.58);
+    const h = vh * 0.42;
+    const idle: Figure = { x: 0, y: 0, face: 'right', moving: false, stride: 0 };
+    this.ilo(left + vw * 0.2, foot, h, idle);
+    this.fox(left + vw * 0.31, foot + 14, h * 0.42, idle, b.glow > 0.2 ? 6 : 5);
+    if (b.sprite) {
+      const pic = this.pics.get(b.sprite)!;
+      const fh = h * 0.98;
+      const w = (fh * pic.width) / pic.height;
+      const x = left + vw * 0.7 + Math.sin(b.wobble * 26) * b.wobble * 16;
+      const speed = b.sprite === 'rush' ? 6 * (1 - 0.8 * b.calm) : 1.6;
+      const lift = b.sprite === 'dozer' ? 26 + 10 * Math.sin(this.t * speed) : b.sprite === 'rush' ? Math.abs(Math.sin(this.t * speed)) * 14 * (1 - b.calm) : 0;
+      this.shadow(x, foot, w * 0.5);
+      g.save();
+      g.translate(x, foot - lift);
+      g.scale(b.sprite === 'rush' ? -1 : 1, 1 + 0.015 * Math.sin(this.t * 1.7));
+      g.drawImage(pic, -w / 2, -fh, w, fh);
+      g.restore();
+    }
+    if (b.glow > 0) {
+      g.globalCompositeOperation = 'lighter';
+      const gx = giant ? 1500 : left + vw * 0.7;
+      const gy = giant ? 330 : foot - h * 0.5;
+      const q = g.createRadialGradient(gx, gy, 0, gx, gy, h * 1.1);
+      q.addColorStop(0, `rgb(255 205 110 / ${0.55 * b.glow})`);
+      q.addColorStop(1, 'rgb(255 190 90 / 0)');
+      g.fillStyle = q;
+      g.fillRect(gx - h * 1.2, gy - h * 1.2, h * 2.4, h * 2.4);
+      g.globalCompositeOperation = 'source-over';
+    }
+    this.lights();
+    this.weather(dt, left, fy - vh / 2, vw, vh);
+  }
+  /** Notes float from Ilo during an encounter or a piece. */
+  sing(): void {
+    if (!this.battle) return this.burst(this.hero.x, this.hero.y - this.scene.tall(this.hero.y), 'note');
+    const { vw, vh, fx, fy } = this.stage();
+    this.burst(fx - vw * (0.22 + Math.random() * 0.1), fy - vh * 0.12, 'note');
+  }
+  private stage(): { s: number; vw: number; vh: number; fx: number; fy: number } {
+    const giant = this.battle!.sprite === null;
+    const s = Math.max(innerWidth / (giant ? 1500 : 1180), innerHeight / (giant ? 849 : 668));
+    const vw = innerWidth / s;
+    const vh = innerHeight / s;
+    const fx = Math.min(W - vw / 2 - 14, giant ? 1240 : Math.max(vw / 2 + 14, this.hero.x));
+    const fy = giant ? vh / 2 + 70 : Math.min(H - vh / 2 - 4, Math.max(vh / 2 + 4, this.hero.y - 120));
+    return { s, vw, vh, fx, fy };
+  }
+
+  /** Repaints the teal of the coat and leaves skin, brass and leather alone. */
+  private dyed(coat: ItemId): HTMLCanvasElement {
+    const done = this.coats.get(coat);
+    if (done) return done;
+    const src = this.pics.get('ilo') as HTMLImageElement;
+    const c = sheet(src.width, src.height);
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(src, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    const p = d.data;
+    const hue = COAT_HUE[coat]! / 60;
+    const f = 1 - Math.abs((hue % 2) - 1);
+    const [r1, g1, b1] = hue < 1 ? [1, f, 0] : [hue < 5 ? f : 1, 0, 1];
+    for (let i = 0; i < p.length; i += 4) {
+      const [r, gr, b] = [p[i]!, p[i + 1]!, p[i + 2]!];
+      if (!p[i + 3] || b <= r + 6 || gr <= r) continue;
+      const hi = Math.min(255, Math.max(gr, b) * 1.45);
+      const sat = (hi - r) / hi;
+      const lo = hi * (1 - sat * 0.85);
+      p[i] = lo + (hi - lo) * r1;
+      p[i + 1] = lo + (hi - lo) * g1;
+      p[i + 2] = lo + (hi - lo) * b1;
+    }
+    g.putImageData(d, 0, 0);
+    this.coats.set(coat, c);
+    return c;
+  }
+}

@@ -4,13 +4,33 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <title>The Unplayed Isles</title>
+    <meta name="claude:search" content="A playable fantasy role-playing game that teaches beginners to play the piano. Walk a painted world, talk to people, trade, and calm creatures by playing notes on a computer or MIDI keyboard. Also: piano learning RPG, music adventure game." />
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Gloock&family=Jost:wght@300;400;500&family=Marcellus&family=Noto+Music&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Marcellus&family=Noto+Music&display=swap" />
     <link rel="stylesheet" href="/src/ui/style.css" />
   </head>
-  <body data-look="a">
-    <div id="scene" aria-hidden="true"></div>
-    <main id="app"></main>
+  <body>
+    <canvas id="world" aria-label="The world. Click to walk, or use the arrow keys."></canvas>
+    <div id="hud" hidden>
+      <div id="stats"></div>
+      <div id="quest"></div>
+      <button id="menu">Menu</button>
+      <button id="act" class="main" hidden></button>
+    </div>
+    <div id="picture" aria-hidden="true"></div>
+    <div id="battle" hidden></div>
+    <div id="talk" hidden></div>
+    <div id="perform" hidden></div>
+    <div id="panel" hidden></div>
+    <div id="toasts" role="status"></div>
+    <div id="fade" aria-hidden="true"></div>
+    <main id="title">
+      <h1>The Unplayed Isles</h1>
+      <p>The world is one long song. Somebody has to keep playing it.</p>
+      <div id="start" class="row"></div>
+      <p id="loading">Tuning the piano</p>
+      <p id="device"></p>
+    </main>
     <p id="live" class="sr" aria-live="polite"></p>
     <script type="module" src="/src/main.ts"></script>
   </body>

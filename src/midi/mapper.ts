@@ -8,6 +8,7 @@ export type GameInput =
   | { type: 'sustain'; down: boolean }
   | { type: 'pressure'; level: number }
   | { type: 'pad'; index: number; velocity: number }
+  | { type: 'padOff'; index: number }
   | { type: 'fader'; index: number; level: number }
   | { type: 'knob'; index: number; level: number }
   | { type: 'expression'; level: number }
@@ -113,6 +114,7 @@ export class InputMapper {
         return { type: 'knob', index, level: next };
       }
       case 'pad':
+        if (value === 0) return { type: 'padOff', index };
         return pressed ? { type: 'pad', index, velocity: value } : null;
       case 'action':
         return pressed && (ACTIONS as readonly string[]).includes(arg) ? { type: 'action', action: arg as Action } : null;

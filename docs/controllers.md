@@ -10,7 +10,8 @@ Select a **User program** on the keyboard. The numbers below are its defaults in
 | --- | --- | --- | --- |
 | 88 keys | Notes with velocity | Playing, soft and loud | |
 | Key pressure | Channel pressure | Measures tension after a note sounds (Ease) | The Clench feeds on it |
-| Pads 1 to 12 | Channel 10, notes 44–47, 40–43, 36–39 | Low drums, hand drums, shakers | Kit's rhythms, Banks B to D as drum kits |
+| White keys C to B | Notes | Choose answers, moves and goods. The key is shown on each button | |
+| Pads 1 to 12 | Channel 10, notes 44–47, 40–43, 36–39 | Walk with 2 (up), 5, 6, 7 (left, down, right). Pad 8 talks. Pads 1 to 8 also choose answers. Drums while you perform | Kit's rhythms, Banks B to D as drum kits |
 | Faders 1 to 9 | CC 73, 75, 79, 72, 80, 81, 82, 83, 85 | 1 piano, 2 strings, 3 bells, 4 beat, 9 overall | Conducting an orchestra |
 | Knobs 1 to 9 | CC 74, 71, 76, 77, 93, 18, 19, 16, 17 | 1 brightness | Tuning puzzles, sound design at camp |
 | Mod wheel | CC 1 | Lantern light | Light puzzles |
@@ -27,7 +28,7 @@ Select a **User program** on the keyboard. The numbers below are its defaults in
 | Missing | What happens |
 | --- | --- |
 | Fewer keys | Music moves by whole octaves to fit. With 32 keys or fewer, any octave counts |
-| Pads | Drum parts are left out. Planned: tap the beat on low keys |
+| Pads | Walk with the mouse or arrow keys |
 | Faders and knobs | The mix stays balanced for you |
 | Sustain pedal | Pedal steps are skipped |
 | Key pressure | Tension is not judged |
@@ -35,7 +36,7 @@ Select a **User program** on the keyboard. The numbers below are its defaults in
 
 ## Teach a control
 
-In **Set up instrument**, choose a job, press **Teach**, then touch the control. Taught jobs win over the profile and are saved in the browser.
+In **Menu, Instrument**, choose a job, press **Teach**, then touch the control. Taught jobs win over the profile and are saved in the browser.
 
 ## Your touch
 

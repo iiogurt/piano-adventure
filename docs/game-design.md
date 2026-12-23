@@ -1,6 +1,6 @@
 # The Unplayed Isles: game design
 
-Version 0.1, December 2026. Working title. No trademark search has been made.
+Version 0.2, December 2026. Working title. No trademark search has been made.
 
 ## In one paragraph
 
@@ -87,6 +87,16 @@ Each skill returns in later isles, mixed with new ones, because spaced and varie
 
 ## Play
 
+It is a role-playing game first. Piano playing is how you act in it: you mend a mill, answer a bird, light lanterns and calm creatures with music. In between you walk, talk, trade and decide.
+
+| Part | In the game |
+| --- | --- |
+| Places | Painted scenes you walk through, joined by roads. Progress opens roads and brings colour back |
+| People | Conversations with answers. What you say leans you towards Listener, Storyteller or Builder and is remembered |
+| Quests | One main quest per isle, side quests and hidden flowers. You choose the order wherever the story allows |
+| Trade | Echoes are earned by playing. Barto sells tea, honey, charms, coats and sheet music |
+| Encounters | Turn by turn, see below |
+
 ### One session, 10 to 15 minutes
 
 1. **Spark** (1 minute): one easy, beautiful thing. The scene lights up at the first note.
@@ -96,7 +106,20 @@ Each skill returns in later isles, mixed with new ones, because spaced and varie
 
 ### Encounters
 
-An encounter is one musical idea in three to five phrases. You can hear the phrase first, then play it note by note, then in your own tempo, and at last with the orchestra. If a bar resists, Kit offers it smaller: one hand, fewer notes, slower. After a few good tries it grows back.
+You take turns with a creature. It shows what it is about to do, such as yawning at you or running circles, and you choose a musical move.
+
+| Move | What you play | Answers |
+| --- | --- | --- |
+| Melody | Read a short phrase | Doubt and sadness |
+| Steady beat | Even notes, own tempo | Yawns and hurry |
+| Soft touch | Quiet notes | Tension |
+| Listen | Repeat by ear. Shows what it loves | Noise and mist |
+| Chord | Notes together, with pedal | Weight |
+| Breathe | One long note. Wins back courage | Pressure |
+
+The right answer keeps your courage. Playing badly still calms it more than half as much as playing well. If courage runs out you wake at the well, with everything you learned.
+
+Longer pieces come in three to five phrases. You can hear the phrase first, then play it note by note, then in your own tempo, and at last with the orchestra. If a bar resists, Kit offers it smaller: one hand, fewer notes, slower. After a few good tries it grows back.
 
 ### Bosses
 
@@ -117,7 +140,8 @@ No paid boosts, lives, energy or random rewards.
 
 - **Eight strengths**: Pulse, Touch, Ear, Reading, Hands together, Harmony, Ease and Imagination. They grow only from playing and never drop.
 - **Techniques** are learned by showing them. *Quiet Step*: five soft notes in a row. *Long Breath*: a legato phrase. *Second Voice*: both hands for eight bars. Each opens paths on older isles.
-- **Paths of character**: Listener, Storyteller or Builder. They change which optional songs, scenes and Kit's advice you get, never what you must learn.
+- **Levels** come from the strengths, and each level brings a gift on one path.
+- **Paths of character**: Listener, Storyteller or Builder. They make some moves stronger and later change which optional songs, scenes and Kit's advice you get, never what you must learn.
 - **Kit** changes in shape and voice with your two strongest skills.
 - **Coat, staff and camp** are cosmetic, earned from songs, characters and discoveries.
 - **The Songbook** holds each piece you can play. It is your real inventory.
@@ -135,7 +159,7 @@ No paid boosts, lives, energy or random rewards.
 
 ## Look
 
-Three directions are in [mockups](mockups/README.md). In all of them:
+Look A, Overgrown dawn, is chosen from the [mockups](mockups/README.md).
 
 - Notation and keys sit in the lower third, readable from about 1 metre.
 - Notes use shape and position first, colour second.
@@ -158,7 +182,6 @@ Remappable controls, any tempo, one-handed route, larger notation, colour-safe n
 
 ## Open questions
 
-1. Which look?
-2. Fixed hero Ilo, or a character the player shapes?
-3. Voice acting, or Kit speaking in music with text?
-4. Final title.
+1. Fixed hero Ilo, or a character the player shapes?
+2. Voice acting, or Kit speaking in music with text?
+3. Final title.

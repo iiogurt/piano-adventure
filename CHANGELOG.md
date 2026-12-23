@@ -4,6 +4,29 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+The prototype becomes a role-playing game. Look A, Overgrown dawn, is the chosen direction.
+
+### Added
+
+- Three places to walk in: Millwright's Reach, the Sleeping Bridge and the Hollow Stage, with an animated Ilo, Kit following, light, petals and colour that returns as you help.
+- People to talk to, answers that matter, two quests, optional flowers and a chapter with a beginning and an end.
+- Turn-based encounters with the Dozer, the Rushling, the Clenchroot and The Later. Moves are music: melody, steady beat, soft touch, listening, chord and breathing.
+- Barto's stall: tea, honey, charms, coats and sheet music, paid with echoes earned by playing.
+- Levels from real strengths, three character paths, a bag and a songbook with a free piano.
+- Sampled concert piano in three strengths, sampled cello, violin, harp and flute, and a score that gains layers with progress and goes quiet while you play.
+- Walking with the pads, and answering with the white keys C to B.
+
+### Changed
+
+- Piano tasks now happen inside quests and encounters instead of a list of exercises.
+- Older saves keep their skills and controller settings.
+
+### Removed
+
+- The three separate exercises of 0.1 and the synthesised piano.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

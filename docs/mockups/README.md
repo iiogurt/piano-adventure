@@ -1,10 +1,12 @@
 # Mockups
 
-These are concept images with designed screens on top, not pictures of the running game.
+These are concept images with designed screens on top, not pictures of the running game. For those, see the [readme](../../README.md).
+
+**Decision, December 2026: look A, Overgrown dawn.**
 
 ## Three looks
 
-| | A. Overgrown dawn (recommended) | B. Paper theatre | C. Glass tide |
+| | A. Overgrown dawn (chosen) | B. Paper theatre | C. Glass tide |
 | --- | --- | --- | --- |
 | Title | ![A title](main.jpg) | ![B title](title-b.jpg) | ![C title](title-c.jpg) |
 | Play | ![A play](play-a.jpg) | ![B play](play-b.jpg) | ![C play](play-c.jpg) |

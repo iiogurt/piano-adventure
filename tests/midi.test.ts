@@ -30,6 +30,11 @@ describe('KeyLab 88 mk3', () => {
     expect(m.map(on(44, 9))).toEqual({ type: 'pad', index: 1, velocity: 80 });
     expect(m.map(on(39, 9))).toEqual({ type: 'pad', index: 12, velocity: 80 });
   });
+  it('tells when a pad is let go, so walking stops', () => {
+    const m = make();
+    m.map(on(44, 9));
+    expect(m.map({ type: 'noteOff', channel: 9, note: 44 })).toEqual({ type: 'padOff', index: 1 });
+  });
   it('tells pads from piano keys of the same number', () => {
     expect(make().map(on(44, 0))).toEqual({ type: 'noteOn', note: 44, velocity: 80 });
   });

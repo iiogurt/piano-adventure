@@ -1,0 +1,93 @@
+import type { SkillLevels } from './skills';
+
+export const ITEMS = {
+  tea: { name: 'Ginger tea', price: 12, text: 'Restores 3 courage in an encounter.' },
+  honey: { name: 'Honey drop', price: 8, text: 'Kit shows every key for your next move.' },
+  gloves: { name: 'Felt gloves', price: 45, text: 'Worn. Soft touch calms 30% more.' },
+  metronome: { name: 'Brass metronome', price: 45, text: 'Worn. Steady beat calms 30% more.' },
+  tuningfork: { name: 'Silver tuning fork', price: 45, text: 'Worn. Listening calms 30% more.' },
+  clair: { name: 'Au clair de la lune', price: 25, text: 'Sheet music. A new song for your songbook.' },
+  saints: { name: 'When the Saints', price: 25, text: 'Sheet music. A new song for your songbook.' },
+  ember: { name: 'Ember coat', price: 30, text: 'A coat dyed the colour of embers.' },
+  plum: { name: 'Plum coat', price: 30, text: 'A coat dyed deep plum.' },
+} as const;
+export type ItemId = keyof typeof ITEMS;
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork'];
+export const COATS: ItemId[] = ['ember', 'plum'];
+export const SHEETS: ItemId[] = ['clair', 'saints'];
+
+export const PATHS = ['Listener', 'Storyteller', 'Builder'] as const;
+export type Path = (typeof PATHS)[number];
+export const PATH_GIFT: Record<Path, string> = {
+  Listener: 'Listening calms more, and reveals more.',
+  Storyteller: 'Melodies calm more, and friends pay you better.',
+  Builder: 'One more courage, and chords calm more.',
+};
+export const SCENE_IDS = ['village', 'bridge', 'hollow'] as const;
+export type SceneId = (typeof SCENE_IDS)[number];
+
+export interface Rpg {
+  started: boolean;
+  scene: SceneId;
+  x: number;
+  y: number;
+  echoes: number;
+  courage: number;
+  items: Partial<Record<ItemId, number>>;
+  charm: ItemId | null;
+  coat: ItemId | null;
+  flags: Record<string, true>;
+  paths: Record<Path, number>;
+}
+
+export const newRpg = (): Rpg => ({
+  started: false, scene: 'village', x: 860, y: 780, echoes: 10, courage: 5, items: { tea: 1 }, charm: null, coat: null,
+  flags: {}, paths: { Listener: 0, Storyteller: 0, Builder: 0 },
+});
+
+/** How far down a path you are: gifts, plus a half when your own words leaned that way. */
+export const pull = (r: Rpg, p: Path): number => r.paths[p] + (r.flags[`lean${p}`] ? 0.5 : 0);
+export const maxCourage = (r: Rpg): number => 5 + Math.min(2, r.paths.Builder);
+/** Levels come from real playing only: there is no other way to earn one. */
+export const level = (skills: SkillLevels): number => 1 + Math.floor(Object.values(skills).reduce((a, b) => a + b, 0) / 0.45);
+export const pathPoints = (r: Rpg, skills: SkillLevels): number =>
+  level(skills) - 1 - Object.values(r.paths).reduce((a, b) => a + b, 0);
+
+export const isKept = (id: ItemId): boolean => ![...CHARMS, ...COATS, ...SHEETS].includes(id) ? false : true;
+export function buy(r: Rpg, id: ItemId): boolean {
+  if (r.echoes < ITEMS[id].price || (isKept(id) && r.items[id])) return false;
+  r.echoes -= ITEMS[id].price;
+  r.items[id] = (r.items[id] ?? 0) + 1;
+  return true;
+}
+export function use(r: Rpg, id: ItemId): boolean {
+  if (!r.items[id]) return false;
+  r.items[id]!--;
+  return true;
+}
+
+/** Reads a saved adventure defensively. */
+export function parseRpg(raw: unknown): Rpg {
+  const r = newRpg();
+  if (typeof raw !== 'object' || raw === null) return r;
+  const o = raw as Record<string, unknown>;
+  const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  const obj = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
+  r.started = o.started === true;
+  if (SCENE_IDS.includes(o.scene as SceneId)) {
+    r.scene = o.scene as SceneId;
+    r.x = num(o.x, 0, 2064, r.x);
+    r.y = num(o.y, 0, 1168, r.y);
+  }
+  r.echoes = Math.floor(num(o.echoes, 0, 1e6, r.echoes));
+  if (o.items) {
+    r.items = {};
+    for (const [k, v] of Object.entries(obj(o.items))) if (k in ITEMS) r.items[k as ItemId] = Math.floor(num(v, 0, 99, 0));
+  }
+  if (CHARMS.includes(o.charm as ItemId) && r.items[o.charm as ItemId]) r.charm = o.charm as ItemId;
+  if (COATS.includes(o.coat as ItemId) && r.items[o.coat as ItemId]) r.coat = o.coat as ItemId;
+  for (const [k, v] of Object.entries(obj(o.flags))) if (v === true) r.flags[k] = true;
+  for (const p of PATHS) r.paths[p] = Math.floor(num(obj(o.paths)[p], 0, 99, 0));
+  r.courage = num(o.courage, 1, maxCourage(r), maxCourage(r));
+  return r;
+}

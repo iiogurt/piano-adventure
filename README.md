@@ -1,10 +1,14 @@
 # The Unplayed Isles
 
-A story adventure that teaches beginners to play the piano. You explore, meet people and win encounters by playing real music on a MIDI keyboard, at your own pace. Working title.
+A role-playing adventure that teaches beginners to play the piano. You walk, talk, trade and choose your way through a silent world, and wake it by playing real music on a MIDI keyboard, at your own pace. Working title.
 
-![Exploring the Sleeping Bridge](docs/mockups/play-a.jpg)
+![Walking in Millwright's Reach](docs/screenshots/village.jpg)
 
-**Status: 0.1.0, prototype.** Three short encounters are playable. The picture above is a mockup. Sounds are temporary and the scenes are still images.
+| Talk and choose | Trade | Encounter |
+| --- | --- | --- |
+| ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Playing for The Later](docs/screenshots/encounter.jpg) |
+
+**Status: 0.2.0, prototype.** One chapter is playable from start to end. These are pictures of the running game.
 
 ## Play the prototype
 
@@ -18,18 +22,27 @@ npm install
 npm run dev
 ```
 
-Open the address it prints, plug in your keyboard and allow MIDI when the browser asks. Without a controller, use the keys A to ; for notes, Shift for loud and the space bar for the pedal.
+Open the address it prints, plug in your keyboard and allow MIDI when the browser asks.
+
+| To | Use |
+| --- | --- |
+| Walk | Mouse click, arrow keys or WASD, or pads 2, 5, 6 and 7 |
+| Talk, trade, play | E, Enter, a click, or pad 8 |
+| Answer | Mouse, number keys, or the white key shown on the button |
+| Open the menu | Esc |
+
+Without a controller, use the keys A to ; for notes, Shift for loud and the space bar for the pedal. Progress is saved in the browser.
 
 ## Controllers
 
-The Arturia KeyLab 88 mk3 has a full profile. There are also profiles for 61 keys with pads, 49 keys, 25 mini keys, digital pianos and a computer keyboard. In **Set up instrument** you can switch off anything your controller lacks, and teach any button, pad, knob or fader a job. Details: [docs/controllers.md](docs/controllers.md).
+The Arturia KeyLab 88 mk3 has a full profile. There are also profiles for 61 keys with pads, 49 keys, 25 mini keys, digital pianos and a computer keyboard. In **Menu, Instrument** you can switch off anything your controller lacks, and teach any button, pad, knob or fader a job. Details: [docs/controllers.md](docs/controllers.md).
 
 ## Documents
 
 | Document | What it covers |
 | --- | --- |
-| [Game design](docs/game-design.md) | Story, characters, skills, encounters, progress, music |
-| [Mockups](docs/mockups/README.md) | Three visual directions and the main screens |
+| [Game design](docs/game-design.md) | Story, characters, skills, play, encounters, trade, progress, music |
+| [Mockups](docs/mockups/README.md) | Three visual directions, the chosen one and the main screens |
 | [Reference study](docs/reference-study.md) | What we learned from Nanotale |
 | [Controllers](docs/controllers.md) | What each control does |
 | [Roadmap](ROADMAP.md) | What comes next |
@@ -41,10 +54,11 @@ The Arturia KeyLab 88 mk3 has a full profile. There are also profiles for 61 key
 
 ```text
 src/midi      reading MIDI, controller profiles, mapping to game actions
-src/core      following a phrase, touch, pulse, skills, saves
-src/content   encounters and their music
-src/audio     instruments and beat
-src/ui        notation and styles
+src/core      following a phrase, skills, encounters, trade, walking, saves
+src/content   places, story, quests, tunes and score
+src/audio     instruments and adaptive score
+src/ui        world, notation, choices, instrument setup, styles
+src/game.ts   puts it together
 tests         unit tests (npm test)
 ```
 
