@@ -7,6 +7,11 @@ export interface Step {
   touch?: Touch;
   /** Smooth: hold on until the next note sounds. Short: let go at once. */
   join?: 'smooth' | 'short';
+  /** Which hand plays. `both`: the first note belongs to the left, the rest to the right. */
+  hand?: 'left' | 'right' | 'both';
+  /** With both hands: how many beats the left note rings on under the right hand, and its finger. */
+  low?: number;
+  lowFinger?: string;
   /** Finish the step by pressing the pedal after the notes sound. */
   pedal?: boolean;
 }
@@ -16,8 +21,8 @@ export type Heard =
   | { kind: 'partial' }
   | { kind: 'touch'; got: Touch; want: Touch }
   | { kind: 'needPedal' }
-  /** `smooth` tells whether this note grew out of the one before, when that was asked. */
-  | { kind: 'step'; index: number; smooth?: boolean }
+  /** `smooth` tells whether this note grew out of the one before, when that was asked. `rang`: whether the low note was still held. */
+  | { kind: 'step'; index: number; smooth?: boolean; rang?: boolean }
   | { kind: 'done' }
   | { kind: 'short'; ok: boolean };
 
@@ -36,6 +41,9 @@ export class PhraseFollower {
   private pressed = new Set<number>();
   private held = new Map<number, number>();
   private waitingForPedal = false;
+  /** Every key that is down, and the low note that should ring on for some beats. */
+  private keys = new Set<number>();
+  private under: { note: number; beats: number } | null = null;
 
   constructor(
     readonly steps: Step[],
@@ -50,6 +58,7 @@ export class PhraseFollower {
   }
 
   noteOn(note: number, velocity: number, ms: number): Heard | null {
+    this.keys.add(note);
     const step = this.current;
     if (!step) return null;
     const target = this.match(step, note);
@@ -77,10 +86,27 @@ export class PhraseFollower {
       return { kind: 'needPedal' };
     }
     const smooth = this.joined(step, ms);
+    const rang = this.ringing(step);
     this.last = { step, down: new Set(this.pressed), at: ms, off: Infinity };
     this.pressed.clear();
     const heard = this.advance();
-    return heard.kind === 'step' && smooth !== undefined ? { ...heard, smooth } : heard;
+    return heard.kind === 'step' ? { ...heard, ...(smooth !== undefined && { smooth }), ...(rang !== undefined && { rang }) } : heard;
+  }
+  /** Follows a low note that rings under the right hand. */
+  private ringing(step: Step): boolean | undefined {
+    const was = this.under;
+    if (step.hand === 'both') {
+      const low = step.notes[0]!;
+      const note = [...this.pressed].filter((n) => n === low || (this.opts.anyOctave && (n - low) % 12 === 0)).sort((a, b) => a - b)[0];
+      this.under = note === undefined ? null : { note, beats: (step.low ?? step.beats) - step.beats };
+      return undefined;
+    }
+    if (!was || was.beats <= 0 || step.hand === 'left') return undefined;
+    was.beats -= step.beats;
+    const ok = this.keys.has(was.note);
+    this.joins.all++;
+    if (ok) this.joins.good++;
+    return ok;
   }
   private joined(step: Step, ms: number): boolean | undefined {
     const { last } = this;
@@ -93,6 +119,7 @@ export class PhraseFollower {
 
   noteOff(note: number, ms = 0): Heard | null {
     this.pressed.delete(note);
+    this.keys.delete(note);
     const { last } = this;
     let heard: Heard | null = null;
     if (last?.down.delete(note) && !last.down.size) {
@@ -115,7 +142,10 @@ export class PhraseFollower {
   }
 
   private match(step: Step, note: number): number | undefined {
-    return step.notes.find((n) => n === note || (this.opts.anyOctave && (n - note) % 12 === 0));
+    if (step.notes.includes(note)) return note;
+    // The same letter can be wanted twice, once for each hand. Then the one still missing is meant.
+    const same = this.opts.anyOctave ? step.notes.filter((n) => (n - note) % 12 === 0) : [];
+    return same.find((n) => !this.held.has(n)) ?? same[0];
   }
 
   private advance(): Heard {

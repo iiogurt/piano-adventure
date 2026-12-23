@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { battleTask, hands, QUEST_TASKS, SONGBOOK } from '../src/content/tasks';
+import { FOES } from '../src/content/world';
+import { calmOf, startFight } from '../src/core/battle';
+import { fitToKeys, PhraseFollower } from '../src/core/phrase';
+import { newRpg } from '../src/core/rpg';
+import { newSkills } from '../src/core/skills';
+import { DEFAULT_TOUCH } from '../src/core/touch';
+import { drawKeys, drawStaff } from '../src/ui/notation';
+
+const opts = { touch: DEFAULT_TOUCH, anyOctave: false, hasPedal: true };
+const count = (s: string, part: string) => s.split(part).length - 1;
+
+describe('two hands', () => {
+  it('writes the left hand an octave lower, and a low note under the right', () => {
+    const s = hands('C1 L C5 G1:2 R E3 C5~2/G5');
+    expect(s.map((x) => x.notes)).toEqual([[60], [48], [55], [64], [48, 67]]);
+    expect(s.map((x) => x.hand)).toEqual(['right', 'left', 'left', 'right', 'both']);
+    expect(s[4]).toMatchObject({ low: 2, lowFinger: '5', fingers: '5' });
+  });
+  it('wants the low note low, unless the keyboard is short', () => {
+    const phrase = hands('L C5');
+    expect(new PhraseFollower(phrase, opts).noteOn(60, 60, 0)).toMatchObject({ kind: 'stray' });
+    expect(new PhraseFollower(phrase, { ...opts, anyOctave: true }).noteOn(60, 60, 0)).toEqual({ kind: 'done' });
+  });
+  it('notices whether the low note rings on, and never stops the music for it', () => {
+    const play = (letGo: boolean) => {
+      const f = new PhraseFollower(hands('C5/E3 F4 G5:2'), opts);
+      f.noteOn(64, 60, 0);
+      f.noteOn(48, 60, 10);
+      if (letGo) f.noteOff(48, 300);
+      const heard = f.noteOn(65, 60, 700);
+      f.noteOn(67, 60, 1400);
+      expect(f.done).toBe(true);
+      return { heard, joins: f.joins };
+    };
+    expect(play(false)).toMatchObject({ heard: { kind: 'step', rang: true }, joins: { good: 2, all: 2 } });
+    expect(play(true)).toMatchObject({ heard: { kind: 'step', rang: false }, joins: { good: 0, all: 2 } });
+  });
+  it('forgets the low note when its time is up', () => {
+    const f = new PhraseFollower(hands('C5~2/E3 F4 G5 E3'), opts);
+    f.noteOn(48, 60, 0);
+    f.noteOn(64, 60, 0);
+    f.noteOn(65, 60, 600);
+    f.noteOff(48, 900);
+    expect(f.noteOn(67, 60, 1200)).toEqual({ kind: 'step', index: 2 });
+  });
+  it('can be played on every kind of keyboard, down to a few computer keys', () => {
+    const all = [...Object.values(QUEST_TASKS), ...SONGBOOK.map((s) => s.task)].flatMap((t) => t.phrases);
+    for (const [low, high] of [[21, 108], [36, 84], [48, 72], [60, 76]] as const) for (const p of all) {
+      const fit = fitToKeys(p, low, high);
+      expect(fit.flatMap((s) => s.notes).every((n) => n >= low && n <= high)).toBe(true);
+      const f = new PhraseFollower(fit, { ...opts, anyOctave: high - low < 32, hasPedal: false });
+      const v = { soft: 20, medium: 64, loud: 110 };
+      for (const s of fit) for (const n of new Set(s.notes)) f.noteOn(n, s.touch ? v[s.touch] : 64, 0);
+      expect(f.done).toBe(true);
+    }
+  });
+  it('keeps whole bars, so the bar lines fall where they should', () => {
+    for (const t of [...Object.values(QUEST_TASKS), ...SONGBOOK.map((s) => s.task)]) for (const p of t.phrases) if (p.some((s) => s.hand) && p.length > 4) {
+      let at = 0;
+      for (const s of p) {
+        expect(Math.floor(at / 4), t.title).toBe(Math.floor((at + s.beats - 0.01) / 4));
+        if (s.low) expect((at % 4) + s.low, t.title).toBeLessThanOrEqual(4);
+        at += s.beats;
+      }
+      expect(at % 4, t.title).toBe(0);
+    }
+  });
+  it('draws the staff each hand needs', () => {
+    const right = drawStaff(hands('C1 D2 E3 F4'), 0, 'x');
+    const left = drawStaff(hands('L C5 D4 E3 F2'), 0, 'x');
+    const both = drawStaff(hands('C1 D2 E3 F4 L C5 D4 E3 F2'), 0, 'x');
+    expect([right, left, both].map((s) => [count(s, '&#119070;'), count(s, '&#119074;')])).toEqual([[1, 0], [0, 1], [1, 1]]);
+    expect(count(both, 'class="rest"')).toBe(2);
+    expect(drawKeys(48, 72, [48], new Set(), new Set([48]))).toContain('wanted left');
+  });
+  it('come into encounters only once they were learned, and then count for more', () => {
+    const skills = newSkills();
+    for (let turn = 0; turn < 12; turn++) {
+      expect(battleTask('melody', turn, skills, {}).phrases.flat().some((s) => s.hand)).toBe(false);
+      battleTask('steady', turn, skills, { left: true });
+    }
+    const known = Array.from({ length: 16 }, (_, t) => battleTask('melody', t, skills, { turns: true, under: true }));
+    expect(known.some((t) => t.phrases.flat().some((s) => s.hand === 'both'))).toBe(true);
+    const f = startFight(FOES.tangle!, newRpg());
+    expect(calmOf('melody', 0.5, f, skills, newRpg(), true)).toBeGreaterThan(calmOf('melody', 0.5, f, skills, newRpg()));
+  });
+});

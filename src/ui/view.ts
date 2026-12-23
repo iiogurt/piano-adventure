@@ -8,12 +8,16 @@ import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit'] as const;
+const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel'] as const;
 /** Drawn facing left. Everyone else faces right. */
-const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit'];
+const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel'];
 /** Hovering creatures: how fast they bob. */
-const HOVER: Record<string, number> = { dozer: 1.6, murmur: 1.3, flit: 4.5 };
-const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292 };
+const HOVER: Record<string, number> = { dozer: 1.6, murmur: 1.3, flit: 4.5, tangle: 2.1 };
+/** Hopping creatures: how fast they hop. */
+const HOP: Record<string, number> = { rush: 7, skip: 5 };
+/** How large a creature stands in an encounter, next to Ilo. */
+const GREAT: Record<string, number> = { quarrel: 1.12 };
+const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32 };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
   const i = new Image();
@@ -295,8 +299,8 @@ export class WorldView {
     const pic = this.pics.get(a.sprite!)!;
     const h = this.height(a);
     const w = (h * pic.width) / pic.height;
-    const phase = this.t * (a.id === 'rush' ? 7 : HOVER[a.id] ?? 1.7) + a.at[0];
-    const lift = a.float ? 24 + 9 * Math.sin(phase) : a.id === 'rush' ? Math.abs(Math.sin(phase)) * 9 : 0;
+    const phase = this.t * (HOP[a.id] ?? HOVER[a.id] ?? 1.7) + a.at[0];
+    const lift = a.float ? 24 + 9 * Math.sin(phase) : HOP[a.id] ? Math.abs(Math.sin(phase)) * 9 : 0;
     // People are drawn facing right, creatures facing left. Everyone looks at Ilo.
     const side = this.hero.x - a.at[0];
     if (!a.sprite!.startsWith('flower') && Math.abs(side) > 24) this.turned.set(a.id, side < 0 !== LEFT_FACING.includes(a.id));
@@ -425,11 +429,11 @@ export class WorldView {
       g.restore();
     } else if (b.sprite) {
       const pic = this.pics.get(b.sprite)!;
-      const fh = h * 0.86;
+      const fh = h * (GREAT[b.sprite] ?? 0.86);
       const w = (fh * pic.width) / pic.height;
       const x = left + vw * 0.7 + Math.sin(b.wobble * 26) * b.wobble * 16;
-      const speed = b.sprite === 'rush' ? 6 * (1 - 0.8 * b.calm) : 1.6;
-      const lift = HOVER[b.sprite] ? 26 + 10 * Math.sin(this.t * HOVER[b.sprite]!) : b.sprite === 'rush' ? Math.abs(Math.sin(this.t * speed)) * 14 * (1 - b.calm) : 0;
+      const speed = (HOP[b.sprite] ?? 0) * 0.86 * (1 - 0.8 * b.calm);
+      const lift = HOVER[b.sprite] ? 26 + 10 * Math.sin(this.t * HOVER[b.sprite]!) : HOP[b.sprite] ? Math.abs(Math.sin(this.t * speed)) * 14 * (1 - b.calm) : 0;
       this.shadow(x, foot, w * 0.5);
       g.save();
       g.translate(x, foot - lift);

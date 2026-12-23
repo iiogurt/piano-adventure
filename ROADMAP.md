@@ -34,11 +34,17 @@ Prove that real playing can drive an encounter.
 
 **Check:** the player finds that people feel alive, without being distracted from the notes. *Waiting for that play test.*
 
-## 0.6 Walking villagers (this version)
+## 0.6 Walking villagers (done)
 
 - All seven villagers stroll about, keep out of each other's way, and stop to talk.
 
-## 0.7 One finished place
+## 0.7 Belfry Wood (this version)
+
+- The third playable isle, brought forward: the left hand, both hands in turn, the bass staff, and a first held low note under a tune.
+
+**Check:** a beginner can play a tune that passes from hand to hand without losing their place, and finds low notes on the bass staff. *Not done yet.*
+
+## 0.8 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -47,7 +53,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.8 First Light Valley
+## 0.9 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -55,13 +61,13 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.9 The isles
+## 0.10 The isles
 
-- Belfry Wood (both hands, one after the other) and Twin Peaks (bass clef, both hands)
+- Twin Peaks (both hands together, reading the bass staff at sight)
 - The Glass Tide
 - Vesper's Palace, free play and recordings to share
 
-## 0.10 Beta
+## 0.11 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - Accessibility: colour-safe notes, larger notation, one-handed route, captions.

@@ -10,13 +10,16 @@ export const ITEMS = {
   saints: { name: 'When the Saints', price: 25, text: 'Sheet music. A new song for your songbook.' },
   row: { name: 'Lightly Row', price: 25, text: 'Sheet music. A new song for your songbook.' },
   paperlight: { name: 'Paper lantern', price: 45, text: 'Worn. Melodies calm 30% more.' },
+  largo: { name: 'Largo from the New World', price: 30, text: 'Sheet music for both hands. A new song for your songbook.' },
+  acorn: { name: 'Bronze acorn', price: 45, text: 'Worn. Chords calm 30% more.' },
   ember: { name: 'Ember coat', price: 30, text: 'A coat dyed the colour of embers.' },
   plum: { name: 'Plum coat', price: 30, text: 'A coat dyed deep plum.' },
+  leaf: { name: 'Copper leaf coat', price: 35, text: 'A coat the colour of an old wood in autumn.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight'];
-export const COATS: ItemId[] = ['ember', 'plum'];
-export const SHEETS: ItemId[] = ['clair', 'saints', 'row'];
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn'];
+export const COATS: ItemId[] = ['ember', 'plum', 'leaf'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo'];
 
 export const PATHS = ['Listener', 'Storyteller', 'Builder'] as const;
 export type Path = (typeof PATHS)[number];
@@ -25,7 +28,7 @@ export const PATH_GIFT: Record<Path, string> = {
   Storyteller: 'Melodies calm more, and friends pay you better.',
   Builder: 'One more courage, and chords calm more.',
 };
-export const SCENE_IDS = ['village', 'bridge', 'hollow', 'landing', 'reeds', 'mere'] as const;
+export const SCENE_IDS = ['village', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 
 export interface Rpg {

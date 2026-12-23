@@ -3,9 +3,11 @@
 | Item | Source | Rights |
 | --- | --- | --- |
 | Scenes and characters in `public/art`, and `docs/mockups` | Generated with Muse Image 2 and video models through Suno, December 2026 | Check the plan's terms for commercial use before release. Treat as concept art, to be replaced or painted over |
+| Belfry Wood: its places, people, creatures and ending picture | Drawn with Nano Banana 3 through Magnific, December 2026 | As above |
 | Walking villagers, `public/art/sprites/*-walk.webp` | Drawn with Nano Banana 3 and animated with Seedance 2.0 Mini through Magnific, December 2026 | As above |
 | Ode to Joy | Ludwig van Beethoven, Symphony No. 9 | Public domain |
-| Au clair de la lune, Lightly Row, When the Saints Go Marching In | Traditional | Public domain |
+| Largo | Antonín Dvořák, Symphony No. 9 | Public domain |
+| Au clair de la lune, Lightly Row, When the Saints Go Marching In, Frère Jacques | Traditional | Public domain |
 | Other tunes and the score | Written for this project | Project |
 | Piano samples in `public/piano` | Salamander Grand Piano V3 by Alexander Holm, from the `@audio-samples/piano-mp3-velocity*` packages, a selection of notes | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | The recorded score in `public/music`, and the instruments in `public/ins` | Written in `tools/score`, played with [GeneralUser GS 1.471](http://www.schristiancollins.com) by S. Christian Collins | Free to use, also commercially. Its author cannot vouch for the origin of every sample, so check again before release |

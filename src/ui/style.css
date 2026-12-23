@@ -1,4 +1,4 @@
-:root { color-scheme: dark; --display: 'Marcellus', serif; --body: 'Alegreya Sans', sans-serif; --ink: #fdf3df; --hot: #ffc861; --on: #20160a; --warm: #ff9a80; --deep: 4 26 30; --edge: clamp(14px, 2.4vw, 36px); }
+:root { color-scheme: dark; --display: 'Marcellus', serif; --body: 'Alegreya Sans', sans-serif; --ink: #fdf3df; --hot: #ffc861; --low: #7fd6c8; --on: #20160a; --warm: #ff9a80; --deep: 4 26 30; --edge: clamp(14px, 2.4vw, 36px); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -65,7 +65,11 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .kitsay { font-size: 23px; min-height: 1.4em; }
 .kitsay b { color: var(--hot); }
 .hud { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px 48px; align-items: end; }
+#p-hand { margin-left: 18px; padding: 2px 14px; border-radius: 6px; font-style: normal; font-size: 19px; font-weight: 700; background: var(--hot); color: rgb(var(--deep)); }
+#p-hand.left { background: var(--low); }
+#p-hand.both { background: linear-gradient(90deg, var(--low) 50%, var(--hot) 50%); }
 .hud svg { display: block; width: 100%; height: auto; max-height: 27vh; overflow: visible; }
+.hud svg.grand { max-height: 36vh; }
 .progress { display: flex; gap: 8px; width: 240px; margin-top: 8px; }
 .progress i { flex: 1; height: 12px; border-radius: 6px; background: rgb(255 255 255 / .28); }
 .progress i.on { background: var(--hot); }
@@ -119,8 +123,9 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .slur { fill: var(--ink); opacity: .85; }
 .dynamic { font: italic 700 27px Georgia, serif; fill: #ffc861; text-anchor: middle; }
 .finger { font: 700 20px var(--body); fill: var(--c, var(--ink)); text-anchor: middle; }
+.rest { fill: var(--ink); opacity: .8; }
 .halo { fill: var(--hot); fill-opacity: .25; }
-.white { fill: #f3ead8; } .black { fill: #1a1613; } .wanted { fill: var(--hot); } .held { fill: var(--warm); }
+.white { fill: #f3ead8; } .black { fill: #1a1613; } .wanted { fill: var(--hot); } .wanted.left { fill: var(--low); } .held { fill: var(--warm); }
 .keyname { font: 700 20px var(--body); fill: #3a3129; text-anchor: middle; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

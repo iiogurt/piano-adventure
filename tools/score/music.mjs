@@ -48,6 +48,20 @@ const marsh = [
   'B5:2 A5:1 G5:1', 'F#5:2 D5:2', 'E5:1 F#5:1 G5:1 E5:1', 'E5:2 D5:2',
 ];
 const mere = ['r:2 B4:1 E5:1', 'G5:3 E5:1', 'D5:4', 'F#5:3 r:1', 'G5:1 E5:1 B4:2', 'C5:2 E5:2', 'E5:2 F#5:2', 'D#5:4'];
+const wood = [
+  'C5:1 D5:1 E5:1 C5:1', 'A4:2 r:2', 'E5:1 F5:1 A5:2', 'G5:3 r:1',
+  'A5:1.5 G5:.5 F5:1 E5:1', 'D5:2 F5:2', 'E5:1 C5:1 A4:1 G4:1', 'D5:3 r:1',
+  'C5:1 D5:1 E5:1 G5:1', 'A5:2 E5:2', 'F5:1.5 E5:.5 D5:1 C5:1', 'D5:2 G4:2',
+  'E5:1 F5:1 G5:1 C6:1', 'A5:2 F5:2', 'E5:1.5 D5:.5 C5:1 D5:1', 'C5:4',
+];
+/** The second voice answers one bar later, like the bells. */
+const woodAnswer = [
+  'r:4', 'C4:1 D4:1 E4:1 C4:1', 'A3:2 r:2', 'E4:1 F4:1 G4:2',
+  'r:4', 'A4:1.5 G4:.5 F4:1 D4:1', 'C4:2 E4:2', 'G4:1 F4:1 D4:1 B3:1',
+  'r:4', 'C4:1 D4:1 E4:1 G4:1', 'A4:2 F4:2', 'B3:1 D4:1 G4:2',
+  'r:4', 'F4:1 E4:1 D4:1 F4:1', 'G4:2 E4:1 G4:1', 'E4:2 G4:2',
+];
+const crown = ['r:1 F5:1 E5:1 D5:1', 'F5:2 A4:2', 'G5:1.5 F5:.5 D5:2', 'E5:3 r:1', 'D5:1 F5:1 A5:2', 'G5:2 D5:2', 'F5:1 E5:1 D5:1 E5:1', 'C#5:4'];
 const battle = [
   'A4:1 C5:.5 E5:.5 D5:1 C5:1', 'B4:1.5 C5:.5 A4:2', 'A4:1 C5:.5 F5:.5 E5:1 C5:1', 'B4:3 r:1',
   'E5:1 D5:.5 C5:.5 A4:2', 'G4:1 C5:1 E5:2', 'F5:1 E5:.5 D5:.5 A4:2', 'G#4:1 B4:1 E4:2',
@@ -91,6 +105,20 @@ export const CUES = {
     base: [pad('choir', 46, 52, 69), pad('slow', 44, 52, 69), bass('cello', 50), hits('celesta', '. . 5 . . 3 . .', 38), roll('harp', '0 . 2 . 4 . . .', 42, 59)],
     tune: [line('oboe', mere, 58), bass('bass', 50, -12)],
     full: [line('strings', mere, 60), line('flute', mere, 48, 12), pad('horn', 40, 50, 64), roll('celesta', '. 1 . 3 . 5 . 4', 36, 69)],
+  },
+  wood: {
+    bpm: 66,
+    chords: 'Cadd9 Am7 Fmaj7 C/E Fmaj7 Dm7 Am7 Gsus4 Cadd9 Am7 Dm7 G C/E Fmaj7 C/G C',
+    base: [pad('slow', 50, 53, 72), pad('warm', 44, 50, 68), bass('cello', 56), roll('harp', '0 . 2 4 . 3 . 2', 50, 57), hits('celesta', '. . 4 . . . . 2', 38)],
+    tune: [line('clarinet', wood, 68), line('bassoon', woodAnswer, 60), hits('celesta', '5 . . . . . . .', 34)],
+    full: [line('strings', wood, 62), line('horn', woodAnswer, 52), pad('choir', 50, 57, 74), bass('bass', 54, -12), roll('pizz', '0 . 2 . 1 . 3 .', 48, 55)],
+  },
+  crown: {
+    bpm: 54,
+    chords: 'Dm9 Bbmaj7 Gm7 A Dm Gm7 Bbmaj7 A7',
+    base: [pad('choir', 44, 50, 67), pad('slow', 44, 50, 67), bass('cello', 52), bass('bass', 50, -12), hits('celesta', '4 . . . 1 . . .', 42), hits('timpani', 'b . . . . . . .', 24)],
+    tune: [line('oboe', crown, 56), roll('harp', '0 . 2 . 4 . 3 .', 44, 57)],
+    full: [line('strings', crown, 60), line('horn', crown, 44, -12), pad('strings', 44, 57, 74), hits('celesta', '. . 3 . . . 5 .', 34)],
   },
   battle: {
     bpm: 96,

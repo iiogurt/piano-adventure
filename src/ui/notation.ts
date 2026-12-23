@@ -6,21 +6,34 @@ const BLACK = new Set([1, 3, 6, 8, 10]);
 /** Diatonic steps above the bottom line of the treble staff (E4). */
 export const staffStep = (midi: number): number => LETTER[midi % 12]! + 7 * Math.floor(midi / 12) - E4;
 
-/** Draws a treble staff. The current step glows, played steps change colour. */
+/** From the bottom line of the treble staff (E4) down to the bottom line of the bass staff (G2). */
+const TO_BASS = 12;
+const SP = 15;
+
+/**
+ * Draws the music. One hand gets one staff, treble or bass. Two hands get both, joined.
+ * The current step glows, played steps change colour.
+ */
 export function drawStaff(steps: Step[], index: number, label: string): string {
-  const sp = 15;
+  const sp = SP;
   const w = 1000;
+  const taught = steps.some((s) => s.hand);
+  const low = steps.some((s) => s.hand === 'left' || s.hand === 'both');
+  const high = !taught || steps.some((s) => s.hand !== 'left');
   // Music written far from the treble staff is shown an octave or two closer, marked with 8 or 15.
   const lowest = Math.min(...steps.flatMap((s) => s.notes));
-  const shift = lowest < 57 ? 12 * Math.ceil((60 - lowest) / 12) : lowest > 79 ? -12 * Math.floor((lowest - 60) / 12) : 0;
+  const shift = taught ? 0 : lowest < 57 ? 12 * Math.ceil((60 - lowest) / 12) : lowest > 79 ? -12 * Math.floor((lowest - 60) / 12) : 0;
   const top = 50;
-  const bottom = top + 4 * sp;
-  const y = (s: number) => bottom - (s * sp) / 2;
+  const under = high && low ? 168 : top; // top line of the lower staff
+  const staffs = [...(high ? [{ top, bass: false }] : []), ...(low ? [{ top: under, bass: true }] : [])];
   const out: string[] = [];
-  for (let i = 0; i < 5; i++) out.push(`<path class="line" d="M0 ${top + i * sp}H${w}"/>`);
-  out.push(`<text class="clef" x="6" y="${top + 3 * sp}">&#119070;</text>`);
-  if (shift) out.push(`<text class="finger" x="26" y="${shift > 0 ? bottom + 40 : top - 26}">${Math.abs(shift) > 12 ? 15 : 8}</text>`);
-  out.push(`<text class="meter" x="76" y="${top + 2 * sp - 2}">4</text><text class="meter" x="76" y="${bottom - 2}">4</text>`);
+  for (const s of staffs) {
+    for (let i = 0; i < 5; i++) out.push(`<path class="line" d="M0 ${s.top + i * sp}H${w}"/>`);
+    out.push(s.bass ? `<text class="clef" x="6" y="${s.top + 3.6 * sp}">&#119074;</text>` : `<text class="clef" x="6" y="${s.top + 4 * sp}">&#119070;</text>`);
+    out.push(`<text class="meter" x="76" y="${s.top + 2 * sp - 2}">4</text><text class="meter" x="76" y="${s.top + 4 * sp - 2}">4</text>`);
+  }
+  if (shift) out.push(`<text class="finger" x="26" y="${shift > 0 ? top + 4 * sp + 40 : top - 26}">${Math.abs(shift) > 12 ? 15 : 8}</text>`);
+  if (staffs.length > 1) out.push(`<path class="bar" d="M1 ${top}V${under + 4 * sp}"/>`);
   let beats = 0;
   const width = (b: number) => b ** 0.62;
   let units = 0;
@@ -33,31 +46,49 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
   let x = 112;
   beats = 0;
   let from: number | null = null;
-  steps.forEach((s, i) => {
-    const cls = i < index ? 'played' : i === index ? 'now' : 'next';
-    const pos = s.notes.map((n) => staffStep(n + shift));
-    const cx = x + u * 0.28;
+  /** One note or chord on one staff. */
+  const draw = (s: Step, i: number, cx: number, notes: number[], long: number, finger: string | undefined, bass: boolean) => {
+    const staff = bass ? under : top;
+    const bottom = staff + 4 * sp;
+    const y = (p: number) => bottom - (p * sp) / 2;
+    const pos = notes.map((n) => staffStep(n + shift) + (bass ? TO_BASS : 0));
     const lo = Math.min(...pos);
     const hi = Math.max(...pos);
-    out.push(`<g class="${cls}">`);
     if (i === index) out.push(`<circle class="halo" cx="${cx}" cy="${y((lo + hi) / 2)}" r="${sp * (1.8 + (hi - lo) / 5)}"/>`);
     for (const p of pos) {
       const cy = y(p);
-      out.push(`<ellipse class="${s.beats < 2 ? 'full' : 'open'}" cx="${cx}" cy="${cy}" rx="${sp * 0.62}" ry="${sp * 0.45}" transform="rotate(-20 ${cx} ${cy})"/>`);
+      out.push(`<ellipse class="${long < 2 ? 'full' : 'open'}" cx="${cx}" cy="${cy}" rx="${sp * 0.62}" ry="${sp * 0.45}" transform="rotate(-20 ${cx} ${cy})"/>`);
       for (let l = -2; l >= p; l -= 2) out.push(`<path class="line" d="M${cx - sp * 1.05} ${y(l)}h${sp * 2.1}"/>`);
       for (let l = 10; l <= p; l += 2) out.push(`<path class="line" d="M${cx - sp * 1.05} ${y(l)}h${sp * 2.1}"/>`);
-      if (s.beats === 1.5) out.push(`<circle class="full" cx="${cx + sp * 1.2}" cy="${cy - sp * 0.3}" r="2.6"/>`);
+      if (long === 1.5 || long === 3) out.push(`<circle class="full" cx="${cx + sp * 1.2}" cy="${cy - sp * 0.3}" r="2.6"/>`);
     }
-    if (s.beats < 4) {
-      const up = 4 - lo >= hi - 4;
+    const up = 4 - lo >= hi - 4;
+    if (long < 4) {
       const sx = up ? cx + sp * 0.58 : cx - sp * 0.58;
       const tip = up ? y(hi) - sp * 3.3 : y(lo) + sp * 3.3;
       out.push(`<path class="stem" d="M${sx} ${up ? y(lo) : y(hi)}V${tip}"/>`);
-      if (s.beats === 0.5) out.push(`<path class="stem" d="M${sx} ${tip}q2 ${up ? 9 : -9} 11 ${up ? 15 : -15}q5 ${up ? 6 : -6} 1 ${up ? 14 : -14}"/>`);
+      if (long === 0.5) out.push(`<path class="stem" d="M${sx} ${tip}q2 ${up ? 9 : -9} 11 ${up ? 15 : -15}q5 ${up ? 6 : -6} 1 ${up ? 14 : -14}"/>`);
     }
-    if (s.join === 'short') out.push(`<circle class="full" cx="${cx}" cy="${4 - lo >= hi - 4 ? y(lo) + sp * 0.95 : y(hi) - sp * 0.95}" r="3.2"/>`);
+    if (s.join === 'short') out.push(`<circle class="full" cx="${cx}" cy="${up ? y(lo) + sp * 0.95 : y(hi) - sp * 0.95}" r="3.2"/>`);
+    if (finger) out.push(`<text class="finger" x="${cx}" y="${bottom + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1)}">${finger}</text>`);
+  };
+  /** A staff that waits for a whole bar shows a rest, as printed music does. */
+  let bar = { from: x, used: new Set<boolean>() };
+  const waits = (to: number) => {
+    if (staffs.length > 1) for (const s of staffs) if (!bar.used.has(s.bass)) out.push(`<rect class="rest" x="${(bar.from + to) / 2 - 12}" y="${s.top + sp}" width="24" height="${sp * 0.55}"/>`);
+  };
+  steps.forEach((s, i) => {
+    const cx = x + u * 0.28;
+    out.push(`<g class="${i < index ? 'played' : i === index ? 'now' : 'next'}">`);
+    if (s.hand === 'both') {
+      draw(s, i, cx, s.notes.slice(0, 1), s.low ?? s.beats, s.lowFinger, true);
+      draw(s, i, cx, s.notes.slice(1), s.beats, s.fingers, false);
+      bar.used.add(true).add(false);
+    } else {
+      draw(s, i, cx, s.notes, s.beats, s.fingers, s.hand === 'left');
+      bar.used.add(s.hand === 'left');
+    }
     if (s.touch && s.touch !== 'medium' && s.touch !== steps[i - 1]?.touch) out.push(`<text class="dynamic" x="${cx - sp * 1.5}" y="${top - 20}">${s.touch === 'soft' ? 'p' : 'f'}</text>`);
-    if (s.fingers) out.push(`<text class="finger" x="${cx}" y="${bottom + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1)}">${s.fingers}</text>`);
     out.push('</g>');
     if (s.join === 'smooth') {
       from ??= cx;
@@ -69,22 +100,24 @@ export function drawStaff(steps: Step[], index: number, label: string): string {
     }
     x += u * width(s.beats);
     beats += s.beats;
+    if (beats % 4 === 0 || i === steps.length - 1) waits(x);
     if (beats % 4 === 0 && i < steps.length - 1) {
-      out.push(`<path class="bar" d="M${x + u * 0.05} ${top}V${bottom}"/>`);
+      out.push(`<path class="bar" d="M${x + u * 0.05} ${staffs[0]!.top}V${staffs.at(-1)!.top + 4 * sp}"/>`);
       x += u * 0.45;
+      bar = { from: x, used: new Set() };
     }
   });
-  return `<svg viewBox="0 0 ${w} 172" role="img" aria-label="${label}">${out.join('')}</svg>`;
+  return `<svg class="${staffs.length > 1 ? 'grand' : ''}" viewBox="0 0 ${w} ${staffs.length > 1 ? 290 : 172}" role="img" aria-label="${label}">${out.join('')}</svg>`;
 }
 
-/** Draws the part of the keyboard in use, with the wanted and held keys marked. */
-export function drawKeys(low: number, high: number, wanted: number[], held: Set<number>): string {
+/** Draws the part of the keyboard in use, with the wanted and held keys marked. Keys for the `left` hand have their own colour. */
+export function drawKeys(low: number, high: number, wanted: number[], held: Set<number>, left = new Set<number>()): string {
   while (BLACK.has(low % 12)) low--;
   while (BLACK.has(high % 12)) high++;
   const whites: number[] = [];
   for (let n = low; n <= high; n++) if (!BLACK.has(n % 12)) whites.push(n);
   const kw = 1000 / whites.length;
-  const cls = (n: number) => (held.has(n) ? ' held' : wanted.includes(n) ? ' wanted' : '');
+  const cls = (n: number) => (held.has(n) ? ' held' : wanted.includes(n) ? ` wanted${left.has(n) ? ' left' : ''}` : '');
   const w = whites.map((n, i) => `<rect class="white${cls(n)}" x="${i * kw + 1}" y="0" width="${kw - 2}" height="150" rx="6"/>${n % 12 === 0 ? `<text class="keyname" x="${(i + 0.5) * kw}" y="138">C${n / 12 - 1}</text>` : ''}`);
   const b = whites.flatMap((n, i) =>
     BLACK.has((n + 1) % 12) && n < high ? [`<rect class="black${cls(n + 1)}" x="${(i + 1) * kw - kw * 0.29}" y="0" width="${kw * 0.58}" height="92" rx="4"/>`] : []);

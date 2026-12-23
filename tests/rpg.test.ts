@@ -38,15 +38,17 @@ describe('the story', () => {
       const s = stage(r, random);
       await OPENING(s);
       let visits = 0;
-      while (!r.flags.toldMarsh && visits++ < 900) {
+      while (!r.flags.toldWood && visits++ < 1800) {
         // Only visit people who can be reached through roads that are open.
         const open: SceneId[] = ['village', ...(r.flags.mill ? ['bridge' as const] : []), ...(r.flags.mill && r.flags.lanterns && r.flags.clench ? ['hollow' as const] : []),
-          ...(r.flags.marsh ? ['landing' as const] : []), ...(r.flags.marsh && r.flags.oar ? ['reeds' as const] : []), ...(r.flags.marsh && r.flags.oar && r.flags.aloud && r.flags.murmur ? ['mere' as const] : [])];
+          ...(r.flags.marsh ? ['landing' as const] : []), ...(r.flags.marsh && r.flags.oar ? ['reeds' as const] : []), ...(r.flags.marsh && r.flags.oar && r.flags.aloud && r.flags.murmur ? ['mere' as const] : []),
+          ...(r.flags.wood ? ['grove' as const] : []), ...(r.flags.wood && r.flags.lefty ? ['ropes' as const] : []), ...(r.flags.wood && r.flags.letter && r.flags.skip ? ['crown' as const] : [])];
         const here = open.flatMap((id) => SCENES[id].actors.filter((a) => a.when?.(r) ?? true));
         await TALK[here[random(here.length)]!.id]!(s);
       }
       expect(r.flags.told).toBe(true);
       expect(r.flags.toldMarsh).toBe(true);
+      expect(r.flags.toldWood).toBe(true);
       expect(quests(r).filter((q) => /lights that|Hush|sleeps/i.test(q.title)).every((q) => q.done)).toBe(true);
       expect(quests(r)[0]!.done).toBe(true);
     }
@@ -58,7 +60,7 @@ describe('the story', () => {
     const r = newRpg();
     for (const id of Object.keys(SCENES) as SceneId[]) {
       let before = colour(id, r);
-      for (const f of ['mill', 'bird', 'flower1', 'awake', 'oar', 'hop', 'flower4', 'murmur', 'answer', 'aloud', 'mirror']) {
+      for (const f of ['mill', 'bird', 'flower1', 'awake', 'oar', 'hop', 'flower4', 'murmur', 'answer', 'aloud', 'mirror', 'lefty', 'low', 'letter', 'skip', 'flower9', 'quarrel']) {
         r.flags[f] = true;
         expect(colour(id, r)).toBeGreaterThanOrEqual(before);
         before = colour(id, r);
@@ -101,6 +103,12 @@ describe('the ground', () => {
     const foe = s.actors.find((a) => a.id === 'murmur')!;
     const around = Array.from({ length: 20 }, (_, i): Pt => [foe.at[0] + Math.cos((i * Math.PI) / 10) * foe.reach! * 0.9, foe.at[1] + (Math.sin((i * Math.PI) / 10) * foe.reach! * 0.9) / 1.3]);
     expect(new Ground(s.floor, [...s.blocks, around]).path([140, 610], [2020, 920])).toEqual([]);
+  });
+  it('keeps the way to the two bells behind the Skipper', () => {
+    const s = SCENES.ropes;
+    const foe = s.actors.find((a) => a.id === 'skip')!;
+    const around = Array.from({ length: 20 }, (_, i): Pt => [foe.at[0] + Math.cos((i * Math.PI) / 10) * foe.reach! * 0.9, foe.at[1] + (Math.sin((i * Math.PI) / 10) * foe.reach! * 0.9) / 1.3]);
+    expect(new Ground(s.floor, [...s.blocks, around]).path([150, 935], [1980, 480])).toEqual([]);
   });
   it('hides nobody behind a whole rectangle: what stands in front is traced closely', () => {
     const inside = ([x, y]: Pt, p: readonly (readonly [number, number])[]) => p.reduce((v, [ax, ay], i) => {

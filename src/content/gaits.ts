@@ -9,4 +9,7 @@ export const GAITS: Record<string, Gait> = {
   wren: { frames: 33, w: 156, h: 321, feet: 303, tall: 236, stride: 154, cadence: 0.66, start: 0.03 },
   pim: { frames: 34, w: 156, h: 270, feet: 251, tall: 236, stride: 138, cadence: 0.86, start: 0.21 },
   tib: { frames: 33, w: 146, h: 268, feet: 250, tall: 236, stride: 133, cadence: 0.9, start: 0.58 },
+  hollis: { frames: 34, w: 154, h: 271, feet: 251, tall: 236, stride: 158, cadence: 0.62, start: 0.15 },
+  quill: { frames: 33, w: 162, h: 273, feet: 253, tall: 236, stride: 165, cadence: 0.78, start: 0.39 },
+  fenn: { frames: 33, w: 154, h: 257, feet: 242, tall: 236, stride: 110, cadence: 0.52, start: 0.97 },
 };

@@ -27,7 +27,7 @@ export interface Actor {
   when?: (r: Rpg) => boolean;
 }
 export interface Exit { x: number; y: number; w: number; h: number; to: SceneId; at: Pt; label: string; needs?: string; blocked?: string }
-export type Isle = 'reach' | 'marsh';
+export type Isle = 'reach' | 'marsh' | 'wood';
 export interface SceneDef {
   id: SceneId;
   name: string;
@@ -176,11 +176,65 @@ export const SCENES: Record<SceneId, SceneDef> = {
     ],
     exits: [{ x: 0, y: 530, w: 70, h: 140, to: 'reeds', at: [1950, 870], label: 'To the Reed Walk' }],
   },
+  grove: {
+    id: 'grove', isle: 'wood', name: 'Belfry Wood', art: 'grove', cue: 'wood', arena: [1000, 640],
+    floor: [[735, 500], [780, 420], [850, 392], [960, 388], [1010, 330], [1130, 325], [1145, 400], [1190, 455], [1240, 505], [1330, 535], [1520, 530], [1650, 515], [1760, 455], [1900, 408], [2064, 372], [2064, 442], [1960, 462], [1880, 500], [1790, 535], [1740, 580], [1600, 625], [1430, 645], [1415, 760], [1360, 775], [1230, 765], [850, 765], [790, 800], [722, 800], [712, 700], [660, 680], [540, 660], [550, 635], [690, 590]],
+    blocks: [],
+    fronts: [],
+    tall: (y) => 130 + (y - 400) * 0.13,
+    lights: [[770, 262], [385, 385], [492, 390], [552, 382], [822, 252], [1224, 258], [488, 698], [673, 780]],
+    actors: [
+      { id: 'hollis', name: 'Hollis', sprite: 'hollis', at: [880, 520], strolls: [[1000, 450], [800, 620]], verb: 'Talk', size: 1.12 },
+      { id: 'fenn', name: 'Fenn', sprite: 'fenn', at: [820, 730], strolls: [[960, 720], [1000, 610]], verb: 'Talk', size: 0.84 },
+      { id: 'barto', name: 'Barto', sprite: 'barto', at: [1200, 580], strolls: [[1300, 690], [1160, 710]], verb: 'Trade', size: 1.06 },
+      { id: 'treePiano', name: 'Piano under the shingles', at: [1335, 380], stand: [1335, 550], verb: 'Play', reach: 135, area: [1240, 240, 210, 210] },
+      { id: 'skiff', name: "Tarn's boat", at: [430, 1010], stand: [745, 775], verb: 'Go aboard', reach: 100, area: [280, 830, 340, 300] },
+      { id: 'flower7', name: 'Silent flower', sprite: 'flower', at: [1600, 575], verb: 'Play to it', when: not('flower7') },
+      { id: 'flower7', name: 'Open flower', sprite: 'flowerOpen', at: [1600, 575], verb: 'Smell', when: has('flower7') },
+    ],
+    exits: [{ x: 1985, y: 350, w: 80, h: 110, to: 'ropes', at: [150, 935], label: 'To the Fallen Bells', needs: 'lefty', blocked: 'Hollis says nobody walks among the bells without a left hand. Yours is still in your pocket.' }],
+  },
+  ropes: {
+    id: 'ropes', isle: 'wood', name: 'The Fallen Bells', art: 'ropes', cue: 'wood', arena: [1090, 680],
+    floor: [[0, 900], [200, 870], [310, 845], [420, 838], [505, 808], [610, 740], [720, 710], [805, 670], [800, 610], [840, 545], [895, 505], [935, 485], [895, 420], [845, 350], [770, 312], [700, 275], [720, 245], [850, 262], [905, 300], [945, 345], [990, 410], [1030, 470], [1200, 492], [1370, 520], [1440, 585], [1560, 588], [1700, 566], [1790, 522], [1860, 495], [1960, 452], [2020, 440], [2020, 510], [1930, 535], [1800, 552], [1740, 590], [1650, 625], [1530, 640], [1480, 680], [1430, 725], [1340, 755], [1230, 765], [1080, 768], [940, 772], [760, 772], [700, 785], [620, 845], [570, 880], [500, 905], [400, 945], [200, 990], [0, 1005]],
+    blocks: [],
+    fronts: [],
+    tall: (y) => 114 + (y - 300) * 0.13,
+    lights: [[738, 552], [1494, 482]],
+    actors: [
+      { id: 'quill', name: 'Quill', sprite: 'quill', at: [1090, 590], strolls: [[1240, 560], [960, 580], [1180, 660]], verb: 'Talk', size: 0.98 },
+      { id: 'tangle', name: 'Tangle', sprite: 'tangle', at: [880, 720], verb: 'Face it', size: 0.66, float: true, reach: 100, when: not('tangle') },
+      { id: 'sulk', name: 'Sulk', sprite: 'sulk', at: [1330, 700], verb: 'Face it', size: 0.74, reach: 105, when: not('sulk') },
+      { id: 'skip', name: 'Skipper', sprite: 'skip', at: [1660, 592], verb: 'Face it', size: 0.62, bumps: true, reach: 105, when: not('skip') },
+      { id: 'flower8', name: 'Silent flower', sprite: 'flower', at: [775, 285], verb: 'Play to it', when: not('flower8') },
+      { id: 'flower8', name: 'Open flower', sprite: 'flowerOpen', at: [775, 285], verb: 'Smell', when: has('flower8') },
+    ],
+    exits: [
+      { x: 0, y: 890, w: 70, h: 130, to: 'grove', at: [1910, 440], label: 'To the clearing' },
+      { x: 1935, y: 430, w: 90, h: 110, to: 'crown', at: [150, 900], label: 'To the Two Bells', needs: 'letter', blocked: 'Quill still has a letter that nobody can read. I think we will want to know what it says before we go on.' },
+    ],
+  },
+  crown: {
+    id: 'crown', isle: 'wood', name: 'The Two Bells', art: 'crown', cue: 'crown', arena: [1080, 880],
+    floor: [[0, 850], [110, 810], [330, 785], [400, 710], [560, 690], [680, 735], [760, 830], [900, 860], [960, 785], [1010, 740], [1190, 735], [1260, 760], [1420, 760], [1530, 715], [1470, 690], [1430, 640], [1500, 600], [1640, 600], [1730, 650], [1790, 700], [1780, 740], [1690, 760], [1630, 790], [1620, 865], [1500, 880], [1370, 880], [1310, 945], [1150, 965], [900, 955], [760, 940], [660, 905], [570, 870], [520, 830], [440, 850], [430, 915], [300, 965], [0, 1010]],
+    blocks: [],
+    fronts: [{ base: 935, polys: [[[463, 801], [480, 790], [479, 786], [483, 782], [487, 786], [486, 790], [505, 803], [501, 809], [500, 833], [520, 844], [521, 854], [518, 858], [518, 866], [500, 930], [480, 935], [455, 908], [455, 855], [450, 850], [450, 840], [468, 833], [468, 808]]] }],
+    tall: (y) => 132 + (y - 600) * 0.14,
+    lights: [[322, 655], [483, 822], [1423, 920], [1682, 808], [1594, 462], [1375, 640], [375, 735], [1545, 540]],
+    actors: [
+      { id: 'quarrel', name: 'The Quarrel', sprite: 'quarrel', at: [1130, 800], stand: [1080, 910], verb: 'Face it', size: 1.75, reach: 170, when: not('quarrel') },
+      { id: 'bells', name: 'The two bells', at: [1000, 690], stand: [1080, 850], verb: 'Look up', reach: 170, area: [500, 60, 1000, 460], when: has('quarrel') },
+      { id: 'flower9', name: 'Silent flower', sprite: 'flower', at: [1640, 670], verb: 'Play to it', when: not('flower9') },
+      { id: 'flower9', name: 'Open flower', sprite: 'flowerOpen', at: [1640, 670], verb: 'Smell', when: has('flower9') },
+    ],
+    exits: [{ x: 0, y: 830, w: 70, h: 190, to: 'ropes', at: [1830, 525], label: 'To the Fallen Bells' }],
+  },
 };
 /** Where Kit carries you when it was enough for one go. */
 export const HOME: Record<Isle, { scene: SceneId; at: Pt; name: string }> = {
   reach: { scene: 'village', at: [1540, 900], name: 'the well' },
   marsh: { scene: 'landing', at: [880, 620], name: 'the landing' },
+  wood: { scene: 'grove', at: [900, 700], name: 'the clearing' },
 };
 
 export const FOES: Record<string, Foe> = {
@@ -258,7 +312,46 @@ export const FOES: Record<string, Foe> = {
       { text: 'It shows you nothing at all.', hit: 'For a moment you are not sure you are there.', answer: 'chord', answered: 'You are here. All three notes of you.' },
     ],
   },
+  tangle: {
+    id: 'tangle', name: 'Tangle', says: 'This hand! No, that hand! No, the OTHER that hand!', unrest: 85, reward: 28, likes: 'steady', likesText: 'It pulls both ropes at once. If somebody counted, it could pull them in turn.',
+    calm: 'One mitten lets go. Then the other takes hold. Left, right, left, right. It starts to giggle.',
+    intents: [
+      { text: 'It throws you a rope end. Two. Seven.', hit: 'You catch the wrong one with the wrong hand.', answer: 'steady', answered: 'One at a time, in your own time. The ropes fall into line.' },
+      { text: 'It ties your sleeves together.', hit: 'Now both hands want to go the same way.', answer: 'breathe', answered: 'You breathe out, and the knot slips open by itself.' },
+      { text: 'It asks: "Which one is left? Quick!"', hit: 'You have to think about it. Everybody does.', answer: 'melody', answered: 'You play it instead. Your hands knew all along.' },
+    ],
+  },
+  sulk: {
+    id: 'sulk', name: 'Sulk', says: 'Nobody ever picks me. It is always the other one.', unrest: 90, reward: 28, likes: 'hush', likesText: 'It is strong, and it was told so often to be quiet that it stopped. A gentle voice might reach it.',
+    calm: 'It lifts its nose from its paws. The cracked bell hums, very low, and warm as bread.',
+    intents: [
+      { text: 'It turns its back to you. The bell scrapes.', hit: 'You feel a little unwanted yourself.', answer: 'hush', answered: 'You play so gently that one ear turns round.' },
+      { text: 'It mutters: "I am slow. I am clumsy. Ask the other one."', hit: 'Your left hand believes it, for a moment.', answer: 'melody', answered: 'You play on with exactly the hand you have.' },
+      { text: 'It thumps the ground with one heavy paw.', hit: 'Everything low in you shakes.', answer: 'chord', answered: 'Three notes land just beside the thump. It sounds like a song.' },
+    ],
+  },
+  skip: {
+    id: 'skip', name: 'Skipper', says: 'This bit is boring. Skip it! Next! Next!', unrest: 90, reward: 28, likes: 'melody', likesText: 'It is made of all the pages somebody skipped. It has never heard one of them to the end.',
+    calm: 'It sits down in the middle of a page, and stays there. It wants to know how it goes on.',
+    intents: [
+      { text: 'It is about to hop over the hard part.', hit: 'You hop too. The hard part is still there when you land.', answer: 'melody', answered: 'You go through it, note by note. It was only four notes long.' },
+      { text: 'It tears off a corner and eats it.', hit: 'Was there not a rest just there?', answer: 'steady', answered: 'You count the missing beat out loud. It spits the corner out.' },
+      { text: 'It thumps its foot. Next! Next! Next!', hit: 'You start the ending before the middle is over.', answer: 'listen', answered: 'You listen to this note. Not to the next one.' },
+    ],
+  },
+  quarrel: {
+    id: 'quarrel', name: 'The Quarrel', says: 'Both hands at once! Perfectly! Now! / You cannot even do one!', unrest: 170, reward: 80, likes: 'melody', likesText: 'Two heads, and one song between them. Neither has ever waited for the other to finish.',
+    calm: 'One head sings. The other waits, and then sings it back.',
+    intents: [
+      { text: 'The bright head cries: "Everything! Together! Straight away!"', hit: 'It is far too much at once. You lose the thread.', answer: 'melody', answered: 'One hand. Then the other. That is how it always begins.' },
+      { text: 'The dark head grumbles: "Too fast. Wrong hand. I would start again."', hit: 'You start again. And again.', answer: 'steady', answered: 'You carry on, evenly, and the grumbling has to keep up.' },
+      { text: 'Both heads shout at the same time.', hit: 'You hear neither of them, and not yourself either.', answer: 'listen', answered: 'You listen to one of them, all the way through. The other falls silent.' },
+      { text: 'The great wings open, and every bell on them rings.', hit: 'Your shoulders jump up to your ears.', answer: 'breathe', answered: 'You let your shoulders fall. The bells swing out.' },
+    ],
+  },
 };
+
+export const LETTER = ['To whoever is still playing:', 'I stopped because of one wrong note. Everyone heard it. By now, I think, nobody remembers it but me.', 'Do not come looking. And if you must, bring both hands. One to ask, and one to answer.'];
 
 export interface Quest { title: string; text: string; done: boolean }
 export function quests(r: Rpg): Quest[] {
@@ -281,6 +374,17 @@ export function quests(r: Rpg): Quest[] {
           : !f.mirror ? 'Go to the Still Water, past the reeds, and look into the old mirror.'
             : !f.toldMarsh ? 'Go back to the landing and tell Tarn.' : 'The lanterns burn on every post. The marsh is awake.',
   });
+  if (f.toldMarsh) list.unshift({
+    title: 'The bells that would not agree', done: !!f.toldWood,
+    text: !f.wood ? "Two bells are ringing in a wood beyond the marsh. Tarn's boat, at the landing, can take us."
+      : !f.lefty ? 'Talk to Hollis, who keeps the bells of the wood.'
+        : !f.letter ? 'Go east to the Fallen Bells. A letter carrier is lost there.'
+          : !f.quarrel ? 'Go on to the Two Bells, and face what is arguing between them.'
+            : !f.toldWood ? 'Go back to the clearing and tell Hollis.' : 'The two bells ring in turn. The wood is awake.',
+  });
+  if (f.lowAsked) list.push({ title: 'What the floor remembers', text: f.low ? 'Fenn felt every note of it.' : 'Play low notes for Fenn, who hears them through the ground.', done: !!f.low });
+  const wood = count('flower7', 'flower8', 'flower9');
+  if (wood) list.push({ title: 'Flowers of the wood', text: `${wood} of 3 have opened. One grows in each place.`, done: wood === 3 });
   if (f.hopAsked) list.push({ title: 'Frogs out of step', text: f.hop ? 'The frogs hop in time, short and light.' : 'Help Tib teach the frogs to jump, with short notes.', done: !!f.hop });
   const marsh = count('flower4', 'flower5', 'flower6');
   if (marsh) list.push({ title: 'Flowers of the marsh', text: `${marsh} of 3 have opened. One grows in each place.`, done: marsh === 3 });
@@ -297,6 +401,12 @@ export function colour(scene: SceneId, r: Rpg): number {
     if (scene === 'landing') return 0.35 + 0.35 * on('oar') + 0.3 * on('hop', 'flower4');
     if (scene === 'reeds') return 0.3 + 0.35 * on('answer', 'aloud') + 0.35 * on('murmur', 'bellow', 'flit', 'flower5');
     return 0.3 + 0.2 * on('flower6');
+  }
+  if (SCENES[scene].isle === 'wood') {
+    if (f.quarrel) return 1;
+    if (scene === 'grove') return 0.4 + 0.3 * on('lefty') + 0.3 * on('low', 'flower7');
+    if (scene === 'ropes') return 0.35 + 0.3 * on('letter') + 0.35 * on('tangle', 'sulk', 'skip', 'flower8');
+    return 0.35 + 0.2 * on('flower9');
   }
   if (f.awake) return 1;
   if (scene === 'village') return 0.35 + 0.4 * on('mill') + 0.25 * on('bird', 'flower1');

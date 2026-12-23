@@ -4,6 +4,27 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+Chapter three, Belfry Wood: both hands.
+
+### Added
+
+- **A third isle** with three places: the clearing, the Fallen Bells and the Two Bells. Once Tarn knows about The Mirror, the boat at the landing takes you there, and back to both other isles.
+- **The left hand, then both hands in turn, then a first low note held under a tune.** The bass staff, both staves together, and rests for the hand that waits. A sign says which hand is next, and the left hand's keys have their own colour.
+- The game hears whether a low note rings on under the right hand. It tells you, and never stops the music for it.
+- **Three people**: Hollis, who keeps the bells, Quill, who carries letters, and Fenn, who hears with the feet. Each walks, talks and has something for you to play.
+- **Three creatures** (Tangle, Sulk and Skipper) and **The Quarrel**, an owl with two heads that never let each other finish.
+- A letter from Vesper, three flowers and a new ending picture.
+- Melody and steady beat bring in both hands once you have learned them. Playing with both counts for more.
+- Four pieces for the songbook, among them Frère Jacques in turn and the Largo from the New World, a charm and a coat.
+- Two new pieces of background music. In the wood, a second voice answers the first one bar later.
+
+### Fixed
+
+- The treble clef stood one line too high. It now curls around the G line.
+- On keyboards with few keys, two notes with the same letter could not be played together.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

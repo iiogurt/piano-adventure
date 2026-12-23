@@ -113,6 +113,14 @@ export class Performer {
     const steps = this.steps.slice(this.task.kind === 'ear' ? 0 : this.follow.index);
     for (const [i, s] of steps.entries()) {
       const ms = (s.beats * 60000) / this.bpm;
+      if (s.hand === 'both') {
+        const [low, ...rest] = s.notes;
+        const ring = ((s.low ?? s.beats) * 60000) / this.bpm;
+        this.timers.push(setTimeout(() => s.notes.forEach((n) => this.audio.noteOn(n, n === low ? 56 : 70)), at));
+        this.timers.push(setTimeout(() => rest.forEach((n) => this.audio.noteOff(n)), at + ms * 0.95), setTimeout(() => this.audio.noteOff(low!), at + ring * 0.96));
+        at += ms;
+        continue;
+      }
       this.timers.push(setTimeout(() => s.notes.forEach((n) => this.audio.noteOn(n, s.touch === 'soft' ? 40 : s.touch === 'loud' ? 102 : 68)), at));
       this.timers.push(setTimeout(() => s.notes.forEach((n) => this.audio.noteOff(n)), at + ms * (s.join === 'short' ? 0.3 : s.join === 'smooth' && steps[i + 1] && steps[i + 1]!.notes[0] !== s.notes[0] ? 1.03 : 0.95)));
       at += ms;
@@ -155,8 +163,10 @@ export class Performer {
         break;
       case 'step':
         this.strayHere = 0;
+        const hand = this.steps[h.index + 1]?.hand;
         // An answered request must not stay on screen.
-        this.speech = this.steps[h.index]!.pedal ? 'Clear water. On to the next chord.' : h.smooth === false ? 'A small gap. Let the old key go only when the new one sounds.'
+        this.speech = h.rang === false ? 'The low note went away. Let it ring until its time is up.' : hand && hand !== this.steps[h.index]!.hand ? { left: 'Now the left hand.', right: h.rang ? 'It rings on underneath. Lovely.' : 'Now the right hand.', both: 'Now both hands together.' }[hand]
+          : h.rang ? 'It rings on underneath. Lovely.' : this.steps[h.index]!.pedal ? 'Clear water. On to the next chord.' : h.smooth === false ? 'A small gap. Let the old key go only when the new one sounds.'
           : h.smooth ? 'Joined, like one breath.' : this.steps[h.index]!.touch === 'soft' ? 'Yes. Just like that.' : this.steps[h.index]!.touch === 'loud' ? 'Yes! That carried.' : 'Yes. Keep going.';
         this.audio.bell(note, 0.12);
         this.hooks.sing();
@@ -217,7 +227,7 @@ export class Performer {
     const t = this.task;
     this.root.innerHTML = `<div class="sheet"><div class="row between"><div><h2>${esc(t.title)}</h2><p>${esc(t.goal)}</p></div>
       ${t.phrases.length > 1 ? `<div class="progress" role="img" aria-label="Phrase ${this.phrase + 1} of ${t.phrases.length}">${t.phrases.map((_, i) => `<i class="${i < this.phrase ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>
-      <p class="kitsay"><b>Kit</b> <span id="p-speech"></span></p>
+      <p class="kitsay"><b>Kit</b> <span id="p-speech"></span><i id="p-hand" hidden></i></p>
       <div class="hud"><div id="p-staff"></div><div id="p-keys"></div></div>
       <div class="row">${t.kind === 'breathe' ? '' : `<button class="${t.kind === 'ear' ? 'main' : ''}" data-act="play">Hear it</button><button data-act="loop">Start again</button><button data-act="metronome" id="p-beat"></button><button data-act="tap">Tap tempo</button>`}<button data-act="stop">Leave</button></div></div>`;
     this.paint();
@@ -230,10 +240,21 @@ export class Performer {
     const reading = this.hooks.save().skills.Reading;
     const hint = this.showAll || task.kind === 'breathe' || this.strayHere >= (task.kind === 'ear' ? 2 : 1) || (task.kind === 'read' && reading < 0.5);
     set('p-speech', esc(this.speech));
-    set('p-staff', task.kind === 'read' ? drawStaff(steps, follow.index, `${esc(task.title)}, note ${follow.index + 1} of ${steps.length}`)
+    const hand = follow.current?.hand;
+    const sign = document.getElementById('p-hand');
+    if (sign) {
+      sign.hidden = !hand;
+      sign.className = hand ?? '';
+      sign.textContent = hand === 'both' ? 'Both hands' : hand === 'left' ? 'Left hand' : 'Right hand';
+    }
+    set('p-staff', task.kind === 'read' ? drawStaff(steps[0]!.hand ? task.phrases[this.phrase]! : steps, follow.index, `${esc(task.title)}, note ${follow.index + 1} of ${steps.length}`)
       : task.kind === 'ear' ? `<div class="echoes" role="img" aria-label="Note ${follow.index + 1} of ${steps.length}">${steps.map((_, i) => `<i class="${i < follow.index ? 'on' : i === follow.index ? 'now' : ''}"></i>`).join('')}</div>`
         : `<div class="breath ${this.breath ? 'out' : ''}"><i></i></div>`);
-    set('p-keys', drawKeys(Math.min(...all) - (Math.min(...all) % 12), Math.max(...all) + 1, hint ? follow.current?.notes ?? [] : [], this.hooks.held));
+    // With a left hand in play, middle C stays in sight, so it is clear where low is.
+    const from = Math.min(...all) - (Math.min(...all) % 12);
+    const to = Math.max(Math.max(...all) + 1, steps.some((s) => s.hand) ? Math.min(from + 19, profileById(this.hooks.save().profileId).high) : 0);
+    const wanted = follow.current?.notes ?? [];
+    set('p-keys', drawKeys(from, to, hint ? wanted : [], this.hooks.held, new Set(hand === 'left' ? wanted : hand === 'both' ? wanted.slice(0, 1) : [])));
     const beat = document.getElementById('p-beat');
     if (beat) {
       beat.textContent = `Beat, ${this.bpm} a minute`;
