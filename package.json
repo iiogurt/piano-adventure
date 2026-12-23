@@ -1,0 +1,22 @@
+{
+  "name": "the-unplayed-isles",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A story adventure that teaches beginners to play the piano",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
