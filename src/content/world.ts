@@ -27,7 +27,7 @@ export interface Actor {
   when?: (r: Rpg) => boolean;
 }
 export interface Exit { x: number; y: number; w: number; h: number; to: SceneId; at: Pt; label: string; needs?: string; blocked?: string }
-export type Isle = 'reach' | 'marsh' | 'wood' | 'peaks' | 'tide';
+export type Isle = 'reach' | 'marsh' | 'wood' | 'peaks' | 'tide' | 'palace';
 export interface SceneDef {
   id: SceneId;
   name: string;
@@ -40,6 +40,8 @@ export interface SceneDef {
   shut?: { until: string; poly: Poly };
   /** Water that moves again once a flag is set. */
   sea?: { after: string; poly: Poly };
+  /** The same place in another light, once a flag is set. */
+  later?: { after: string; art: string };
   /** Painted things that hide a figure standing behind them, traced closely, each in as many parts as it takes. */
   fronts: { polys: Poly[]; base: number }[];
   /** Height of an adult at a given y. */
@@ -370,6 +372,60 @@ export const SCENES: Record<SceneId, SceneDef> = {
     ],
     exits: [{ x: 235, y: 930, w: 125, h: 130, to: 'flats', at: [1930, 645], label: 'Back across the water' }],
   },
+  court: {
+    id: 'court', isle: 'palace', name: 'The Court of Covered Pianos', art: 'court', cue: 'palace', arena: [1000, 640],
+    floor: [[480, 800], [620, 880], [690, 870], [840, 930], [960, 880], [1020, 862], [1090, 840], [1190, 862], [1300, 890], [1440, 830], [1460, 790], [1570, 750], [1740, 690], [1830, 640], [1895, 600], [1860, 545], [1840, 480], [1720, 480], [1655, 530], [1570, 530], [1400, 500], [1300, 505], [1150, 440], [1090, 425], [1000, 400], [860, 395], [780, 405], [710, 435], [660, 475], [570, 500], [585, 595], [470, 690], [410, 710], [470, 765]],
+    blocks: [],
+    fronts: [],
+    tall: (y) => 146 + (y - 550) * 0.13,
+    lights: [[983, 157], [1314, 272]],
+    actors: [
+      { id: 'maren', name: 'Maren', sprite: 'maren', at: [1290, 610], strolls: [[1150, 540], [1420, 660]], verb: 'Talk', size: 1.04 },
+      { id: 'barto', name: 'Barto', sprite: 'barto', at: [800, 520], strolls: [[920, 480], [720, 580]], verb: 'Trade', size: 1.06 },
+      { id: 'courtPiano', name: 'The piano without its sheet', at: [1500, 420], stand: [1470, 560], verb: 'Play', reach: 105, area: [1400, 290, 230, 220] },
+      { id: 'palaceBoat', name: "Tarn's boat", at: [460, 990], stand: [545, 805], verb: 'Go aboard', reach: 100, area: [310, 870, 310, 240] },
+      { id: 'ditto', name: 'Ditto', sprite: 'ditto', at: [1130, 780], verb: 'Face it', size: 0.72, reach: 110, when: not('ditto') },
+      { id: 'flower16', name: 'Silent flower', sprite: 'flower', at: [650, 720], verb: 'Play to it', when: not('flower16') },
+      { id: 'flower16', name: 'Open flower', sprite: 'flowerOpen', at: [650, 720], verb: 'Smell', when: has('flower16') },
+    ],
+    exits: [{ x: 1710, y: 465, w: 150, h: 85, to: 'garden', at: [330, 720], label: 'Into the winter garden', needs: 'line', blocked: 'The lady with the keys is shaking her head at us. Very quietly. Let us ask her first.' }],
+  },
+  garden: {
+    id: 'garden', isle: 'palace', name: 'The Winter Garden', art: 'garden', cue: 'palace', arena: [980, 800],
+    floor: [[110, 610], [200, 570], [300, 595], [400, 625], [520, 612], [640, 612], [780, 592], [900, 545], [960, 515], [1100, 515], [1190, 545], [1290, 592], [1400, 602], [1520, 600], [1560, 640], [1640, 672], [1695, 660], [1790, 598], [1900, 650], [1870, 720], [1850, 765], [1870, 800], [1950, 830], [1880, 880], [1830, 960], [1790, 1010], [1700, 1010], [1560, 1000], [1480, 1090], [900, 1120], [640, 1110], [560, 1040], [440, 980], [330, 920], [270, 850], [170, 800], [130, 720]],
+    blocks: [],
+    fronts: [],
+    tall: (y) => 158 + (y - 700) * 0.12,
+    lights: [],
+    actors: [
+      { id: 'juno', name: 'Juno', sprite: 'juno', at: [1080, 700], strolls: [[880, 790], [1260, 800]], verb: 'Talk' },
+      { id: 'pond', name: 'The pond', at: [700, 500], stand: [760, 640], verb: 'Sit down by the water', reach: 110, area: [510, 390, 380, 200] },
+      { id: 'wag', name: 'Wag', sprite: 'wag', at: [1600, 790], verb: 'Face it', size: 0.98, reach: 120, when: not('wag') },
+      { id: 'flower17', name: 'Silent flower', sprite: 'flower', at: [500, 800], verb: 'Play to it', when: not('flower17') },
+      { id: 'flower17', name: 'Open flower', sprite: 'flowerOpen', at: [500, 800], verb: 'Smell', when: has('flower17') },
+    ],
+    exits: [
+      { x: 90, y: 560, w: 130, h: 90, to: 'court', at: [1650, 640], label: 'Back to the court' },
+      { x: 1770, y: 585, w: 140, h: 75, to: 'hall', at: [440, 830], label: 'Into the great hall', needs: 'wag', blocked: 'The heron has not finished looking at us through those little glasses. It is writing something down.' },
+    ],
+  },
+  hall: {
+    id: 'hall', isle: 'palace', name: 'The Hall Where It Happened', art: 'hall', cue: 'hall', arena: [860, 860], later: { after: 'finale', art: 'hallopen' },
+    floor: [[205, 800], [300, 748], [430, 712], [590, 652], [680, 600], [820, 515], [950, 470], [1000, 450], [1010, 495], [1055, 560], [1175, 628], [1205, 592], [1080, 538], [1095, 498], [1275, 492], [1290, 572], [1410, 584], [1570, 538], [1730, 594], [1685, 680], [1620, 692], [1440, 652], [1440, 700], [1560, 745], [1640, 765], [1790, 760], [1870, 710], [1960, 708], [2030, 780], [1960, 860], [1850, 1060], [1780, 1150], [810, 1150], [490, 1040], [390, 960], [235, 885]],
+    blocks: [],
+    fronts: [],
+    tall: (y) => 176 + (y - 650) * 0.13,
+    lights: [[1355, 400], [450, 565], [1025, 285], [1800, 480], [370, 505], [615, 400]],
+    actors: [
+      { id: 'vesper', name: 'Vesper', sprite: 'vesper', at: [1240, 560], stand: [1330, 625], verb: 'Talk', reach: 135, when: not('finale') },
+      { id: 'vesper', name: 'Vesper', sprite: 'vesper', at: [1180, 720], strolls: [[960, 680], [1330, 800]], verb: 'Talk', when: has('finale') },
+      { id: 'grand', name: 'The concert grand', at: [1460, 470], stand: [1440, 610], verb: 'Play', reach: 90, area: [1330, 340, 260, 230], when: has('finale') },
+      { id: 'hem', name: 'Hem', sprite: 'hem', at: [1130, 830], verb: 'Face it', size: 0.66, reach: 110, when: not('hem') },
+      { id: 'flower18', name: 'Silent flower', sprite: 'flower', at: [620, 860], verb: 'Play to it', when: not('flower18') },
+      { id: 'flower18', name: 'Open flower', sprite: 'flowerOpen', at: [620, 860], verb: 'Smell', when: has('flower18') },
+    ],
+    exits: [{ x: 190, y: 735, w: 100, h: 90, to: 'garden', at: [1500, 720], label: 'Back to the garden' }],
+  },
 };
 /** Where Kit carries you when it was enough for one go. */
 export const HOME: Record<Isle, { scene: SceneId; at: Pt; name: string }> = {
@@ -378,6 +434,7 @@ export const HOME: Record<Isle, { scene: SceneId; at: Pt; name: string }> = {
   wood: { scene: 'grove', at: [900, 700], name: 'the clearing' },
   peaks: { scene: 'ledge', at: [900, 640], name: "Left's ledge" },
   tide: { scene: 'quay', at: [700, 640], name: 'the harbour' },
+  palace: { scene: 'court', at: [700, 800], name: 'the court of the palace' },
 };
 
 export const FOES: Record<string, Foe> = {
@@ -566,6 +623,34 @@ export const FOES: Record<string, Foe> = {
       { text: 'It wipes out the middle of the song.', hit: 'You stand before the hole and look down.', answer: 'chord', answered: 'You lay one chord across it, and walk on.' },
     ],
   },
+  ditto: {
+    id: 'ditto', name: 'Ditto', says: 'What shall I sound like? Like you? I can do you.', unrest: 100, reward: 38, likes: 'listen', likesText: 'It can copy anybody in the world. Nobody has ever listened long enough to hear what it sounds like itself.',
+    calm: 'It opens its mouth to copy you, and something else comes out. A small, crooked, entirely new sound. It looks behind itself to see who that was.',
+    intents: [
+      { text: 'It lifts its paw exactly when you lift your hand.', hit: 'You watch yourself being watched, and lose the thread.', answer: 'steady', answered: 'You keep your own time. It stumbles, and taps along.' },
+      { text: 'It plays your last tune back at you, without one hair out of place.', hit: 'It was better than yours. It was also yours.', answer: 'listen', answered: 'You listen, and answer. Now it is a conversation.' },
+      { text: 'It goes completely smooth and shows you your own face.', hit: 'You try to look like a pianist.', answer: 'breathe', answered: 'You breathe on it. The picture mists over, and somebody draws a smile in it.' },
+    ],
+  },
+  wag: {
+    id: 'wag', name: 'Wag', says: 'Hm. Hm! I see. And you intend to do this in public?', unrest: 120, reward: 42, likes: 'melody', likesText: 'It has written about ten thousand concerts. It has not simply heard one since it bought the pencil.',
+    calm: 'It lowers the glasses. Then it lowers the pencil. "Would you mind," it asks, "if I just sat down?"',
+    intents: [
+      { text: 'It raises the opera glasses and finds your left hand.', hit: 'Your left hand has never felt so looked at.', answer: 'chord', answered: 'You give the left hand something good to hold. Let it look.' },
+      { text: 'It underlines something. Twice.', hit: 'You would very much like to know what.', answer: 'melody', answered: 'You are in the next line already. The pencil cannot keep up.' },
+      { text: 'It clears its throat, so that everyone may hear it.', hit: 'You shrink a little.', answer: 'hush', answered: 'You play so softly that it has to stop rustling to hear you.' },
+      { text: 'It quotes somebody famous. At length.', hit: 'You nod. You have stopped playing.', answer: 'steady', answered: 'The beat goes on under the quotation, and is much more interesting.' },
+    ],
+  },
+  hem: {
+    id: 'hem', name: 'Hem', says: 'Whatifeverybodylooks. Whatifnobodylooks.', unrest: 110, reward: 42, likes: 'hush', likesText: 'It used to be the curtain of this hall. It has only ever wanted to keep people safe behind it.',
+    calm: 'Its knees stop shaking. "I will hold you until it begins," it says. "And then I will open. That is what a curtain is for."',
+    intents: [
+      { text: 'Its knees shake so much that the whole floor hums.', hit: 'Now your knees are doing it too.', answer: 'breathe', answered: 'You breathe out, longer than in. The floor goes quiet.' },
+      { text: 'It pulls its wings over its eyes, and over yours.', hit: 'You cannot find middle C. It was there this morning.', answer: 'hush', answered: 'You play the smallest thing you know. There it is. There is middle C.' },
+      { text: 'It counts the empty chairs. There are so many.', hit: 'You start counting too.', answer: 'steady', answered: 'You count to four instead, and then again to four.' },
+    ],
+  },
 };
 
 export const LETTER = ['To whoever is still playing:', 'I stopped because of one wrong note. Everyone heard it. By now, I think, nobody remembers it but me.', 'Do not come looking. And if you must, bring both hands. One to ask, and one to answer.'];
@@ -608,6 +693,19 @@ export function quests(r: Rpg): Quest[] {
             : !f.blank ? 'Face The Blank, behind Right. No glowing keys this time.'
               : !f.toldPeaks ? 'Go back to the bridge. Two people are standing on it.' : 'The bridge has a middle again. The peaks are awake.',
   });
+  const palace: Quest | null = f.toldTide ? {
+    title: 'The last window', done: !!f.finale,
+    text: !f.palace ? "Somebody in the palace has opened a curtain. Tarn's boat, in the harbour, knows the way."
+      : !f.line ? 'Talk to the doorkeeper, in the court of covered pianos.'
+        : !f.byheart ? 'Go through the arch into the winter garden, and find whoever sings in there.'
+          : !f.free ? 'Sit down by the pond, and play something that nobody has ever written.'
+            : !f.wag ? 'A heron with a red pencil guards the door of the great hall. Face it.'
+              : !f.promised ? 'Climb the steps in the great hall. Somebody is standing by the piano.'
+                : !f.rehearsed ? 'Choose a piece with Vesper, and rehearse it.'
+                  : !f.hem ? 'Something small and red is trembling in front of the stage. Talk to it before the concert.'
+                    : !f.concert ? 'The chairs are full. Go up to the piano, and play for them.'
+                      : !f.finale ? 'There is one place left on the bench. Go to Vesper.' : 'All curtains are open. The isles are playing again.',
+  } : null;
   if (f.toldPeaks) list.unshift({
     title: 'The sea that stands still', done: !!f.toldTide,
     text: !f.tide ? "Below the bridge lies a sea that does not move. Tarn's boat, at Left's Ledge, can take us down."
@@ -620,9 +718,12 @@ export function quests(r: Rpg): Quest[] {
                   : !f.toldTide ? 'The tide is coming in. Go and tell Marlo, in the harbour.' : 'The boats are floating. The tide is awake.',
   });
   if (f.nima) list.push({ title: 'Signs nobody has read', text: f.signs ? 'You read three signs that were still wet. More of them are in your songbook, new every time.' : 'Read the signs that Nima paints, at first sight.', done: !!f.signs });
+  if (palace) list.unshift(palace);
   if (f.shellHeard) list.push({ title: 'What the shell remembers', text: f.shell ? 'Bright and dark are only one key apart.' : 'Hold the big shell to your ear, down on the flats, and play back what it says.', done: !!f.shell });
   const tide = count('flower13', 'flower14', 'flower15');
   if (tide) list.push({ title: 'Flowers of the tide', text: `${tide} of 3 have opened. One grows in each place.`, done: tide === 3 });
+  const last = count('flower16', 'flower17', 'flower18');
+  if (last) list.push({ title: 'Flowers of the palace', text: `${last} of 3 have opened. One grows in each place.`, done: last === 3 });
   const peaks = count('flower10', 'flower11', 'flower12');
   if (peaks) list.push({ title: 'Flowers of the peaks', text: `${peaks} of 3 have opened. One grows in each place.`, done: peaks === 3 });
   if (f.lowAsked) list.push({ title: 'What the floor remembers', text: f.low ? 'Fenn felt every note of it.' : 'Play low notes for Fenn, who hears them through the ground.', done: !!f.low });
@@ -650,6 +751,12 @@ export function colour(scene: SceneId, r: Rpg): number {
     if (scene === 'grove') return 0.4 + 0.3 * on('lefty') + 0.3 * on('low', 'flower7');
     if (scene === 'ropes') return 0.35 + 0.3 * on('letter') + 0.35 * on('tangle', 'sulk', 'skip', 'flower8');
     return 0.35 + 0.2 * on('flower9');
+  }
+  if (SCENES[scene].isle === 'palace') {
+    if (f.finale) return 1;
+    if (scene === 'court') return 0.45 + 0.35 * on('line') + 0.2 * on('ditto', 'flower16');
+    if (scene === 'garden') return 0.45 + 0.3 * on('byheart', 'free') + 0.2 * on('wag', 'flower17');
+    return 0.4 + 0.35 * on('rehearsed', 'hem', 'concert') + 0.1 * on('flower18');
   }
   if (SCENES[scene].isle === 'tide') {
     if (f.flawless) return 1;

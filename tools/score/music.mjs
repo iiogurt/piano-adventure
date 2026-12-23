@@ -62,6 +62,13 @@ const woodAnswer = [
   'r:4', 'F4:1 E4:1 D4:1 F4:1', 'G4:2 E4:1 G4:1', 'E4:2 G4:2',
 ];
 const crown = ['r:1 F5:1 E5:1 D5:1', 'F5:2 A4:2', 'G5:1.5 F5:.5 D5:2', 'E5:3 r:1', 'D5:1 F5:1 A5:2', 'G5:2 D5:2', 'F5:1 E5:1 D5:1 E5:1', 'C#5:4'];
+/** Under the theme of the village, now that it has come home: a voice that waits, and answers. */
+const palaceUnder = [
+  'G4:2 C5:2', 'C5:1 B4:1 A4:2', 'B4:2 D5:2', 'C5:2 B4:2', 'A4:2 C5:2', 'C5:1 B4:1 G4:2', 'A4:2 F4:2', 'B4:2 D5:2',
+  'A4:2 C5:2', 'C5:2 A4:2', 'C5:2 G4:2', 'B4:2 G4:2', 'C5:2 A4:2', 'B4:2 G4:2', 'A4:1 F4:1 D4:2', 'E4:2 D4:2',
+];
+/** The same tune, as somebody remembers it who has not played for a long time. */
+const hall = ['r:2 E5:1 G5:1', 'A5:2 G5:2', 'E5:3 r:1', 'D5:1 C5:1 A4:2', 'r:2 A4:1 C5:1', 'D5:2 F5:2', 'E5:2 D5:1 B4:1', 'C5:4'];
 const battle = [
   'A4:1 C5:.5 E5:.5 D5:1 C5:1', 'B4:1.5 C5:.5 A4:2', 'A4:1 C5:.5 F5:.5 E5:1 C5:1', 'B4:3 r:1',
   'E5:1 D5:.5 C5:.5 A4:2', 'G4:1 C5:1 E5:2', 'F5:1 E5:.5 D5:.5 A4:2', 'G#4:1 B4:1 E4:2',
@@ -177,6 +184,20 @@ export const CUES = {
     base: [pad('choir', 44, 52, 69), pad('slow', 42, 52, 69), bass('cello', 48), hits('celesta', '. 5 . . . . 3 .', 36)],
     tune: [line('clarinet', eyrie, 56), roll('harp', '0 . . 3 . . 2 .', 42, 59), bass('bass', 48, -12)],
     full: [line('strings', eyrie, 58), line('flute', eyrie, 44, 12), pad('horn', 40, 50, 64), roll('celesta', '. 2 . 4 . 3 . 5', 34, 69)],
+  },
+  palace: {
+    bpm: 63,
+    chords: 'Cadd9 Am7 G Gsus4 Fmaj7 C/E Dm7 G Am7 Fmaj7 C/G G Fmaj7 Em7 Dm7 Gsus4',
+    base: [pad('slow', 48, 52, 71), pad('choir', 38, 55, 72), bass('cello', 54), roll('harp', '0 . 2 . 4 . 3 2', 48, 55), hits('celesta', '. . . . 5 . . .', 32)],
+    tune: [line('oboe', theme.map((b, i) => (i < 8 ? b : 'r:4')), 58), line('clarinet', theme.map((b, i) => (i >= 8 ? b : 'r:4')), 62), line('horn', palaceUnder, 46, -12), bass('bass', 52, -12)],
+    full: [line('strings', theme, 68), line('slow', palaceUnder, 56), line('flute', theme, 44, 12), pad('horn', 46, 50, 66), roll('pizz', '0 . 2 . 3 . 2 .', 48, 55), hits('timpani', 'b . . . . . f .', 34)],
+  },
+  hall: {
+    bpm: 52,
+    chords: 'Am9 Fmaj7 Am7 Dm7 Fmaj7 Dm7 Gsus4 Cadd9',
+    base: [pad('slow', 44, 50, 67), pad('warm', 40, 50, 67), bass('cello', 48), hits('celesta', '. . . 4 . . . .', 32)],
+    tune: [line('clarinet', hall, 54), roll('harp', '0 . 2 . 3 . 2 .', 42, 57), bass('bass', 48, -12)],
+    full: [line('strings', hall, 62), line('slow', hall, 50, -12), pad('choir', 46, 55, 72), pad('horn', 42, 50, 64), roll('celesta', '. 2 . 4 . 3 . 5', 32, 69)],
   },
   battle: {
     bpm: 96,

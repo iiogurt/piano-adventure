@@ -215,7 +215,7 @@ async function boot(): Promise<void> {
   const start = $('start');
   try {
     await Promise.all([
-      view.load(Object.values(SCENES).map((s) => s.art)),
+      view.load(Object.values(SCENES).flatMap((s) => (s.later ? [s.art, s.later.art] : [s.art]))),
       audio.load((p) => ($('loading').textContent = `Tuning the piano, ${Math.round(p * 100)}%`)),
       document.fonts.load('46px "Noto Music"', '\u266A').catch(() => {}),
     ]);

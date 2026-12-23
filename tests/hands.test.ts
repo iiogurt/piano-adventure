@@ -104,6 +104,9 @@ describe('two hands', () => {
     expect([right, left, both].map((s) => [count(s, '&#119070;'), count(s, '&#119074;')])).toEqual([[1, 0], [0, 1], [1, 1]]);
     expect(count(both, 'class="rest"')).toBe(2);
     expect(drawKeys(48, 72, [48], new Set(), new Set([48]))).toContain('wanted left');
+    const pressed = drawKeys(48, 72, [], new Set([48, 50]), new Set(), new Set([48]));
+    expect(pressed.match(/held right/g)).toHaveLength(1);
+    expect(pressed.match(/held/g)).toHaveLength(2);
   });
   it('come into encounters only once they were learned, and then count for more', () => {
     const skills = newSkills();

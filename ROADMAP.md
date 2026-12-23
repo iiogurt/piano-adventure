@@ -57,13 +57,20 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner can play Ode to Joy with both hands and no help on screen, and reads a new five-note line at the first try. *Not done yet.*
 
-## 0.10 The Glass Tide (this version)
+## 0.10 The Glass Tide (done)
 
 - The fifth playable isle, brought forward: chords and changes, major and minor, the pedal, a tune over chords, and playing on after a mistake.
 
 **Check:** a beginner can play a song with three chords in the left hand, changes the pedal without blurring, and does not stop at a wrong note. *Not done yet.*
 
-## 0.11 One finished place
+## 0.11 Vesper's Palace (this version)
+
+- The last isle of the story, brought forward: a long line, playing by heart, making something up, a concert and a duet.
+- Free play, and takes saved as MIDI files.
+
+**Check:** a beginner plays a whole piece for somebody else, with a mistake in it, and does not stop. *Not done yet.*
+
+## 0.12 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -72,17 +79,13 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.12 First Light Valley
+## 0.13 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
 - Tests with five complete beginners.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
-
-## 0.13 The last isle
-
-- Vesper's Palace, free play and recordings to share
 
 ## 0.14 Beta
 
@@ -96,4 +99,4 @@ Complete story, seven isles, about 40 pieces and a store page.
 
 ## Later
 
-Import your own MIDI pieces, duets with a friend, new isles by style (blues, film, folk).
+Duets with a friend, recordings as sound, new isles by style (blues, film, folk).

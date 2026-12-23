@@ -4,7 +4,7 @@ import { harmonise, readChords } from '../src/core/harmony';
 import { fitToKeys, lowsOf, type Step } from '../src/core/phrase';
 import { parseSave } from '../src/core/save';
 import { newSkills } from '../src/core/skills';
-import { ownSteps, readMidiFile, toPhrases } from '../src/core/smf';
+import { ownSteps, readMidiFile, toPhrases, writeMidiFile } from '../src/core/smf';
 import { advice, judge, onsets, STANDARDS, starsOf, type Hit } from '../src/core/take';
 import { DEFAULT_TOUCH } from '../src/core/touch';
 
@@ -108,7 +108,7 @@ describe('playing in time', () => {
 
 describe('songs', () => {
   it('has a chord for every written bar', () => {
-    for (const { task: t } of SONGBOOK) t.chords?.forEach((c, i) => expect(readChords(c).length, t.title).toBe(t.phrases[i]!.reduce((a, s) => a + s.beats, 0) / (t.meter ?? 4)));
+    for (const { task: t } of SONGBOOK) if (t.kind !== 'free') t.chords?.forEach((c, i) => expect(readChords(c).length, t.title).toBe(t.phrases[i]!.reduce((a, s) => a + s.beats, 0) / (t.meter ?? 4)));
   });
   it('finds plain chords for a tune', () => {
     expect(harmonise(tune('C1 E3 G5 E3 G5 B4 D2 G5'), 4)).toEqual([{ root: 0, minor: false }, { root: 7, minor: false }]);
@@ -157,5 +157,14 @@ describe('own songs', () => {
     expect(s.own).toEqual([good]);
     expect(s.stars).toEqual({ king: 3 });
     expect(s.standard).toBe('normal');
+  });
+});
+
+describe('keeping a take', () => {
+  it('writes a file that music programs, and this game, can read', () => {
+    const keys = [60, 64, 67, 72];
+    const f = readMidiFile(writeMidiFile('My take', keys.flatMap((note, i) => [{ ms: i * 20000, note, velocity: 80 }, { ms: i * 20000 + 500, note, velocity: 0 }]), [{ ms: 250, down: true }, { ms: 750, down: false }]));
+    expect(f).toMatchObject({ title: 'My take', bpm: 120 });
+    expect(f.parts[0]!.notes).toEqual(keys.map((note, i) => ({ start: i * 40, beats: 1, note })));
   });
 });

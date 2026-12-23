@@ -67,7 +67,7 @@ They are what stops real people from practising. You never destroy them. You wak
 4. **Belfry Wood.** Each bell holds a line of a letter by Vesper, written for two hands. The great bells interrupt each other, until The Quarrel learns to take turns. (Chapter three in the prototype.)
 5. **Twin Peaks.** The twins Left and Right held up a bridge by playing together every morning, until somebody called one of them "only the accompaniment". You lay the middle of the bridge again with two hands. Midpoint: Kit goes silent, the keys stay dark, and you learn to go on without help. The Blank forgets everything, except what hands know. (Chapter four in the prototype.)
 6. **The Glass Tide.** The sea stopped to think in the middle of a wave, because it was only ever played to perfectly, and in the end not at all. Harmony makes it water again. The Flawless, once the counter of Vesper's wrong notes, tears holes into the page while you play. You play on, and it hears an ending for the first time. (Chapter five in the prototype.)
-7. **Vesper's Palace.** No final fight. You play a whole piece, with your mistakes, for someone who is afraid of them. Then Vesper plays a wrong note, laughs, and the two of you finish the song together.
+7. **Vesper's Palace.** No final fight. You play a whole piece, with your mistakes, for someone who is afraid of them. Then Vesper plays a wrong note, laughs, and the two of you finish the song together. On the way, Maren teaches a line that goes somewhere, and Juno takes the page away. Ditto, Wag and Hem are what stands between a player and an audience: copying others, being judged, and stage fright. (Chapter six in the prototype.)
 
 ## What you learn
 
@@ -81,7 +81,7 @@ They are what stops real people from practising. You never destroy them. You wak
 | 6 The Glass Tide | Chords, changes, major and minor by ear, pedal, a tune over chords, playing on after a mistake | Scarborough Fair, Waves, Amazing Grace |
 | 7 Vesper's Palace | Phrasing, memory, improvising, performing | Your choice of three complete pieces |
 
-Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.12.
+Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.13.
 
 ### Skill to gameplay
 
@@ -143,6 +143,8 @@ The right answer keeps your courage. A move works once you have played it well e
 | The whole piece | All phrases in one go. The weakest phrase can be practised again |
 
 **The standard.** Each note earns up to 1: full within about 110 to 170 milliseconds of the beat, half within twice that, a little beyond. Each extra note costs 0.4. The sum over all notes has to reach 60% (Gentle), 75% (Normal) or 88% (Strict). A steady delay of up to 120 milliseconds, from the player or the equipment, is taken out first. A slower speed passes too. After two takes far below the standard, the beat gets slower by itself.
+
+**By heart.** The page is shown while you hear a piece and find its notes. In time, it is gone. **The concert** is one take of a piece already learned to the standard: no marks on the way, and 60% is enough, because getting to the end is what it teaches. **Free play** is never judged.
 
 **Stars.** One for passing, two from 86%, three from 95% at full speed. New stars earn echoes.
 

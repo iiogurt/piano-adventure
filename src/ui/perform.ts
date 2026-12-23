@@ -35,9 +35,13 @@ interface Hooks {
   say: (text: string) => void;
 }
 /** Hear it, find the notes, play it in time. A song ends with all its phrases in one go. */
-type Stage = 'hear' | 'learn' | 'play' | 'result' | 'breathe';
+type Stage = 'hear' | 'learn' | 'play' | 'result' | 'breathe' | 'free';
 const SPEEDS = [0.5, 0.65, 0.8, 1];
 const WHOLE = -1;
+/** What may be tried while making something up, every two bars. */
+const IDEAS = ['Three or four notes. Like asking a question.', 'And now an answer. It may begin the same way.', 'Leave a hole. Let the strings talk for a moment.', 'Say your best bit again. It gets better when it comes back.', 'Go somewhere high.', 'Very quietly now. As if it were a secret.', 'One long note. Then another.', 'Look for the way home. It is often a C.'];
+/** So many notes make a little piece. */
+const ENOUGH = 8;
 
 /** The one place where music is played: quests, encounters and the songbook all come here. */
 export class Performer {
@@ -99,7 +103,7 @@ export class Performer {
     });
     // A hidden page slows its timers, and nobody can play in time against that.
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.active && (this.stage === 'play' || this.stage === 'hear') && !this.waiting) this.learn('Welcome back. Find the notes, or play it when you are ready.');
+      if (document.hidden && this.active && (this.stage === 'play' || this.stage === 'hear') && !this.waiting) this.task.recital ? this.play('Welcome back. Begin again when you like.') : this.learn('Welcome back. Find the notes, or play it when you are ready.');
     });
   }
   get active(): boolean {
@@ -115,7 +119,9 @@ export class Performer {
     return 60000 / this.bpm;
   }
   private get standard() {
-    return STANDARDS[this.hooks.save().standard];
+    const s = STANDARDS[this.hooks.save().standard];
+    // It was learned to the full standard before. In front of people, getting to the end is what counts.
+    return this.task.recital ? { ...s, need: Math.min(s.need, 0.6) } : s;
   }
   /** Every phrase was passed, so the whole piece may be tried. */
   private get ready(): boolean {
@@ -148,12 +154,25 @@ export class Performer {
       return done;
     }
     const p = profileById(this.hooks.save().profileId);
+    if (task.kind === 'free') {
+      this.steps = fitToKeys(task.phrases[0]!, p.low, p.high);
+      this.speed = 1;
+      this.waiting = true;
+      this.stage = 'free';
+      this.speech = task.opening ?? 'All glowing keys fit together.';
+      this.render();
+      return done;
+    }
     const flat = fitToKeys(task.phrases.flat(), p.low, p.high);
     let n = 0;
     this.all = task.phrases.map((ph) => flat.slice(n, (n += ph.length)));
     this.chords = this.all.map((ph, i) => (task.chords?.[i] ? readChords(task.chords[i]!) : harmonise(ph, this.meter)));
     const opening = task.opening ? `${task.opening} ` : '';
-    if (task.sight) this.phraseBegins(0, opening);
+    if (task.recital) {
+      this.got = this.all.length;
+      this.choose(WHOLE);
+      this.play(`${opening}Whenever you are ready. Your first note starts it.`);
+    } else if (task.sight) this.phraseBegins(0, opening);
     else if (this.all.length > 1) {
       this.choose(WHOLE);
       this.hear(`${opening}This is the whole piece. Just listen.`, 1);
@@ -197,9 +216,9 @@ export class Performer {
   /** What comes after listening. */
   private heard(): void {
     if (this.phrase === WHOLE) {
-      if (this.ready) this.play('Now you, the whole piece. Your first note starts the beat.');
+      if (this.ready) this.play(this.task.memory ? 'Now you, the whole piece, by heart. Your first note starts the beat.' : 'Now you, the whole piece. Your first note starts the beat.');
       else this.phraseBegins(0, `Now in small pieces. Phrase 1 of ${this.all.length}.`);
-    } else if (this.known.has(this.key)) this.play('You know this one. Your first note starts the beat.');
+    } else if (this.known.has(this.key)) this.play(this.task.memory ? 'You know this one by heart. Your first note starts the beat.' : 'You know this one. Your first note starts the beat.');
     else this.learn(this.task.kind === 'ear' ? 'Now find it on the keys. Take all the time you need.' : 'Find the notes, in your own time. Nothing is counted yet.');
   }
 
@@ -257,6 +276,11 @@ export class Performer {
     this.tries++;
     if (!this.early.length) this.early = this.take;
     this.passed = v.score >= need;
+    if (this.task.recital) {
+      this.enter('result', this.passed ? 'The last note hangs in the air. Nobody moves yet.' : 'It came apart on the way. Nobody has left. Breathe out, and begin again when you like.', v);
+      if (this.passed) this.timers.push(setTimeout(() => this.onward(), 2200));
+      return;
+    }
     const share = `${Math.round(v.score * 100)}%`;
     if (this.passed) {
       this.known.add(this.key);
@@ -319,7 +343,7 @@ export class Performer {
     const { audio } = this;
     const { clicks, band } = this.hooks.save();
     const chords = this.phrase === WHOLE ? this.chords.flat() : this.chords[this.phrase]!;
-    this.band.start(audio.ctx.currentTime + lead, beatMs / 1000, { from, clicks, beats: this.at.at(-1)!, meter: this.meter, groove: band ? this.task.groove ?? 'calm' : 'none', chords });
+    this.band.start(audio.ctx.currentTime + lead, beatMs / 1000, { from, clicks, beats: this.at.at(-1)!, meter: this.meter, groove: this.task.duet ? 'duet' : band ? this.task.groove ?? 'calm' : 'none', chords });
     const draw = () => {
       if (!this.active || (this.stage !== 'play' && this.stage !== 'hear')) return;
       this.frame = requestAnimationFrame(draw);
@@ -334,7 +358,7 @@ export class Performer {
     // The page turns a moment early, while the last note rings.
     const last = this.steps[index]!.beats >= 2 ? 1 : 0.4;
     const page = this.pageOf(Math.max(0, beat + last));
-    const marks = this.stage === 'play' && beat > 0 ? this.look(beat * this.beatMs).marks : undefined;
+    const marks = this.stage === 'play' && beat > 0 && !this.task.recital ? this.look(beat * this.beatMs).marks : undefined;
     // While playing, the next key lights up a little before its time.
     const next = this.stage === 'play' ? Math.max(this.firstStep, this.at.slice(0, -1).findLastIndex((b) => b <= beat + 0.3)) : index;
     const drawn = `${next}|${page}|${marks?.join('')}|${beat < 0}`;
@@ -385,6 +409,7 @@ export class Performer {
       if (this.active) this.paint();
       return;
     }
+    if (this.stage === 'free') return this.invent(i, now);
     const rested = now - this.lastKey > 700;
     if (i.type === 'noteOn') this.lastKey = now;
     // Whoever knows the phrase need not listen to the end, and a new try starts with the first note.
@@ -436,7 +461,8 @@ export class Performer {
 
   action(a: string): void {
     if (a === 'stop') return this.end(null);
-    if (this.stage === 'breathe' || (this.stage === 'result' && this.passed)) return;
+    if (a === 'enough' && this.stage === 'free') return this.close();
+    if (this.stage === 'breathe' || this.stage === 'free' || (this.stage === 'result' && this.passed)) return;
     if (a === 'metronome') this.hooks.save().clicks = !this.hooks.save().clicks;
     else if (a === 'play') this.hear('Listen.');
     else if (a === 'skip') this.heard();
@@ -461,6 +487,37 @@ export class Performer {
     if (this.stage === 'play') this.play(`${this.bpm} beats a minute. Your first note starts the beat.`);
     else if (this.stage === 'hear' && this.phrase !== WHOLE) this.hear(`${this.bpm} beats a minute.`);
     else this.controls();
+  }
+
+  /** Making something up: every note is welcome, and none is weighed. */
+  private invent(i: GameInput, now: number): void {
+    this.take.push({ ms: now, input: i });
+    if (i.type === 'noteOn') {
+      this.tries++;
+      this.hooks.sing();
+      if (this.waiting) {
+        this.waiting = false;
+        this.around(now, 0);
+      }
+      if (this.tries === ENOUGH) this.controls();
+    }
+    this.paint();
+  }
+  /** Once around the chords, and again until there is something to end. */
+  private around(t0: number, round: number): void {
+    const chords = readChords(this.task.chords![0]!);
+    const bar = this.beatMs * this.meter;
+    const long = chords.length * bar;
+    this.band.start(this.audio.ctx.currentTime + (t0 - performance.now()) / 1000, this.beatMs / 1000, { from: 0, clicks: false, beats: chords.length * this.meter, meter: this.meter, groove: 'free', chords });
+    for (let k = 0; k < chords.length / 2; k++) this.timers.push(setTimeout(() => {
+      this.speech = IDEAS[(round * 4 + k) % IDEAS.length]!;
+      this.paint();
+    }, t0 + k * 2 * bar + (round || k ? 0 : 2500) - performance.now()));
+    this.timers.push(setTimeout(() => (round > 0 && this.tries >= ENOUGH ? this.close() : this.around(t0 + long, round + 1)), t0 + long - 120 - performance.now()));
+  }
+  private close(): void {
+    if (this.tries < ENOUGH) return;
+    this.end({ quality: 0.8, score: 1, stars: 3, even: null });
   }
 
   private breathe(i: GameInput, now: number): void {
@@ -520,7 +577,7 @@ export class Performer {
           this.twice = this.key;
           this.timers.push(setTimeout(() => this.learn(this.speech), 700));
         } else {
-          this.speech = 'Those are the notes. Now play them in time. Your first note starts the beat.';
+          this.speech = this.task.memory ? 'You have it. Now I take the page away. Hum it once, then play it. Your first note starts the beat.' : 'Those are the notes. Now play them in time. Your first note starts the beat.';
           this.timers.push(setTimeout(() => this.play(this.speech), 350));
         }
         break;
@@ -549,12 +606,13 @@ export class Performer {
 
   private render(): void {
     const t = this.task;
-    const dots = this.all.length > 1 && this.stage !== 'breathe';
+    const own = this.stage === 'breathe' || this.stage === 'free';
+    const dots = this.all.length > 1 && !own;
     const done = this.got;
     const steps: [Stage, string][] = [['hear', 'Hear it'], ['learn', 'Find the notes'], ['play', 'Play it in time']];
     const here = this.stage === 'result' ? 2 : steps.findIndex(([s]) => s === this.stage);
-    this.root.innerHTML = `<div class="sheet" data-stage="${this.stage}"><div class="row between"><div><h2>${esc(t.title)}${dots && this.phrase !== WHOLE ? `, phrase ${this.phrase + 1}` : ''}</h2>${this.stage === 'breathe' ? `<p>${esc(t.goal)}</p>` : `<ol class="stages">${steps.map(([, name], i) => `<li class="${i === here ? 'at' : i < here ? 'done' : ''}" ${i === here ? 'aria-current="step"' : ''}>${name}</li>`).join('')}</ol>`}</div>
-      <div>${this.verdict ? this.score(this.verdict) : this.stage === 'play' || this.stage === 'hear' ? `<div class="count" id="p-count" aria-hidden="true">${'<i></i>'.repeat(this.meter)}</div>` : ''}
+    this.root.innerHTML = `<div class="sheet" data-stage="${this.stage}"><div class="row between"><div><h2>${esc(t.title)}${dots && this.phrase !== WHOLE ? `, phrase ${this.phrase + 1}` : ''}</h2>${own || t.recital ? `<p>${esc(t.goal)}</p>` : `<ol class="stages">${steps.map(([, name], i) => `<li class="${i === here ? 'at' : i < here ? 'done' : ''}" ${i === here ? 'aria-current="step"' : ''}>${name}</li>`).join('')}</ol>`}</div>
+      <div>${t.duet && !own ? '<small>Low notes: Vesper</small>' : ''}${this.verdict && !t.recital ? this.score(this.verdict) : this.stage === 'play' || this.stage === 'hear' ? `<div class="count" id="p-count" aria-hidden="true">${'<i></i>'.repeat(this.meter)}</div>` : ''}
       ${dots ? `<div class="progress" role="img" aria-label="${done} of ${this.all.length} phrases passed">${this.all.map((_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div></div>
       <p class="kitsay"><b>${t.dark ? 'Ilo' : 'Kit'}</b> <span id="p-speech"></span><i id="p-hand" hidden></i></p>
       <div class="hud"><div id="p-staff"></div><div id="p-keys"></div></div>
@@ -574,24 +632,29 @@ export class Performer {
     const intro = this.phrase === WHOLE && !this.ready;
     const speed = intro ? '' : `<span class="row" role="group" aria-label="Speed">${SPEEDS.map((s) => `<button data-act="speed${s}" aria-pressed="${Math.abs(s - this.speed) < 0.02}">${Math.round(s * 100)}%</button>`).join('')}<small>${this.bpm} beats a minute</small></span>`;
     const list = stage === 'breathe' || (stage === 'result' && this.passed) ? []
+      : stage === 'free' ? (this.tries >= ENOUGH ? [b('enough', 'That was my song', true)] : [])
+      : this.task.recital ? [b('loop', stage === 'result' ? 'Begin again' : 'Start again', stage === 'result')]
       : stage === 'hear' ? [b('skip', intro ? 'Skip' : 'I have heard it', true)]
         : stage === 'learn' ? [b('time', 'Play it in time', true), b('play', 'Hear it')]
           : stage === 'play' ? [b('loop', 'Start again'), b('play', 'Hear it'), ...(this.phrase === WHOLE ? [] : [b('learn', 'Find the notes')])]
             : [b('loop', 'Try again', true), b('play', 'Hear it'), this.phrase === WHOLE ? b('weak', `Practise phrase ${this.weakest() + 1}`) : b('learn', 'Find the notes')];
-    el.innerHTML = `${list.join('')}${list.length ? speed : ''}${b('stop', 'Leave')}`;
+    el.innerHTML = `${list.join('')}${list.length && stage !== 'free' && !this.task.recital ? speed : ''}${b('stop', 'Leave')}`;
   }
   /** Whether the wanted key lights up. Help fades as reading grows: later on, only after a miss. */
   private get helps(): boolean {
     const { task, stage } = this;
     const quiet = task.dark || task.sight;
+    if (stage === 'free') return true;
+    if (task.memory && stage === 'play') return this.showAll || (this.waiting && this.strayHere >= 2);
     return this.showAll || stage === 'breathe' || (stage === 'hear' && !task.dark) || ((stage === 'learn' || this.waiting) && this.strayHere >= (task.kind === 'ear' || quiet ? 2 : 1))
       || (task.kind === 'read' && !quiet && this.hooks.save().skills.Reading < 0.5);
   }
-  private paint(index = this.stage === 'learn' ? this.follow.index : this.waiting ? this.firstStep : -1, page = this.phrase === WHOLE ? 0 : this.phrase, marks: Mark[] | undefined = this.verdict?.marks): void {
+  private paint(index = this.stage === 'learn' ? this.follow.index : this.waiting ? this.firstStep : -1, page = this.phrase === WHOLE ? 0 : this.phrase, marks: Mark[] | undefined = this.task.recital ? undefined : this.verdict?.marks): void {
     const set = (id: string, html: string) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     const { task, stage } = this;
     const breathe = stage === 'breathe';
-    const [from, to] = breathe ? [0, this.steps.length] : this.range(page);
+    const free = stage === 'free';
+    const [from, to] = breathe || free ? [0, this.steps.length] : this.range(page);
     const steps = this.steps.slice(from, to);
     const i = index - from;
     const now = steps[i] ?? (stage === 'play' ? steps[0] : undefined);
@@ -607,14 +670,18 @@ export class Performer {
     const some = marks?.slice(from, to);
     const shown = steps[0]!.hand ? task.phrases[page]! : steps;
     if (breathe) set('p-staff', `<div class="breath ${this.breath ? 'out' : ''}"><i></i></div>`);
-    else if (task.kind === 'ear') set('p-staff', `<div class="echoes" role="img" aria-label="Note ${i + 1} of ${steps.length}">${steps.map((_, k) => `<i class="${some && some[k] !== 'wait' ? { good: 'right', early: 'off', late: 'off', missed: 'missed', wait: '' }[some[k]!] : k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</div>`);
+    else if (free) set('p-staff', `<div class="breath ${this.waiting ? '' : 'out'}"><i></i></div>`);
+    else if (task.kind === 'ear' || (task.memory && stage === 'play')) set('p-staff', `<div class="echoes" role="img" aria-label="Note ${i + 1} of ${steps.length}">${steps.map((_, k) => `<i class="${some && some[k] !== 'wait' ? { good: 'right', early: 'off', late: 'off', missed: 'missed', wait: '' }[some[k]!] : k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</div>`);
     else set('p-staff', drawStaff(task.dark && !hint ? shown.map(({ fingers: _, lowFinger: __, ...s }) => s) : shown, i, `${esc(task.title)}, note ${i + 1} of ${steps.length}`, { meter: this.meter, ...(some && { marks: some }), words: stage === 'result' }));
     // The same stretch of keys for the whole piece, so nothing jumps while playing.
     const every = this.steps.flatMap((s) => s.notes);
     const low = Math.min(...every) - (Math.min(...every) % 12);
     // With a left hand in play, middle C stays in sight, so it is clear where low is.
     const high = Math.max(Math.max(...every) + 1, this.steps.some((s) => s.hand) ? Math.min(low + 19, profileById(this.hooks.save().profileId).high) : 0);
-    const wanted = now?.notes ?? [];
-    set('p-keys', drawKeys(low, high, hint ? wanted : [], this.hooks.held, new Set(hand === 'left' ? wanted : hand === 'both' ? lowsOf(now!) : [])));
+    const wanted = free ? this.steps[0]!.notes : now?.notes ?? [];
+    // A key that belongs to what is being played right now lights up green, any other one does not.
+    const right = breathe || free ? this.hooks.held : new Set((index < 0 ? this.steps : this.steps.slice(Math.max(0, index - 2), index + (stage === 'play' ? 2 : 1))).flatMap((s) => s.notes));
+    this.steps.slice(0, Math.max(0, index)).forEach((s, k) => s.low && this.at[k]! + s.low >= (this.at[index] ?? 0) && lowsOf(s).forEach((n) => right.add(n)));
+    set('p-keys', drawKeys(low, high, hint ? wanted : [], this.hooks.held, new Set(hand === 'left' ? wanted : hand === 'both' ? lowsOf(now!) : []), right));
   }
 }

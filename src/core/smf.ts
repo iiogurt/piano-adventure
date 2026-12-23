@@ -143,3 +143,24 @@ export function toPhrases(file: MidiFile, part: Part, from: number, bars: number
 }
 
 export const ownSteps = (p: [number, number][]): Step[] => p.map(([note, beats]) => ({ notes: note ? [note] : [], beats }));
+
+/** Writes what was played as a MIDI file, for any music program. `ms` is counted from the first event. */
+export function writeMidiFile(title: string, events: { ms: number; note: number; velocity: number }[], pedal: { ms: number; down: boolean }[] = []): Uint8Array {
+  const PER_BEAT = 480; // at 120 beats a minute, so one tick is 60 / 57.6 ms
+  const size = (n: number): number[] => (n < 128 ? [n] : [...size(n >> 7).map((b) => b | 128), n & 127]);
+  const name = [...new TextEncoder().encode(title)].slice(0, 100);
+  const all = [
+    ...events.map((e) => ({ ms: e.ms, bytes: [e.velocity ? 0x90 : 0x80, e.note, e.velocity] })),
+    ...pedal.map((e) => ({ ms: e.ms, bytes: [0xb0, 64, e.down ? 127 : 0] })),
+  ].sort((a, b) => a.ms - b.ms);
+  let at = 0;
+  const track = [0, 0xff, 3, ...size(name.length), ...name, 0, 0xff, 0x51, 3, 7, 0xa1, 0x20];
+  for (const e of all) {
+    const tick = Math.max(at, Math.round((e.ms * PER_BEAT) / 500));
+    track.push(...size(tick - at), ...e.bytes);
+    at = tick;
+  }
+  track.push(0, 0xff, 0x2f, 0);
+  const four = (n: number) => [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return new Uint8Array([0x4d, 0x54, 0x68, 0x64, ...four(6), 0, 0, 0, 1, PER_BEAT >> 8, PER_BEAT & 255, 0x4d, 0x54, 0x72, 0x6b, ...four(track.length), ...track]);
+}

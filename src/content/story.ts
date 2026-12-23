@@ -2,7 +2,7 @@ import type { ItemId, Path, SceneId } from '../core/rpg';
 import type { QuestTaskId } from './tasks';
 import { LETTER, type Isle } from './world';
 
-export type Speaker = 'kit' | 'ilo' | 'brill' | 'barto' | 'pim' | 'senn' | 'later' | 'tarn' | 'wren' | 'tib' | 'mirror' | 'hollis' | 'quill' | 'fenn' | 'quarrel' | 'lin' | 'rin' | 'nima' | 'blank' | 'marlo' | 'nerea' | 'perrin' | 'flawless' | 'tale';
+export type Speaker = 'kit' | 'ilo' | 'brill' | 'barto' | 'pim' | 'senn' | 'later' | 'tarn' | 'wren' | 'tib' | 'mirror' | 'hollis' | 'quill' | 'fenn' | 'quarrel' | 'lin' | 'rin' | 'nima' | 'blank' | 'marlo' | 'nerea' | 'perrin' | 'flawless' | 'maren' | 'juno' | 'vesper' | 'tale';
 /** What a scene of the story may do. The game provides it, and the story stays plain text and choices. */
 export interface Stage {
   has(flag: string): boolean;
@@ -12,6 +12,10 @@ export interface Stage {
   ask(who: Speaker, text: string, ...answers: string[]): Promise<number>;
   /** Resolves with the quality from 0 to 1, or null when the player walked away. */
   play(task: QuestTaskId): Promise<number | null>;
+  /** The whole piece in front of people, in one go. */
+  concert(task: QuestTaskId): Promise<number | null>;
+  /** Somebody else plays Vesper's song, once, with a slip in it. Resolves when it is over. */
+  slip(): Promise<void>;
   fight(foe: string): Promise<'calm' | 'rest' | 'left'>;
   give(echoes: number, item?: ItemId): Promise<void>;
   lean(path: Path): void;
@@ -36,8 +40,8 @@ export const OPENING: Scene = async (s) => {
   await s.say('kit', 'The mill has gone quiet. Come, let us find Oma Brill. She is the one with the flour and the opinions.');
 };
 
-const FLOWER: Record<string, string> = { flower1: 'C, E and G. Three keys, and the whole square smells of spring.', flower2: 'It heard you. More than that, it understood you.', flower3: 'So quiet that only the flower noticed. And it was enough.', flower4: 'It breathed in when you did. I saw it.', flower5: 'You hummed back! It has been waiting for somebody to hum back.', flower6: 'It heard THAT. So did half the marsh. Good.', flower7: 'A left-handed flower! There are not many who bother to look for those.', flower8: 'High, low. It turned its head for each of them, did you see?', flower9: 'Two hands, one breath. Ilo. You just did the thing.', flower10: 'Thumb and thumb. It opened on both sides at once.', flower11: 'You heard two notes in one. Most ears only catch the upper one.', flower12: 'It grew up here on purpose, so that somebody would have to reach.', flower13: 'Three petals, all in the same moment. Not one of them waited to be asked.', flower14: 'A dark one. Not sad! Just dark. Like a good evening.', flower15: 'You counted through the hole. It was holding its breath the whole time, and so was I.' };
-const flower = (id: `flower${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15}`): Scene => async (s) => {
+const FLOWER: Record<string, string> = { flower1: 'C, E and G. Three keys, and the whole square smells of spring.', flower2: 'It heard you. More than that, it understood you.', flower3: 'So quiet that only the flower noticed. And it was enough.', flower4: 'It breathed in when you did. I saw it.', flower5: 'You hummed back! It has been waiting for somebody to hum back.', flower6: 'It heard THAT. So did half the marsh. Good.', flower7: 'A left-handed flower! There are not many who bother to look for those.', flower8: 'High, low. It turned its head for each of them, did you see?', flower9: 'Two hands, one breath. Ilo. You just did the thing.', flower10: 'Thumb and thumb. It opened on both sides at once.', flower11: 'You heard two notes in one. Most ears only catch the upper one.', flower12: 'It grew up here on purpose, so that somebody would have to reach.', flower13: 'Three petals, all in the same moment. Not one of them waited to be asked.', flower14: 'A dark one. Not sad! Just dark. Like a good evening.', flower15: 'You counted through the hole. It was holding its breath the whole time, and so was I.', flower16: 'It opened the way a sentence does. And then it closed its mouth and looked pleased.', flower17: 'You kept it! In your head! It is a flower with a page, and now you are a person with a flower.', flower18: 'That was the last one, Ilo. The very last silent flower. Listen to it.' };
+const flower = (id: `flower${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18}`): Scene => async (s) => {
   if (s.has(id)) return s.say('kit', 'Still open. Still showing off.');
   if ((await s.play(id)) === null) return;
   s.set(id);
@@ -102,6 +106,75 @@ const waterBack: Scene = async (s) => {
   s.picture(null);
   await s.say('kit', 'Did you see? The curtain! Somebody is listening, Ilo. Somebody has been listening the whole time. We go there last. And we take all of our wrong notes along.');
 };
+/** The pieces for the concert, with the flag that says which one was chosen. */
+const PIECES = [['pieceOde', 'Ode to Joy'], ['pieceFair', 'Scarborough Fair'], ['pieceGrace', 'Amazing Grace']] as const;
+const chosen = (s: Stage) => PIECES.find(([id]) => s.has(id)) ?? PIECES[0];
+
+/** The rehearsal: Vesper listens from the dark, and lets the player choose. */
+const rehearse: Scene = async (s) => {
+  const a = await s.ask('vesper', 'Choose one. Whole. I will stand over here, and I will not say anything clever.', 'Ode to Joy, with low bells.', 'Scarborough Fair, on long waves.', 'Amazing Grace, slowly.', 'I need a little more time.');
+  if (a === 3) return s.say('vesper', 'So did I. Take less of it than I took.');
+  const [id, name] = PIECES[a]!;
+  const q = await s.play(id);
+  if (q === null) return s.say('vesper', 'You stopped. I know about stopping. You may start again, you know. I had forgotten that part.');
+  s.set(id);
+  s.set('rehearsed');
+  s.tick();
+  await s.say('vesper', q > 0.88 ? `${name}. I counted along, in secret. I ran out of things to count.` : `${name}. There was a slip in it, and you walked straight past. As if it were a stone on the road. How do you DO that?`);
+  await s.say('ilo', 'I just wanted to know how it goes on.');
+  await s.say('vesper', '...yes. That used to be the reason, did it not?', 'It should not be played to one old coward and a fox. It should be played to people.');
+  await s.give(40);
+  await s.say('kit', 'PEOPLE! I will fetch them! I will fetch them ALL! Ilo, do not move! ...What? Why are you so white in the face?');
+  if (!s.has('hem')) await s.say('kit', 'Ah. I see it. Down there, in front of the stage. Small, red, shaking. That one always comes before a concert. We have to talk to it first.');
+};
+
+/** The concert: one go, from start to end, in front of everybody. */
+const concert: Scene = async (s) => {
+  const [id, name] = chosen(s);
+  const a = await s.ask('vesper', `They came. I looked through the gap in the curtain. All of them came. ${name}, then. Are you ready?`, 'No. But I will begin anyway.', 'What if I make a mistake?', 'Give me one more minute.');
+  if (a === 2) return s.say('vesper', 'They will wait. They have brought sandwiches.');
+  if (a === 1) await s.say('vesper', 'Then I shall see how you go on after it. That is the only thing I have come to hear.');
+  s.picture('crowd');
+  await s.say('tale', 'Oma Brill has flour on her sleeve. Tarn has taken off the hat. Left and Right share one chair. Behind the last row a stone giant leans in at the window, and tries not to breathe too loudly.', 'It is the same hall. The same piano. And it is quiet in the way it was quiet that evening.');
+  if ((await s.concert(id)) === null) {
+    s.picture(null);
+    return s.say('kit', 'We told them it is the interval. They are very happy with the sandwiches. Go back up whenever you like.');
+  }
+  s.set('concert');
+  await s.say('tale', 'For the length of one breath, nobody moves.', 'Then the giant claps. Plaster falls from the ceiling. And after that you cannot hear anything at all, for a very long time.');
+  s.picture(null);
+  s.tick();
+  await s.say('brill', 'A little early in the second line, child. And I have flour in my eyes. It is the flour.');
+  await s.give(60);
+  await s.say('kit', 'Ilo. Vesper has taken off the gloves.');
+};
+
+/** The end of the story. */
+const finale: Scene = async (s) => {
+  await s.say('vesper', 'There is a tune I wrote before I was good. It is very simple. A miller used to whistle it, and then the whole village did. I have not touched it since that evening.', 'It is the one with the wrong note in it.');
+  const a = await s.ask('vesper', 'Move over a little. I will try the beginning. Only the beginning. You need not listen.', 'We are listening.', 'Take all the time you need.');
+  s.lean(a === 0 ? 'Listener' : 'Builder');
+  await s.slip();
+  await s.say('tale', 'It is perfectly clear. In the second bar, in front of everybody, loud as a dropped plate: a wrong note.', 'Vesper stares at the key. The hall holds its breath. And Vesper...');
+  await s.say('vesper', '...ha!', 'Ha! Did you HEAR that? It is still there! The very same one! I have locked up a palace over THAT? It sounds like a goose!');
+  await s.say('kit', 'It is a very good goose!');
+  const b = await s.ask('vesper', 'Oh, my ribs. Come here, come here, sit down. I take the low half. You take the tune. Goose and all?', 'Goose and all.', 'Let me get my breath back first.');
+  if (b === 1) return s.say('vesper', 'So must I! I have not laughed since the piano was new.');
+  if ((await s.play('duet')) === null) return s.say('vesper', 'We are in no hurry. Listen to me! In no hurry! Come back to the bench when you like.');
+  s.set('finale');
+  s.picture('duet');
+  await s.say('tale', 'The curtains go up, one after the other, all by themselves. Morning falls into the hall like a load of hay.', 'And outside, isle after isle, windows open. A mill keeps time. A bridge hums. Frogs, bells, two voices on a mountain, the sea. All of them know the tune. Hardly anybody gets it quite right.', 'It has never sounded better.');
+  await s.say('vesper', 'I thought I had to be perfect, so that they would stay. And they were only waiting for me to come back and be bad at it with them.');
+  await s.say('tale', 'The world is one long song. For as long as anyone remembers, somebody has always been playing it.', 'Today it is you.', 'The end of the story. Not of the playing.');
+  s.picture(null);
+  s.tick();
+  await s.give(100, 'honey');
+  await s.say('kit', 'So. That was it. We woke them all up.', 'I was a note once, you know. You played me by accident. I have been thinking about it, and I do not believe that it was a wrong one.');
+  const c = await s.ask('kit', 'What do we do tomorrow?', 'Play a little. Not for long. Every day.', 'Find something I cannot play yet.', 'Breakfast. Then the piano.');
+  s.lean((['Builder', 'Listener', 'Storyteller'] as const)[c]!);
+  await s.say('kit', ['Ten minutes! With the kettle on! I will hold the clock.', 'Oh, there is so MUCH of that! Is that not wonderful?', 'In that order. You have learned everything there is.'][c]!, 'The boat goes everywhere now. And everybody has a piano.');
+};
+
 /** What happens the first time you set foot somewhere. */
 export const ARRIVE: Partial<Record<SceneId, Scene>> = {
   eyrie: async (s) => {
@@ -115,6 +188,13 @@ export const ARRIVE: Partial<Record<SceneId, Scene>> = {
   },
   flats: async (s) => {
     await s.say('kit', 'I am standing on the sea. Ilo. I am STANDING on the SEA. There is a fish down there, and it is looking at me, and neither of us knows what to say.');
+  },
+  garden: async (s) => {
+    await s.say('tale', 'It is warm in here, and it smells of oranges. Somebody is humming between the leaves, slightly flat, and is not bothered by it in the least.');
+  },
+  hall: async (s) => {
+    await s.say('tale', 'Six hundred empty chairs, all of them facing the same way. The dust has kept the shape of the evening when everybody left.');
+    await s.say('kit', 'There is somebody up there by the piano. They are not touching it. Look how carefully they are not touching it.');
   },
   light: async (s) => {
     await s.say('tale', 'Paper crackles under your feet like snow. Every sheet begins the same song. Not one of them reaches the end.');
@@ -132,6 +212,7 @@ export const TALK: Record<string, Scene> = {
   flower8: flower('flower8'),
   flower9: flower('flower9'), flower10: flower('flower10'), flower11: flower('flower11'), flower12: flower('flower12'),
   flower13: flower('flower13'), flower14: flower('flower14'), flower15: flower('flower15'),
+  flower16: flower('flower16'), flower17: flower('flower17'), flower18: flower('flower18'),
   tangle: foe('tangle', 'A Tangle. It wants to use both hands for everything, at the same time, in all directions. Give it a beat, and it can take turns.', 'Left, right, left, right. Listen to it giggle. It has discovered walking.'),
   sulk: foe('sulk', 'That is a Sulk. It is every left hand that was ever told to wait. It is not weak, Ilo. It is only never asked. Ask gently.', 'It is humming the low notes for you. It was good at them all along.'),
   skip: foe('skip', 'A Skipper, right across the road. It jumps over every hard bit, so the hard bits never get any easier. Take it all the way through something.', 'It would like to hear the page again. The same page! From the beginning!'),
@@ -218,7 +299,7 @@ export const TALK: Record<string, Scene> = {
       if (a === 1) return s.say('barto', 'Quiet. Too quiet for trade. Everybody here plays wonderfully, they say, and nobody has ever heard them do it. Talk to Tarn, by the boat. Big hat.');
     } else {
       const a = await s.ask('barto', 'Back again! Buying, or just warming your hands?', 'Show me what you have.', 'Heard any news?', 'Just looking.');
-      if (a === 1) return s.say('barto', s.has('flawless') ? 'The water is back, and everybody wants a boat. This morning they wanted skates! I had four hundred pairs of skates. ...Would you like some skates?' : s.has('tide') ? 'Skates! Finest skates, for the finest sea of glass! Nobody falls in, because there is no in. I have never had such a good year, and I hope very much that it ends.' : s.has('blank') ? 'They bought ONE bench. Two people, one bench! I offered them two for the price of one and a half. They laughed at me. Both at the same time.' : s.has('peaks') ? 'I sell blue mittens on this side and red ones on the other. Never a pair. In all these years nobody has asked me for a pair.' : s.has('quarrel') ? 'Both bells, on the hour, one after the other! I can finally sell clocks here. Nobody believed them before.' : s.has('wood') ? 'I bought a left glove here. Only the left. The lady with the mallet says that is the one that matters.' : s.has('mirror') ? 'I sold a lantern to somebody who only wanted to look at it. Then they sat down and played for an hour. For everybody! For free! Terrible for business. Wonderful.' : s.has('marsh') ? 'That mirror out on the Still Water. I tried to buy it once. It told me other traders were better. Rude, and also true.' : s.has('awake') ? 'News? You are the news. I sold three songbooks this morning, and one was to me.' : s.has('mill') ? 'The mill turns, so people talk. They say the lights on the bridge went out. Bring soft hands.' : 'There is a flower by the edge of the square that never opens. C, E, G, the old folk say. Whatever that means.');
+      if (a === 1) return s.say('barto', s.has('finale') ? 'Do you know what I sold out of today? Everything. They all want to play something. Badly! With JOY! I have ordered four hundred more songbooks, and I am keeping one.' : s.has('palace') ? 'Shhh. We are whispering here. Dust sheets! Finest dust sheets! Although, between you and me, I would much rather take some away.' : s.has('flawless') ? 'The water is back, and everybody wants a boat. This morning they wanted skates! I had four hundred pairs of skates. ...Would you like some skates?' : s.has('tide') ? 'Skates! Finest skates, for the finest sea of glass! Nobody falls in, because there is no in. I have never had such a good year, and I hope very much that it ends.' : s.has('blank') ? 'They bought ONE bench. Two people, one bench! I offered them two for the price of one and a half. They laughed at me. Both at the same time.' : s.has('peaks') ? 'I sell blue mittens on this side and red ones on the other. Never a pair. In all these years nobody has asked me for a pair.' : s.has('quarrel') ? 'Both bells, on the hour, one after the other! I can finally sell clocks here. Nobody believed them before.' : s.has('wood') ? 'I bought a left glove here. Only the left. The lady with the mallet says that is the one that matters.' : s.has('mirror') ? 'I sold a lantern to somebody who only wanted to look at it. Then they sat down and played for an hour. For everybody! For free! Terrible for business. Wonderful.' : s.has('marsh') ? 'That mirror out on the Still Water. I tried to buy it once. It told me other traders were better. Rude, and also true.' : s.has('awake') ? 'News? You are the news. I sold three songbooks this morning, and one was to me.' : s.has('mill') ? 'The mill turns, so people talk. They say the lights on the bridge went out. Bring soft hands.' : 'There is a flower by the edge of the square that never opens. C, E, G, the old folk say. Whatever that means.');
       if (a === 2) return;
     }
     await s.shop();
@@ -742,11 +823,19 @@ export const TALK: Record<string, Scene> = {
     await s.songbook();
   },
   tideBoat: async (s) => {
-    const a = await s.ask('kit', s.has('toldTide') ? 'The boat is bobbing! I am going to be sick, and I love it. Where shall we go?' : 'The boat hangs above the glass and pretends to be floating. Where shall we go?', 'To Twin Peaks.', 'To Belfry Wood.', 'Home, to the village.', 'Lie down in the boat and rest.', 'Stay here.');
+    const up = s.has('toldTide');
+    const a = await s.ask('kit', !up ? 'The boat hangs above the glass and pretends to be floating. Where shall we go?' : s.has('palace') ? 'The boat is bobbing! I am going to be sick, and I love it. Where shall we go?' : 'The boat is bobbing! And up there, look, the window is still open. Where shall we go?', ...(up ? ["To Vesper's Palace."] : []), 'To Twin Peaks.', 'To Belfry Wood.', 'Home, to the village.', 'Lie down in the boat and rest.', 'Stay here.') - (up ? 1 : 0);
     if (a === 0) await s.carry('peaks');
     if (a === 1) await s.carry('wood');
     if (a === 2) await s.carry('reach');
     if (a === 3) await s.rest();
+    if (a !== -1) return;
+    const first = !s.has('palace');
+    s.set('palace');
+    await s.carry('palace');
+    if (!first) return;
+    await s.say('tale', "Chapter six. Vesper's Palace.");
+    await s.say('kit', 'Ilo, those are pianos. Under the sheets. All of them. Somebody put them to bed and never came back to wake them.', 'Shhh. Why am I whispering? Everything here makes you whisper.');
   },
 
   nerea: async (s) => {
@@ -870,5 +959,117 @@ export const TALK: Record<string, Scene> = {
     const a = await s.ask('flawless', 'I sit up here in the evenings, and hold my wings in front of the lamp. It makes a very soft light. Ships like it.', 'Do you still count?', 'Will you help me practise?', 'Good light, old moth.');
     if (a === 0) await s.say('flawless', 'Sometimes. This morning I counted the notes that were right. There were so many more of them. It took me until noon.');
     if (a === 1) await s.say('flawless', 'Gladly. Choose one place, only one, the place that stumbles. Play it three times, slowly. Then play the whole song, and whatever happens, I will not say a word until the end.');
+  },
+
+  // ---- chapter six
+  maren: async (s) => {
+    if (!s.has('line')) {
+      if (!s.has('maren')) {
+        s.set('maren');
+        await s.say('maren', 'Not so loud with the feet, please. I wear felt. Even the keys wear wool.', 'Maren. I keep the doors. The last order I was given was: no sound. That was a long time ago. Nobody has ever given me another one.');
+        await s.say('kit', 'But somebody opened a curtain.');
+        await s.say('maren', '...I know. I saw it. I have been standing here ever since, wondering whether that was an order.');
+      }
+      const a = await s.ask('maren', 'I cannot let noise in. But I used to open these doors for music, and I know the difference. Noise is one thing after another. A line is going somewhere. Do you have a line?', 'How does a line go somewhere?', 'Let me show you.', 'Not yet.');
+      if (a === 0) { s.lean('Storyteller'); await s.say('maren', 'Say "Would you like to come IN for a moment." You did not say each word the same, did you? You leaned on one of them, and let the others lead there and away again. Notes are the same. Quietly in, up to the one that matters, and quietly out.'); }
+      if (a === 2) return s.say('maren', 'I am here. I am always here.');
+      const q = await s.play('line');
+      if (q === null) return s.say('maren', 'It is only a door. It will still be a door tomorrow.');
+      s.set('line');
+      s.tick();
+      await s.say('maren', q > 0.88 ? 'Oh. That one walked in by itself, and hung up its coat.' : 'It leaned a little early. But it leaned. I have not heard anybody lean in years.');
+      await s.give(38);
+      await s.say('maren', 'Go through the arch. If anybody asks, I was looking the other way. In the winter garden there is a person who sings to the oranges. I have had to pretend that I am deaf.');
+      return;
+    }
+    const a = await s.ask('maren', s.has('finale') ? 'I have oiled nothing. I want to hear every door in this house creak.' : s.has('rehearsed') ? 'I heard it through two walls. I took off one of my slippers. I do not know why.' : 'The felt is wearing thin, I notice.', ...(s.has('finale') ? ['Play a long line for the doors.'] : []), 'How do I find the note that matters?', 'What happened that evening?', 'Good day, Maren.') - (s.has('finale') ? 1 : 0);
+    if (a === -1 && (await s.play('line')) !== null) await s.say('maren', 'Come in, come in. That is what I used to say. Come in!');
+    if (a === 0) await s.say('maren', 'Sing it. Your breath knows. It is often the highest one, or the longest, or the one that surprises you. If you cannot decide, choose one. A line that goes to the wrong place is still better than a line that stands about.');
+    if (a === 1) await s.say('maren', 'One wrong note, in the second bar. I was at the back, by the door. I thought: how nice, there is a person up there. I should have said so. I have had a long time to think about how easily I could have said so.');
+  },
+
+  courtPiano: async (s) => {
+    await s.songbook();
+  },
+  palaceBoat: async (s) => {
+    const a = await s.ask('kit', s.has('finale') ? 'Everywhere is awake. We can go and listen to all of it. Where first?' : 'The boat hangs from two ropes, and below it there is only sky. Do not look down. I looked down. Where shall we go?', 'To the Glass Tide.', 'To Twin Peaks.', 'To Belfry Wood.', 'To Lantern Marsh.', 'Home, to the village.', 'Curl up in the boat and rest.', 'Stay here.');
+    const to = (['tide', 'peaks', 'wood', 'marsh', 'reach'] as const)[a];
+    if (to) await s.carry(to);
+    if (a === 5) await s.rest();
+  },
+
+  juno: async (s) => {
+    if (!s.has('byheart')) {
+      if (!s.has('juno')) {
+        s.set('juno');
+        await s.say('juno', 'Oh! Visitors! Mind the hose. Juno. I do the garden. Nobody told me to be quiet. Well, everybody told me. I just keep forgetting.');
+        await s.say('kit', 'There is a music stand over there, and nothing on it.');
+        await s.say('juno', 'The goats had the music. Years ago. It does not matter, I know it. The page is only for the first few times, like the string on a young tree. Then you take it off, and it stands.');
+      }
+      const a = await s.ask('juno', 'Want to try? You look at it, you play it, and then I take the page away.', 'What if I forget it?', 'Take it away!', 'Later, Juno.');
+      if (a === 0) { s.lean('Listener'); await s.say('juno', 'Then you forget it, and look again. That is how it gets in! Do not remember fingers. Remember where it goes. This one climbs a wall, looks over, and comes down on the other side.'); }
+      if (a === 2) return s.say('juno', 'I am here until the last orange.');
+      const q = await s.play('byheart');
+      if (q === null) return s.say('juno', 'Sleep on it. No, really. It grows at night.');
+      s.set('byheart');
+      s.tick();
+      await s.say('juno', q > 0.88 ? 'And no page! Look at your hands. They are looking at you. They are saying: what, that? We know that.' : 'You lost it for one bar, and found it further down the path. That is knowing it! That is what knowing it is like!');
+      await s.give(38);
+      await s.say('kit', 'Ilo, I know that tune. The mill hums it. It was there on the very first morning. Whose is it?');
+      await s.say('juno', 'No idea. Everybody has always known it. Sit by the pond for a bit, will you? The frogs left, and it is bored. Do not play it anything I know. Make something up.');
+      return;
+    }
+    const a = await s.ask('juno', s.has('finale') ? 'They come in here to practise now. The oranges have never been this big. I am not saying that is the reason. I am saying they are big.' : s.has('free') ? 'I heard you by the water. I have been humming it all day. I have got it wrong, I think. It is quite good wrong.' : 'The pond is over there. It does not bite.', 'How do I learn something by heart?', 'Is there anyone in the great hall?', 'Happy digging, Juno.');
+    if (a === 0) await s.say('juno', 'Small beds first. Two bars. Look, look away, play. Then two more. And always begin somewhere different, or you will only ever know the way in from the front gate.');
+    if (a === 1) await s.say('juno', s.has('finale') ? 'EVERYONE is in the great hall. I had to bring my own bucket to sit on.' : 'Somebody. I leave an orange at the door every evening. In the morning there is peel. Very neatly folded.');
+  },
+  pond: async (s) => {
+    if (!s.has('byheart')) return s.say('kit', 'It is so still. It looks as if it were waiting for somebody to say something. Let us talk to the one with the leaves in the hair first.');
+    const again = s.has('free');
+    const a = await s.ask('kit', again ? 'It is waiting for the next one. It never asks for the same one twice.' : 'There is nothing to read, and nothing to copy, and nobody counts. The strings will hold you up. You play whatever you like on the glowing keys.', 'Make something up.', 'But I do not know what to play.', 'Just look at the water.');
+    if (a === 2) return;
+    if (a === 1) await s.say('kit', 'Nobody does! You play one note, and then you listen what it wants. Up? Down? The same again? If it sounds odd, play it twice. Then it was on purpose.');
+    if ((await s.play('pond')) === null) return s.say('kit', 'It will still be wet tomorrow.');
+    if (again) return s.say('kit', 'And that one is gone now, too. Only the pond and I have ever heard it. You can keep it, if you like. It is in the songbook, under what you just played.');
+    s.set('free');
+    s.lean('Storyteller');
+    s.tick();
+    await s.say('kit', 'Ilo. That did not exist before. There was nothing there, and then there was THAT.', 'Nobody in the whole world could have told you if there was a wrong note in it. Not even the moth!');
+    await s.give(30, 'tea');
+  },
+  ditto: foe('ditto', 'A Ditto. It can sound like anybody. Ask it to sound like itself, and it gets very quiet. It is kin to the mirror, I think.', 'Did you hear that squeak? That was its OWN squeak! It is so proud. It is doing it again. It is going to do it all day.'),
+  wag: async (s) => {
+    if (!s.has('free')) return s.say('kit', 'It has a very sharp pencil. I do not think we are quite ready for the pencil. Let us sit by the pond first.');
+    await foe('wag', 'That is a Wag. It goes to every concert, and writes down what was wrong with it. It has not clapped since the pencil was new. Shall we?', 'It threw the pencil into the pond! And now it wants to know whether there are still seats.')(s);
+  },
+  hem: foe('hem', 'A Hem. It lives in front of every stage in the world. It does not want to hurt you. It wants to keep you behind the curtain, where nothing can happen. Nothing at all.', 'It is going to sit in the front row! It says its knees may shake if they want to, as long as they do it in time.'),
+
+  vesper: async (s) => {
+    if (s.has('finale')) {
+      const a = await s.ask('vesper', 'I made eleven mistakes this morning. Before breakfast! Would you like to hear about them?', 'Play the duet with me.', 'What should I practise?', 'Are you still afraid?', 'See you tomorrow, Vesper.');
+      if (a === 0 && (await s.play('duet')) !== null) await s.say('vesper', 'Better than yesterday. Or worse. I was laughing, I did not notice.');
+      if (a === 1) await s.say('vesper', 'A little of what is hard, slowly. A little of what you love, all the way through. And then a little nonsense, that nobody wrote. In that order, and stop while you still want to go on.');
+      if (a === 2) await s.say('vesper', 'Every time. My hands go cold, and I count the chairs. And then I play, and it is there, and I am there, and so are they. It does not go away. It just stops being in charge.');
+      return;
+    }
+    if (s.has('concert')) return finale(s);
+    if (!s.has('promised')) {
+      await s.say('vesper', 'The hall is closed.', 'I opened one curtain, by one hand. I wanted to see where it was coming from. That was not an invitation.');
+      await s.say('kit', 'You heard us?');
+      await s.say('vesper', 'All of it. A mill, first. Then a bridge, a marsh. I heard two hands arguing in the bells. I heard somebody play the tide back in, and there were SEVEN wrong notes in it, and the sea came anyway.', 'I have thought about nothing else since.');
+      const a = await s.ask('vesper', 'I had one. One! And I put the whole world to sleep because of it. Why did yours not matter?', 'They mattered. I went on anyway.', 'Nobody remembers yours, Vesper. Only you do.', 'I was having too much fun to stop.');
+      s.lean((['Builder', 'Listener', 'Storyteller'] as const)[a]!);
+      await s.say('vesper', ['Anyway. That is a small word. I have never once used it.', 'That cannot be. I have remembered it so carefully, for all of us.', 'Fun. ...There used to be a good deal of that. Where did I put it?'][a]!);
+      await s.say('vesper', 'Play me something whole. Not a line, not a trick. A whole piece, with whatever is in it. I should like to see it done.');
+      s.set('promised');
+    }
+    if (!s.has('rehearsed')) return rehearse(s);
+    if (!s.has('hem')) return s.say('vesper', 'You are pale. So was I, that evening. It is sitting in front of the stage, and it shakes. I never went down to talk to it. I wish I had.');
+    const a = await s.ask('vesper', 'They are finding their seats.', 'Let us begin.', 'I would like to rehearse another piece.', 'In a moment.');
+    if (a === 0) return concert(s);
+    if (a === 1) return rehearse(s);
+  },
+  grand: async (s) => {
+    await s.songbook();
   },
 };

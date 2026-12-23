@@ -4,6 +4,27 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-23
+
+Vesper's Palace, the last chapter of the story: a whole piece, in front of people.
+
+### Added
+
+- **Three places**: The Court of Covered Pianos, The Winter Garden and The Hall Where It Happened. Tarn's boat in the harbour takes you there. The hall fills with morning light at the end.
+- **A long line**: quietly in, up to the note that matters, and quietly out.
+- **Playing by heart**: the page is there while you find the notes, and goes away when you play in time. After two wrong starts it helps again.
+- **Making something up** over slow strings, on keys that fit together. Nothing is judged. It stays in the songbook as Free play.
+- **The concert**: choose one of three pieces, rehearse it phrase by phrase to the usual standard, then play it once from start to end. Nothing is marked on the way, and 60% is enough to reach the applause.
+- **A duet**: Vesper plays the chords, you play the tune. A line on screen says whose the low notes are.
+- **Keep what I just played**, in the songbook, saves your last take as a MIDI file.
+- The end of the story, with two paintings. Afterwards all places stay open.
+- Maren, Juno and Vesper, who all walk about, and three creatures: Ditto, Wag and Hem.
+- Vesper's song for both hands and a Minuet in G for the songbook, a charm, a coat, three flowers and two new pieces of music.
+
+### Fixed
+
+- Keys you press now light up green when they are right. Before, right and wrong keys had the same reddish colour once the glowing hints were gone.
+
 ## [0.10.0] - 2026-12-23
 
 The Glass Tide, the fifth playable chapter: chords, the pedal, and going on after a mistake.

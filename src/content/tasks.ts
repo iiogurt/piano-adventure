@@ -3,10 +3,10 @@ import type { Step } from '../core/phrase';
 import type { Skill, SkillLevels } from '../core/skills';
 import type { Touch } from '../core/touch';
 
-/** One thing to play. `read` shows notation, `ear` hides it, `breathe` is a single long note. */
+/** One thing to play. `read` shows notation, `ear` hides it, `breathe` is a single long note, `free` is made up on the spot and never judged. */
 export interface Task {
   title: string;
-  kind: 'read' | 'ear' | 'breathe';
+  kind: 'read' | 'ear' | 'breathe' | 'free';
   goal: string;
   bpm: number;
   skills: Skill[];
@@ -21,6 +21,12 @@ export interface Task {
   sight?: boolean;
   /** No lit keys and no finger numbers, unless two misses in a row ask for them. */
   dark?: boolean;
+  /** By heart: the page is there for finding the notes, and gone when it is played in time. */
+  memory?: boolean;
+  /** In front of people: one go from start to end, with nothing marked on the way. */
+  recital?: boolean;
+  /** Somebody else plays the chords along, on the same piano. */
+  duet?: boolean;
 }
 
 const NOTE: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 };
@@ -100,6 +106,17 @@ const FLOAT = ['CEG531/E3 G5 E3:2 CEA531/E3 D2 C1:2', 'CFA521/F4 G5 F4:2 DGB521/
 const GRACE = ["r:2 C1 F2~3/F3:2 A5:0.5 F3:0.5 F2~3/A5:2 G4 D4~3/F3:2 D1", "C5~3/C1:2 C1 F2~3/F2:2 A4:0.5 F2:0.5 F2~3/A4:2 G3 C5~3/C'5:3",
   "r:2 A3 F2~3/C'5:2 A3:0.5 F1:0.5 F2~3/A3:2 G2 D4~3/F3:2 D1", 'C5~3/C1:2 C1 F2~3/F2:2 A4:0.5 F2:0.5 C5~3/A4:2 G3 F2~3/F2:3'];
 
+/** Vesper's song. It is the tune of the village, and of everything after it. */
+export const VESPER = ['E2:1.5 G4:0.5 A5 G4 E2:2 D1 C1', 'D1:1.5 E2:0.5 G4 E2 D1:4', "E1:1.5 G2:0.5 A3 C'5 G4:2 E2 C1", 'D2 F4 E3 D2 C1:4'];
+const VESPER_CHORDS = ['C Am', 'G G', 'C Am', 'G C'];
+const VESPER_BOTH = ['C5/E2:1.5 G4:0.5 A5 G4 C5/E2:2 D1 C1', 'G1/D1:1.5 E2:0.5 G4 E2 G1/D1:4', "C5/E1:1.5 G2:0.5 A3 C'5 C5/G4:2 E2 C1", 'G1/D2 F4 E3 D2 C5/C1:4'];
+/** One line that opens and closes, like a sentence. */
+const LINE = ['C1? D2 E3 F4 G5:3! r', 'G5! F4 E3 D2 C1:3? r', 'E3? G5! F4 D2 E3 D2 C1:2?'].map((p) => tune(p, undefined, 'smooth'));
+/** Keys that sound well together, whatever comes next. */
+const FREE: Step[] = [{ notes: [60, 62, 64, 67, 69, 72, 74, 76], beats: 4 }];
+const FREE_CHORDS = ['C Am F G C Am F C'];
+const MINUET = ["D'5 G1:0.5 A2:0.5 B3:0.5 C'4:0.5 D'5 G1 G1", "E'5 C'3:0.5 D'4:0.5 E'5:0.5 F#'5:0.5 G'5 G1 G1", "C'4 D'5:0.5 C'4:0.5 B3:0.5 A2:0.5 B3 C'4:0.5 B3:0.5 A2:0.5 G1:0.5", 'A3 B4:0.5 A3:0.5 G2:0.5 F#1:0.5 G2:3'];
+
 /** Short pieces that did not exist a moment ago, for reading at sight. The last one is for the left hand. */
 export function freshSigns(random: () => number = Math.random): Step[][] {
   const pick = <T>(list: T[]): T => list[Math.floor(random() * list.length)]!;
@@ -139,6 +156,11 @@ const HITS = [
   hit('neon', 'Neon over the Marsh, a dance tune of our own', 112, ["A1:0.5 A1:0.5 C'3:0.5 A1:0.5 E'5 D'4 C'3:0.5 C'3:0.5 D'4:0.5 C'3:0.5 A1:2", "B2:0.5 B2:0.5 D'4:0.5 B2:0.5 E'5 D'4 C'3:0.5 D'4:0.5 C'3:0.5 B2:0.5 A1:2", "A1:0.5 A1:0.5 C'3:0.5 A1:0.5 E'5 D'4 C'3:0.5 C'3:0.5 D'4:0.5 C'3:0.5 A1:2", "E'5 E'5 D'4:0.5 C'3:0.5 B2 A1:4"], { groove: 'dance', chords: ['Am F', 'G Am', 'Am F', 'E Am'] }),
 ];
 
+const FREE_TASK = task({
+  title: 'Free play', kind: 'free', goal: 'Nothing on the page. Nothing to get wrong.', skills: ['Imagination', 'Ease'], bpm: 69, phrases: [FREE], chords: FREE_CHORDS,
+  opening: 'The strings begin when you do. All glowing keys fit. Play one, and listen what it would like next.',
+});
+
 /** Pieces that can be played at any piano. `needs` is a story flag or a bought sheet. */
 export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }[] = [
   ...HITS,
@@ -162,6 +184,10 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   { id: 'fair', needs: 'fair', task: task({ title: 'Scarborough Fair, English song', goal: 'Three beats in a bar. The left hand is a slow swell under the tune.', bpm: 76, meter: 3, skills: ['Harmony', 'Hands together'], phrases: FAIR.map((p) => hands(p)) }) },
   { id: 'float', needs: 'toldTide', task: task({ title: 'The evening tide', goal: 'Four chords below, one song above.', bpm: 60, skills: ['Harmony', 'Hands together'], phrases: FLOAT.map((p) => hands(p)) }) },
   { id: 'grace', needs: 'grace', task: task({ title: 'Amazing Grace, both hands', goal: 'Three slow beats. Let every line breathe.', bpm: 72, meter: 3, skills: ['Hands together', 'Reading'], phrases: GRACE.map((p) => hands(p)) }) },
+  { id: 'free', needs: 'free', task: FREE_TASK },
+  { id: 'line', needs: 'line', task: task({ title: 'One long line', goal: 'Begin quietly, grow to the middle, and let it go.', bpm: 60, skills: ['Touch', 'Ease'], phrases: LINE }) },
+  { id: 'vesper', needs: 'finale', task: task({ title: "Vesper's Song, both hands", goal: 'You have known this tune since the first morning.', bpm: 66, skills: ['Hands together', 'Reading'], phrases: VESPER_BOTH.map((p) => hands(p)) }) },
+  { id: 'minuet', needs: 'minuet', task: task({ title: 'Minuet in G, Petzold', goal: 'Three light beats. The first one bows.', bpm: 84, meter: 3, skills: ['Reading', 'Pulse'], phrases: MINUET.map((p) => tune(p)) }) },
   { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
   { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
 ];
@@ -271,6 +297,36 @@ export const QUEST_TASKS = {
     title: 'The evening tide', goal: 'Four chords in the left hand, and a song on top of them.', skills: ['Harmony', 'Hands together'], bpm: 56, phrases: FLOAT.map((p) => hands(p)),
     opening: 'You know all four chords. Now they move down to your left hand, and your right hand is free to sing.',
   }),
+  line: task({
+    title: 'One long line', goal: 'Begin quietly, grow to the middle, and let it go. All in one breath.', skills: ['Touch', 'Ease'], bpm: 60, phrases: LINE,
+    opening: 'A phrase is a sentence. It has one word that matters most. Walk toward it, and then walk home.',
+  }),
+  byheart: task({
+    title: 'By heart', goal: 'Look at it for as long as you like. When you play it in time, the page goes away.', skills: ['Reading', 'Ear'], bpm: 66, memory: true,
+    phrases: VESPER.slice(0, 2).map((p) => tune(p)), chords: VESPER_CHORDS.slice(0, 2),
+    opening: 'Do not learn eight notes. Learn one shape: up a little, and down the stairs.',
+  }),
+  pond: { ...FREE_TASK, title: 'What the pond says' },
+  pieceOde: task({
+    title: 'Ode to Joy, for the concert', goal: 'Low bells under the tune you know. From the first note to the last.', skills: ['Hands together', 'Reading'], bpm: 66, phrases: ODE_BOTH.map((p) => hands(p)),
+    opening: 'This is the rehearsal. Take it apart, and put it back together.',
+  }),
+  pieceFair: task({
+    title: 'Scarborough Fair, for the concert', goal: 'Three beats in a bar, and a slow swell under the tune.', skills: ['Harmony', 'Hands together'], bpm: 72, meter: 3, phrases: FAIR.map((p) => hands(p)),
+    opening: 'This is the rehearsal. Take it apart, and put it back together.',
+  }),
+  pieceGrace: task({
+    title: 'Amazing Grace, for the concert', goal: 'Three slow beats. Let every line breathe.', skills: ['Hands together', 'Reading'], bpm: 69, meter: 3, phrases: GRACE.map((p) => hands(p)),
+    opening: 'This is the rehearsal. Take it apart, and put it back together.',
+  }),
+  duet: task({
+    title: "Vesper's Song, for two", goal: 'Vesper plays the chords. You play only the tune on the page.', skills: ['Ear', 'Reading', 'Ease'], bpm: 66, duet: true,
+    phrases: VESPER.map((p) => tune(p)), chords: VESPER_CHORDS,
+    opening: 'Vesper takes the low half of the piano, and you take the high half. The low notes are not yours. Just sing on top of them.',
+  }),
+  flower16: task({ title: 'A silent flower', goal: 'Quiet, louder, quiet. One breath.', phrases: [tune('C1? G5! C1:2?', undefined, 'smooth')], skills: ['Touch'] }),
+  flower17: task({ title: 'A silent flower', goal: 'Look at it once. Then it closes its page.', phrases: [tune('G5 E3 F4 D2 C1:4')], skills: ['Reading'], memory: true }),
+  flower18: task({ title: 'A silent flower', goal: 'The last one. Give it a proper ending, with both hands.', phrases: [hands('G1~2/D2 B1 CEG531~2/C2:2')], skills: ['Harmony', 'Hands together'] }),
   flower13: task({ title: 'A silent flower', goal: 'It opens three petals at the same moment.', phrases: [tune('C1 E3 G5 r CEG135:4p')], skills: ['Harmony'], groove: 'none' }),
   flower14: task({ title: 'A silent flower', kind: 'ear', goal: 'It hums a dark little chord, note by note.', phrases: [tune('A1 C\'3 E\'5:2')], skills: ['Ear', 'Harmony'] }),
   flower15: task({ title: 'A silent flower', goal: 'The snail ate a hole in its page. Count through it.', phrases: [tune('C1 E3 x:2 G5:4')], skills: ['Pulse'] }),
@@ -301,7 +357,7 @@ const FOUR = ['CEG135:2 CEA125:2 CEG135:4p', 'CEA125:4p CFA135:4p', 'CFA135:2 DG
 const CHORDS = [['CEG', 'DGB'], ['CEG', 'CFA'], ['CFA', 'CEG'], ['DGB', 'CEG']];
 
 /** A fresh, short phrase for each turn of an encounter. Longer ones come once a skill has grown. */
-export function battleTask(move: MoveId, turn: number, skills: SkillLevels, known: Partial<Record<'clair' | 'saints' | 'row' | 'smooth' | 'short' | 'left' | 'turns' | 'under' | 'together' | 'four' | 'waves' | 'float', boolean>> & { songs?: Task[] }): Task {
+export function battleTask(move: MoveId, turn: number, skills: SkillLevels, known: Partial<Record<'clair' | 'saints' | 'row' | 'smooth' | 'short' | 'left' | 'turns' | 'under' | 'together' | 'four' | 'waves' | 'float' | 'heart', boolean>> & { songs?: Task[] }): Task {
   /** What was learned in the marsh comes back every other turn. */
   const again = turn % 2 === 1;
   const pick = <T>(list: T[]): T => list[turn % list.length]!;
@@ -313,6 +369,7 @@ export function battleTask(move: MoveId, turn: number, skills: SkillLevels, know
         const n = Math.floor(turn / 3) % song.phrases.length;
         return { ...song, goal: 'You know this one. It does not, yet.', phrases: [song.phrases[n]!], ...(song.chords && { chords: [song.chords[n]!] }) };
       }
+      if (known.heart && turn % 4 === 1) return task({ title: 'Melody, by heart', goal: 'Look at it well. The page goes away.', skills: ['Reading', 'Ear'], memory: true, phrases: [tune(VESPER[(turn >> 2) % 4]!)] });
       if (known.float && turn % 4 === 2) return task({ title: 'Melody over chords', goal: 'Hold the chord with your left hand. Sing with your right.', skills: ['Reading', 'Harmony', 'Hands together'], bpm: 56, phrases: [hands(FLOAT[(turn >> 2) % 4]!)] });
       if (known.together && turn % 4 === 0) return task({ title: 'Melody, both hands at once', goal: 'The hands move like a mirror.', skills: ['Reading', 'Hands together'], bpm: 56, phrases: [hands([...SAME.slice(1), ...MORNING][(turn >> 2) % 4]!)] });
       if (known.turns && !again) {

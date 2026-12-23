@@ -8,16 +8,16 @@ import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless'] as const;
+const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless', 'maren', 'juno', 'vesper', 'ditto', 'wag', 'hem'] as const;
 /** Drawn facing left. Everyone else faces right. */
-const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram', 'brittle', 'smudge', 'redo', 'flawless', 'moth'];
+const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram', 'brittle', 'smudge', 'redo', 'flawless', 'moth', 'ditto', 'wag', 'hem'];
 /** Hovering creatures: how fast they bob. */
 const HOVER: Record<string, number> = { dozer: 1.6, murmur: 1.3, flit: 4.5, tangle: 2.1 };
 /** Hopping creatures: how fast they hop. */
 const HOP: Record<string, number> = { rush: 7, skip: 5 };
 /** How large a creature stands in an encounter, next to Ilo. */
 const GREAT: Record<string, number> = { quarrel: 1.12, blank: 1.02, flawless: 1.1 };
-const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32, ice: 205, kelp: 130 };
+const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32, ice: 205, kelp: 130, midnight: 225 };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
   const i = new Image();
@@ -151,15 +151,20 @@ export class WorldView {
     const s = scale * dpr;
     this.g.setTransform(s, 0, 0, s, this.canvas.width / 2 - x * s, this.canvas.height / 2 - y * s);
   }
+  /** The scene's `later` light has come. */
+  late = false;
+  private get painting(): string {
+    return (this.late && this.scene.later?.art) || this.scene.art;
+  }
   private backdrop(): void {
     const { g } = this;
-    g.drawImage(this.art.get(this.scene.art)!, 0, 0, W, H);
+    g.drawImage(this.art.get(this.painting)!, 0, 0, W, H);
     if (this.bridged && this.scene.id === 'span') this.planks();
     if (this.flows) this.water();
     if (this.millTurns && this.scene.id === 'village') for (const [x, y, r, dir] of [[776, 270, 33, 1], [748, 228, 26, -1], [703, 293, 34, -1]] as const) this.gear(x, y, r, dir);
     if (this.shown < 0.99) {
       g.globalAlpha = 1 - this.shown;
-      g.drawImage(this.grey.get(this.scene.art)!, 0, 0);
+      g.drawImage(this.grey.get(this.painting)!, 0, 0);
       g.globalAlpha = 1;
     }
   }

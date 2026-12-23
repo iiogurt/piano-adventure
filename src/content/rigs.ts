@@ -206,6 +206,38 @@ export const RIGS: Record<string, Rig> = {
       { at: [88, 292, 54, 36], move: () => ({ ripple: 2.5 }) },
     ],
   },
+  // Upright as a door. Only the keys may move, and they are wrapped in wool.
+  maren: {
+    act: { lasts: 2.6, every: 7 },
+    body: (b) => ({ lean: 5 * b.drift(0.4), stretch: 0.012 * breath(b, 1.1) - 0.012 * b.music }),
+    parts: [
+      { at: [82, 48, 46, 56], joint: [85, 88], move: (b) => ({ turn: 0.05 * b.drift(0.45, 1) + 0.13 * b.act * sin(b.t * 2.4) - 0.05 * b.near, y: 6 * b.music }) },
+      { at: [66, 238, 22, 34], joint: [68, 210], move: (b) => ({ turn: 0.13 * sin(b.t * 1.7) + 0.1 * b.act * sin(b.t * 9) }) },
+      { at: [82, 335, 80, 32], move: () => ({ ripple: 2.5 }) },
+    ],
+  },
+  // Always has a tune in the shoulders.
+  juno: {
+    act: { lasts: 3, every: 5 },
+    body: (b) => ({ lean: 11 * b.drift(0.8), stretch: 0.014 * breath(b, 1.6) - 0.02 * b.pulses(4) * b.act - 0.016 * b.music, hop: 3 * b.act * b.pulses(3) }),
+    parts: [
+      { at: [72, 52, 66, 60], joint: [75, 95], move: (b) => ({ turn: 0.07 * b.drift(0.8, 1) + 0.1 * b.act * sin(b.t * 4) - 0.06 * b.near, y: 6 * b.music }) },
+      { at: [72, 16, 62, 24], move: () => ({ ripple: 2.5 }) },
+      { at: [64, 242, 32, 26], joint: [62, 215], move: (b) => ({ turn: 0.12 * sin(b.t * 2.1) }) },
+      { at: [22, 215, 28, 85], joint: [32, 120], move: (b) => ({ turn: 0.045 * b.drift(0.9, 2) }) },
+    ],
+  },
+  // The hands remember more than the face lets on.
+  vesper: {
+    act: { lasts: 2.8, every: 6 },
+    body: (b) => ({ lean: 6 * b.drift(0.35), stretch: 0.013 * breath(b, 1) - 0.012 * b.music }),
+    parts: [
+      { at: [88, 48, 48, 60], joint: [88, 88], move: (b) => ({ turn: 0.05 * b.drift(0.4, 1) + 0.09 * b.act - 0.06 * b.near, y: 4 * b.act + 5 * b.music }) },
+      { at: [64, 90, 22, 34], joint: [66, 58], move: (b) => ({ turn: 0.06 * sin(b.t * 1.2), ripple: 1.5 }) },
+      { at: [28, 215, 28, 75], joint: [34, 120], move: (b) => ({ turn: 0.03 * b.drift(0.6, 2) + 0.05 * b.act * sin(b.t * 6) }) },
+      { at: [32, 278, 14, 20], joint: [32, 255], move: (b) => ({ turn: 0.12 * b.act * sin(b.t * 10) }) },
+    ],
+  },
   // Looks at a page that is not there, finds a mistake in it, and winces.
   perrin: {
     act: { lasts: 1.6, every: 4 },
@@ -268,6 +300,12 @@ export const FACES: Record<string, Rig & { /** Width on the screen, and where it
     face([175, 80, 88, 105], [165, 165], 1.1), talking([190, 114, 26, 16], 3), { at: [128, 388, 30, 34], joint: [128, 352], move: (b) => ({ turn: 0.1 * sin(b.t * 1.3) }) }] },
   nerea: { wide: 250, act: { lasts: 2.2, every: 6 }, body: upright(4), eyes: [[161, 83, 9, 5], [192, 80, 7, 5]], parts: [
     face([165, 80, 85, 105], [155, 160], 0.9), talking([175, 119, 22, 13], 2.6), { at: [128, 220, 24, 60], joint: [118, 160], move: (b) => ({ turn: 0.05 * sin(b.t * 1.5) }) }] },
+  maren: { wide: 257, act: { lasts: 2, every: 6 }, body: upright(4), eyes: [[142, 79, 9, 5], [173, 76, 7, 5]], parts: [
+    face([140, 80, 85, 100], [140, 150], 0.8), talking([157, 114, 22, 13], 2.5), { at: [105, 400, 44, 50], joint: [110, 350], move: (b) => ({ turn: 0.07 * sin(b.t * 1.5) }) }] },
+  juno: { wide: 251, act: { lasts: 1.8, every: 4.5 }, body: upright(8), eyes: [[139, 104, 9, 5], [173, 103, 7, 5]], parts: [
+    face([135, 90, 105, 105], [140, 165], 1.3), talking([155, 137, 23, 13], 2.8)] },
+  vesper: { wide: 246, act: { lasts: 2.4, every: 6 }, body: upright(4), eyes: [[147, 75, 9, 5], [177, 73, 7, 5]], parts: [
+    face([145, 75, 85, 100], [145, 150], 0.8), talking([160, 111, 20, 12], 2.3), { at: [78, 120, 26, 45], joint: [85, 70], move: (b) => ({ turn: 0.04 * sin(b.t * 1.2) }) }] },
   perrin: { wide: 235, act: { lasts: 1.2, every: 3.5 }, body: upright(7), eyes: [[164, 95, 8, 5], [196, 93, 7, 5]], parts: [
     face([165, 85, 85, 105], [160, 165], 1.4), talking([177, 133, 20, 12], 2.6)] },
   nima: { wide: 235, act: { lasts: 1.3, every: 3.5 }, body: upright(8), eyes: [[201, 145, 14, 8], [250, 136, 11, 8]], parts: [

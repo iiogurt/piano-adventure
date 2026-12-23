@@ -21,11 +21,14 @@ export const ITEMS = {
   leaf: { name: 'Copper leaf coat', price: 35, text: 'A coat the colour of an old wood in autumn.' },
   ice: { name: 'Glacier coat', price: 35, text: 'A coat as blue as old ice.' },
   kelp: { name: 'Kelp coat', price: 35, text: 'A coat as green as the sea on a good day.' },
+  minuet: { name: 'Minuet in G', price: 30, text: 'Sheet music. A new song for your songbook.' },
+  bow: { name: 'Velvet bow', price: 45, text: 'Worn. Your first move in every encounter calms half as much again.' },
+  midnight: { name: 'Midnight coat', price: 35, text: 'A coat for concerts, dark blue, with room at the elbows.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page'];
-export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp'];
-export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace'];
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow'];
+export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet'];
 
 export const PATHS = ['Listener', 'Storyteller', 'Builder'] as const;
 export type Path = (typeof PATHS)[number];
@@ -34,7 +37,7 @@ export const PATH_GIFT: Record<Path, string> = {
   Storyteller: 'Melodies calm more, and friends pay you better.',
   Builder: 'One more courage, and chords calm more.',
 };
-export const SCENE_IDS = ['village', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown', 'ledge', 'span', 'eyrie', 'quay', 'flats', 'light'] as const;
+export const SCENE_IDS = ['village', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown', 'ledge', 'span', 'eyrie', 'quay', 'flats', 'light', 'court', 'garden', 'hall'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 
 export interface Rpg {

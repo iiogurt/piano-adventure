@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.10.0, prototype.** Five chapters are playable from start to end. These are pictures of the running game.
+**Status: 0.11.0, prototype.** Six chapters are playable, and the story can be finished. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -26,6 +26,10 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![The Glass Flats](docs/screenshots/tide.jpg) | ![A tune over chords](docs/screenshots/chords.jpg) | ![Facing The Flawless](docs/screenshots/flawless.jpg) |
 
+| Vesper's Palace | Making something up | The concert |
+| --- | --- | --- |
+| ![The Court of Covered Pianos](docs/screenshots/palace.jpg) | ![Free play by the pond](docs/screenshots/free.jpg) | ![Playing for everybody](docs/screenshots/concert.jpg) |
+
 ## How playing works
 
 ![Playing in time](docs/screenshots/practice.jpg)
@@ -36,7 +40,9 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 
 If it does not work yet, the notes show what was early, late or missed, and you can choose 50, 65, 80 or 100% speed. When every phrase works, you play the piece in one go. **Menu, Practice** sets how strict this is, and can add a small band that plays along.
 
-The songbook opens with tunes most people know, from Jingle Bells to Für Elise and Korobeiniki. **Bring your own song** takes the tune out of any MIDI file and teaches it the same way. The file is read in your browser and never sent anywhere.
+In the last chapter you also play by heart, make things up where nothing is judged, and give a concert: one piece you have rehearsed, once, from start to end.
+
+The songbook opens with tunes most people know, from Jingle Bells to Für Elise and Korobeiniki. **Bring your own song** takes the tune out of any MIDI file and teaches it the same way. The file is read in your browser and never sent anywhere. **Keep what I just played** saves your own playing as a MIDI file.
 
 ## Play the prototype
 
