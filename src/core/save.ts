@@ -4,6 +4,7 @@ import type { KnobMode } from '../midi/mapper';
 import { isBeat, type BeatChoice, type BeatSetting } from './beats';
 import type { OwnSong } from './smf';
 import { STANDARDS, type StandardId } from './take';
+import { newDaily, parseDaily, type Daily } from './daily';
 import { newRpg, parseRpg, type Rpg } from './rpg';
 import { newSkills, SKILLS, type SkillLevels } from './skills';
 import { DEFAULT_TOUCH, type TouchRange } from './touch';
@@ -36,6 +37,8 @@ export interface Save {
   own: OwnSong[];
   /** The first thing you ever played here, as [ms, key, strength], where strength 0 lets go. */
   first: [number, number, number][];
+  /** Five minutes with Kit. They belong to the player, so a new adventure keeps them. */
+  daily: Daily;
   /** The adventure. Missing in saves from 0.1, which then start it fresh. */
   rpg: Rpg;
 }
@@ -50,7 +53,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', beat: 'auto', beats: {}, band: false, own: [], first: [], rpg: newRpg() };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', beat: 'auto', beats: {}, band: false, own: [], first: [], daily: newDaily(), rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -98,6 +101,7 @@ export function parseSave(text: string | null): Save {
   });
   if (Array.isArray(raw.first)) save.first = raw.first.slice(0, 600).filter((n): n is [number, number, number] =>
     Array.isArray(n) && n.length === 3 && n.every((v) => typeof v === 'number' && v >= 0) && n[0] < 6e5 && n[1] < 128 && n[2] < 128);
+  save.daily = parseDaily(raw.daily, SKILLS);
   save.rpg = parseRpg(raw.rpg);
   return save;
 }

@@ -1,7 +1,7 @@
 import type { AudioEngine } from './audio/engine';
 import type { Score } from './audio/score';
 import { ARRIVE, OPENING, TALK, type Speaker, type Stage } from './content/story';
-import { battleTask, finishTask, JACQUES_LEFT, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task } from './content/tasks';
+import { battleTask, finishTask, hands, JACQUES_LEFT, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task } from './content/tasks';
 import { colour, FOES, HOME, quests, ribbons, SCENES, walls, type Actor, type Isle } from './content/world';
 import { canFinish, FLOW, inFinale, intentOf, MOVES, phaseOf, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
@@ -10,6 +10,7 @@ import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT
 import type { Step } from './core/phrase';
 import { STYLES, type BeatSetting } from './core/beats';
 import type { Save } from './core/save';
+import { calendar, dayOf, doneToday, EMBER, light, PARTS, remember, shapeOf, stubborn, WARM_UP, warmUp } from './core/daily';
 import { grow, SKILLS, type Skill } from './core/skills';
 import type { GameId, LevelNo } from './core/arcade';
 import { GAITS } from './content/gaits';
@@ -80,6 +81,10 @@ export class Game implements Stage {
     this.importer = new Importer($('panel'), audio);
     this.performer = new Performer($('perform'), audio, {
       save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t), keep: () => this.store(),
+      tried: (task, steps, passed) => {
+        remember(this.save.daily, { key: shapeOf(steps), title: task.title, bpm: task.bpm, meter: task.meter ?? 4, skills: task.skills, steps }, passed, dayOf(new Date()));
+        this.store();
+      },
     });
     $('panel').addEventListener('click', (e) => this.panelClick(e));
     $('panel').addEventListener('change', (e) => setup.change(e.target));
@@ -87,6 +92,7 @@ export class Game implements Stage {
       const b = (e.target as HTMLElement).closest('button');
       if (b?.id === 'menu') this.toggleMenu();
       if (b?.id === 'act') this.interact();
+      if (b?.id === 'daily') void this.daily();
     });
   }
   private get r(): Rpg {
@@ -100,7 +106,7 @@ export class Game implements Stage {
   }
 
   // ---- starting
-  async begin(fresh: boolean): Promise<void> {
+  async begin(fresh: boolean, daily = false): Promise<void> {
     if (fresh) this.save.rpg = newRpg();
     const { r } = this;
     this.playing = true;
@@ -110,7 +116,7 @@ export class Game implements Stage {
     if (!r.started) {
       r.started = true;
       await this.run(OPENING);
-    }
+    } else if (daily) await this.daily();
   }
   private enter(id: SceneId, at: Pt): void {
     const { r, view } = this;
@@ -168,6 +174,9 @@ export class Game implements Stage {
     const q = quests(r)[0]!;
     $('stats').innerHTML = `<b>${esc(scene.name)}</b><span class="hearts" role="img" aria-label="Courage ${r.courage} of ${maxCourage(r)}">${Array.from({ length: maxCourage(r) }, (_, i) => `<i class="${i < r.courage ? 'on' : ''}"></i>`).join('')}</span><span>${count(r.echoes)}</span>`;
     $('quest').innerHTML = `<b>${esc(q.title)}</b><span>${esc(q.text)}</span>`;
+    const today = doneToday(this.save.daily, dayOf(new Date()));
+    $('daily').hidden = !f.mill;
+    $('daily').textContent = today >= PARTS ? 'Five minutes, done' : 'Five minutes';
     const points = pathPoints(r, this.save.skills);
     $('menu').textContent = points > 0 ? 'Menu, new gift' : 'Menu';
   }
@@ -561,7 +570,7 @@ export class Game implements Stage {
     this.r.echoes += n;
     if (item) this.r.items[item] = (this.r.items[item] ?? 0) + 1;
     [72, 76, 79].forEach((note, i) => this.audio.bell(note, i * 0.08));
-    this.toast(`${count(n)}${item ? ` and ${(SHEETS as readonly string[]).includes(item) ? ITEMS[item].name : `1 ${ITEMS[item].name.toLowerCase()}`}` : ''}`);
+    this.toast(`${n || !item ? count(n) : ''}${item ? `${n ? ' and ' : ''}${(SHEETS as readonly string[]).includes(item) ? ITEMS[item].name : `1 ${ITEMS[item].name.toLowerCase()}`}` : ''}`);
     this.refresh();
     this.saveNow();
   }
@@ -663,18 +672,7 @@ export class Game implements Stage {
       if (song) {
         $('panel').hidden = true;
         const p = await this.perform(song.task);
-        if (p && song.task.kind === 'free') await this.say('kit', 'Nobody has ever heard that before. Nobody but us.');
-        else if (p) {
-          this.save.finished[song.id] = (this.save.finished[song.id] ?? 0) + 1;
-          const more = p.stars - (this.save.stars[song.id] ?? 0);
-          if (more > 0) {
-            this.save.stars[song.id] = p.stars;
-            await this.give(more * 5);
-          }
-          this.store();
-          const percent = Math.round(p.score * 100);
-          await this.say('kit', p.stars === 3 ? `${percent}% at full speed! Somebody in the next village is humming it now.` : p.tries > this.stubborn(song.task) ? `It took ${p.tries} takes, and you stayed. ${percent}%. That is the part nobody can teach.` : p.stars === 2 ? `${percent}%. I could have danced to it. For the third star, take it at full speed.` : `${percent}%. The whole song, from start to end, and in time.`);
-        }
+        if (p) await this.sang(song, p);
       } else if (options[i]?.label.startsWith('Bring')) {
         const own = await this.importer.open();
         if (own) {
@@ -687,6 +685,104 @@ export class Game implements Stage {
       else break;
     }
     $('panel').hidden = true;
+  }
+  /** What a finished song leaves behind: stars, echoes and a word from Kit. */
+  private async sang(song: { id: string; task: Task }, p: Played): Promise<void> {
+    if (song.task.kind === 'free') await this.say('kit', 'Nobody has ever heard that before. Nobody but us.');
+    else {
+      this.save.finished[song.id] = (this.save.finished[song.id] ?? 0) + 1;
+      const more = p.stars - (this.save.stars[song.id] ?? 0);
+      if (more > 0) {
+        this.save.stars[song.id] = p.stars;
+        await this.give(more * 5);
+      }
+      this.store();
+      const percent = Math.round(p.score * 100);
+      await this.say('kit', p.stars === 3 ? `${percent}% at full speed! Somebody in the next village is humming it now.` : p.tries > this.stubborn(song.task) ? `It took ${p.tries} takes, and you stayed. ${percent}%. That is the part nobody can teach.` : p.stars === 2 ? `${percent}%. I could have danced to it. For the third star, take it at full speed.` : `${percent}%. The whole song, from start to end, and in time.`);
+    }
+  }
+
+  // ---- five minutes with Kit
+  /** One warm-up, one stubborn place, one song. Each part counts on its own, and leaving is always fine. */
+  async daily(): Promise<void> {
+    if (!this.inWorld || !this.has('mill')) return;
+    const d = this.save.daily;
+    await this.run(async () => {
+      this.firm = true; // leaving a speech must not lose the part that was just played
+      if (!this.has('daily')) {
+        this.r.flags.daily = true;
+        await this.say('kit', 'Five minutes a day. That is my whole secret. One warm-up, one place that bites, one song we love.', 'I light a fire for every day we play. A day without one is only a dark night. Nothing goes out.');
+      }
+      for (;;) {
+        const today = dayOf(new Date());
+        const done = doneToday(d, today);
+        const spot = stubborn(d, today);
+        const parts = [
+          { name: 'Warm-up', text: 'A small new pattern for every day' },
+          { name: 'A place that bites', text: done > 1 ? 'A little less, after today' : spot ? `From ${spot.title}` : 'Nothing bites. So we feed your quietest strength' },
+          { name: 'A song you love', text: 'You choose it' },
+        ];
+        const all = done >= PARTS;
+        const options: Option[] = [{ label: all ? 'One more song' : done ? `Go on: ${parts[done]!.name.toLowerCase()}` : 'Begin' }, { label: all ? 'Good night, Kit' : 'Not now' }];
+        const days = calendar(d, today);
+        const n = d.fires.length;
+        $('panel').hidden = false;
+        $('panel').innerHTML = `<div class="card daily"><h1>Five minutes with Kit</h1><div class="columns"><ol class="parts">${parts.map((p, i) => `<li class="${i < done ? 'done' : i === done ? 'now' : ''}"><b>${p.name}${i < done ? ', done' : ''}</b><small>${esc(p.text)}</small></li>`).join('')}</ol>
+          <section class="stack"><div class="fires" role="img" aria-label="${n} ${n === 1 ? 'fire' : 'fires'} so far">${days.map((x, i) => `<i class="${x ? 'lit' : x === null ? 'ahead' : ''} ${i === days.findLastIndex((y) => y !== null) ? 'today' : ''}"></i>`).join('')}</div><p>${n} ${n === 1 ? 'fire' : 'fires'} so far. ${this.owns('flame') || n >= EMBER ? 'They never go out.' : `At ${EMBER}, Kit has something for you.`}</p></section></div><div class="answers">${this.choice.html(options)}</div></div>`;
+        const i = await this.choice.ask(options, true);
+        $('panel').hidden = true;
+        if (i !== 0) return;
+        if (!(await this.dailyPart(all ? PARTS - 1 : done, today))) continue;
+        if (all) continue;
+        d.done = done + 1;
+        d.day = today;
+        const lit = light(d, today);
+        this.store();
+        if (lit) this.toast('Today\u2019s fire is lit.');
+        if (d.done === PARTS) {
+          await this.give(10);
+          await this.say('kit', 'That was all of it. Go and do something else now. Your hands keep working on it while you sleep, honestly.');
+        }
+        if (d.fires.length >= EMBER && !this.owns('flame')) {
+          await this.give(0, 'flame');
+          await this.say('kit', `${d.fires.length} fires! Here, a little one of your own. It is in your bag. Wear it, and every encounter starts warm.`);
+        }
+      }
+    });
+    $('panel').hidden = true;
+  }
+  /** Whether this part was played to its end. */
+  private async dailyPart(part: number, today: string): Promise<boolean> {
+    if (part === 0) {
+      const w = warmUp(today, this.has('lefty'), this.has('samefingers'));
+      return !!(await this.perform({ title: WARM_UP, kind: 'read', goal: w.hands === 'left' ? 'Only the left hand today. Loose wrist, round fingers.' : w.hands === 'both' ? 'Both hands, like a mirror. Slowly is good.' : 'Loose wrist, round fingers. Slowly is good.', bpm: 60, skills: w.hands === 'both' ? ['Pulse', 'Hands together'] : ['Pulse', 'Reading'], phrases: [hands(w.text)] }));
+    }
+    if (part === 1) {
+      const spot = stubborn(this.save.daily, today);
+      if (spot) return !!(await this.perform({ title: spot.title, kind: 'read', goal: 'This place bit you before. Only this one line.', bpm: spot.bpm, meter: spot.meter, skills: spot.skills, phrases: [spot.steps], opening: 'Remember this one?' }));
+      const { skills } = this.save;
+      const move = (['melody', 'steady', 'hush', 'listen'] as const).reduce((a, b) => (skills[MOVES[b].skill] < skills[MOVES[a].skill] ? b : a));
+      return !!(await this.perform(battleTask(move, this.save.daily.fires.length, skills, { smooth: this.has('oar'), short: this.has('hop'), left: this.has('lefty'), turns: this.has('letter') })));
+    }
+    const songs = this.songs().filter((s) => s.open);
+    const love = (s: (typeof songs)[number]) => (this.save.finished[s.id] ?? 0) * 10 + (s.own ? 5 : s.hit ? 0 : 1);
+    let list = [...songs].sort((a, b) => love(b) - love(a)).slice(0, 3);
+    for (;;) {
+      const more = list.length < songs.length;
+      const options: Option[] = [...list.map((s) => ({ label: s.task.title, note: this.songNote(s) })), ...(more ? [{ label: 'Another song', note: 'Show the whole songbook' }] : []), { label: 'Back' }];
+      $('panel').hidden = false;
+      $('panel').innerHTML = `<div class="card"><h1>A song you love</h1><p>One you have played before begins with the whole piece. A new one takes longer than five minutes.</p><div class="grid">${this.choice.html(options)}</div></div>`;
+      const i = await this.choice.ask(options, true);
+      $('panel').hidden = true;
+      const song = list[i];
+      if (song) {
+        const p = await this.perform({ ...song.task, knows: !!this.save.stars[song.id] });
+        if (p) await this.sang(song, p);
+        return !!p;
+      }
+      if (!more || i !== list.length) return false;
+      list = songs;
+    }
   }
   /** More takes than this mean the player really had to work for it. */
   private stubborn(task: Task): number {

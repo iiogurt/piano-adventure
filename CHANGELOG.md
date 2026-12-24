@@ -4,6 +4,21 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-24
+
+Five minutes with Kit: a short practice for every day, made from your own playing.
+
+### Added
+
+- **Five minutes with Kit**, from the title screen, the button under the menu, or the key P, once the mill turns. It has three parts: a warm-up, a place that bites, and a song you love. Each part counts on its own, and you can stop after any of them.
+- **Places that bite**: the game remembers up to twelve phrases whose first take did not pass, in the story, encounters and songs. The most stubborn one comes back first, alone, and is forgotten after enough clean first takes. When nothing bites, you practise your quietest strength.
+- **Warm-ups** that change every day, for the right hand, the left hand or both, depending on what you have met.
+- **A fire for every day** with Kit. A missed day costs nothing, and there is no streak to lose. Seven fires bring a little flame, a charm that starts every encounter with one note of flow.
+
+### Changed
+
+- In the daily practice, a song you have passed before begins with the whole piece instead of its phrases.
+
 ## [0.14.0] - 2026-12-24
 
 Bigger fights: the great ones change on the way, and clean playing builds up to something.

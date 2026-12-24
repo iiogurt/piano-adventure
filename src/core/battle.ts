@@ -41,7 +41,7 @@ export interface Foe {
 }
 export interface Fight { foe: Foe; unrest: number; courage: number; turn: number; revealed: boolean; /** How many phases have begun, 0 before the first change. */ phase: number; guarded: boolean; /** Clean phrases in a row, up to FLOW. */ flow: number; /** The torn page has already taken one for you. */ spared?: boolean }
 
-export const startFight = (foe: Foe, r: Rpg): Fight => ({ foe, unrest: foe.unrest, courage: r.courage, turn: 0, revealed: false, phase: 0, guarded: false, flow: 0 });
+export const startFight = (foe: Foe, r: Rpg): Fight => ({ foe, unrest: foe.unrest, courage: r.courage, turn: 0, revealed: false, phase: 0, guarded: false, flow: r.charm === 'flame' ? 1 : 0 });
 /** So many clean phrases in a row open the big finish. */
 export const FLOW = 3;
 export const phaseOf = (f: Fight): Phase | undefined => f.foe.phases?.[f.phase - 1];

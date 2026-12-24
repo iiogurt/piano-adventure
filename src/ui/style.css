@@ -48,6 +48,7 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 #stats b, #quest b { font: 400 22px var(--display); }
 #quest { top: 60px; flex-direction: column; align-items: flex-start; gap: 0; max-width: 400px; }
 #menu { position: absolute; top: 0; right: 0; }
+#daily { position: absolute; top: 58px; right: 0; }
 #act { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; font-size: 24px; }
 
 #talk { position: fixed; left: 50%; bottom: var(--edge); transform: translateX(-50%); width: min(1080px, 100% - 2 * var(--edge)); display: flex; align-items: flex-end; }
@@ -130,6 +131,16 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 
 #panel { position: fixed; inset: 0; overflow: auto; padding: var(--edge); background: rgb(var(--deep) / .6); display: grid; }
 .card { margin: auto; width: min(1240px, 100%); display: flex; flex-direction: column; gap: 20px; padding: clamp(18px, 2.6vw, 40px); border-radius: 12px; background: rgb(var(--deep) / .95); }
+.parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.parts li { display: flex; flex-direction: column; gap: 2px; padding: 14px 20px; border-radius: 8px; border: 1px solid rgb(253 243 223 / .25); }
+.parts b { font: 400 24px var(--display); }
+.parts .now { border-color: var(--hot); background: rgb(255 200 97 / .14); }
+.parts .done b { color: #9be29a; }
+.fires { display: grid; grid-template-columns: repeat(7, 34px); gap: 12px; }
+.fires i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgb(253 243 223 / .28); }
+.fires .lit { border-color: var(--hot); background: radial-gradient(circle at 50% 62%, #fff3c4 12%, #ffb347 42%, #d8541e 78%); box-shadow: 0 0 16px rgb(255 170 70 / .65); }
+.fires .ahead { opacity: .3; }
+.fires .today { outline: 2px solid var(--ink); outline-offset: 3px; }
 .purse { font: 400 24px var(--display); color: var(--hot); }
 .quest { display: flex; flex-direction: column; gap: 4px; }
 .quest h3 { color: var(--hot); }
@@ -182,6 +193,7 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
   #stats { margin-bottom: 8px; }
   #quest { max-width: 78%; font-size: 18px; }
   #menu { top: auto; bottom: 0; }
+  #daily { top: auto; bottom: 58px; }
   .mebar { top: 96px; }
   .foebar { width: 100%; }
 }

@@ -27,6 +27,8 @@ export interface Task {
   memory?: boolean;
   /** Ends an encounter. Phrases that were played before are not taught again. Only a whole song has a show. */
   finish?: 'song' | 'burst';
+  /** It was passed on another day, so it begins with the whole piece. Single phrases can still be practised. */
+  knows?: boolean;
   /** In front of people: one go from start to end, with nothing marked on the way. */
   recital?: boolean;
   /** Somebody else plays the chords along, on the same piano. */

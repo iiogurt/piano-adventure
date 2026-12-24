@@ -81,7 +81,11 @@ They are what stops real people from practising. You never destroy them. You wak
 | 6 The Glass Tide | Chords, changes, major and minor by ear, pedal, a tune over chords, playing on after a mistake | Scarborough Fair, Waves, Amazing Grace |
 | 7 Vesper's Palace | Phrasing, memory, improvising, performing | Your choice of three complete pieces |
 
-Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.14.
+Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before beta.
+
+### Five minutes with Kit
+
+Short practice on many days works better than one long evening. Three parts, always in this order: something easy, something that went wrong before, something loved. A phrase is remembered when its **first** take slips, and one clean first take on a later visit takes one slip away. So it returns until it holds without a run-up. Fires count the days that were. There is no streak, because a broken streak is a reason to stop.
 
 ### Skill to gameplay
 

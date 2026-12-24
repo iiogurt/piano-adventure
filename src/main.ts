@@ -185,6 +185,7 @@ addEventListener('keydown', (e) => {
     game.interact();
   } else if (['Minus', 'NumpadSubtract', 'Equal', 'NumpadAdd'].includes(e.code)) zoom(/Sub|Minus/.test(e.code) ? 0.92 : 1.08);
   else if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyI')) game.toggleMenu();
+  else if (!e.repeat && e.code === 'KeyP') void game.daily();
 }, true);
 addEventListener('keyup', (e) => {
   const way = WAYS[e.code];
@@ -243,7 +244,7 @@ async function boot(): Promise<void> {
   }
   $('loading').hidden = true;
   start.innerHTML = save.rpg.started
-    ? '<button class="main" data-start="on">Continue</button><button data-start="new">New adventure</button>'
+    ? `<button class="main" data-start="on">Continue</button>${save.rpg.flags.mill ? '<button data-start="daily">Five minutes with Kit</button>' : ''}<button data-start="new">New adventure</button>`
     : '<button class="main" data-start="on">Begin</button>';
   start.querySelector('button')!.focus({ preventScroll: true });
   start.addEventListener('click', (e) => {
@@ -258,7 +259,7 @@ async function boot(): Promise<void> {
     audio.resume();
     $('title').hidden = true;
     requestAnimationFrame(loop);
-    void game.begin(b.dataset.start === 'new');
+    void game.begin(b.dataset.start === 'new', b.dataset.start === 'daily');
   });
 }
 void boot();

@@ -26,10 +26,11 @@ export const ITEMS = {
   daisy: { name: 'Daisy Bell', price: 0, won: true, text: 'Won at the fair. A new song for your songbook.' },
   firefly: { name: 'Firefly in a jar', price: 0, won: true, text: 'Worn. Every move calms a little more.' },
   fairday: { name: 'Fairground coat', price: 0, won: true, text: 'Won with nine ribbons. A coat the colour of roses.' },
+  flame: { name: 'Little flame', price: 0, won: true, text: 'Worn. Every encounter begins with one note of flow.' },
   midnight: { name: 'Midnight coat', price: 35, text: 'A coat for concerts, dark blue, with room at the elbows.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly'];
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly', 'flame'];
 export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight', 'fairday'];
 export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy'];
 /** Prizes, which nobody can buy. */

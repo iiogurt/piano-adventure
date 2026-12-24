@@ -34,6 +34,8 @@ interface Hooks {
   /** A right note, so the world can answer. */
   sing: () => void;
   say: (text: string) => void;
+  /** The first take of a phrase, so that stubborn places can come back another day. */
+  tried: (task: Task, steps: Step[], passed: boolean) => void;
   /** Something in the save has changed. */
   keep: () => void;
 }
@@ -98,6 +100,8 @@ export class Performer {
   private known = new Set<string>();
   /** Found with many misses, so it was asked for twice. */
   private twice = '';
+  /** What has had its first take since this piece began. */
+  private taken = new Set<string>();
   /** The speed last used for each piece. */
   private speeds = new Map<string, number>();
 
@@ -181,6 +185,7 @@ export class Performer {
     this.offer = this.show = false;
     this.best = null;
     this.tries = 0;
+    this.taken.clear();
     this.audio.duck(0, 0.35);
     this.root.hidden = false;
     const done = new Promise<Played | null>((r) => (this.finish = r));
@@ -222,9 +227,21 @@ export class Performer {
 
   /** Where to go on teaching: the next phrase, or in a finish the next one that was never played. */
   private following(from: number): number {
+    if (this.task.knows) return this.all.length;
     if (!this.task.finish) return from;
     const n = this.all.findIndex((ph, i) => i >= from && !this.known.has(this.keyOf(ph)));
     return n < 0 ? this.all.length : n;
+  }
+  /** Tells the game how a first take went. In a whole piece, only the weakest phrase of a slip counts. */
+  private note(v: Verdict): void {
+    const { task, key } = this;
+    if (task.kind !== 'read' || task.sight || task.duet || this.taken.has(key)) return;
+    this.taken.add(key);
+    const whole = this.phrase === WHOLE && this.all.length > 1;
+    if (whole && this.passed) return;
+    this.verdict = v;
+    const steps = whole ? this.all[this.weakest()]! : this.steps;
+    this.hooks.tried(task, steps, this.passed);
   }
   private choose(n: number): void {
     this.phrase = n;
@@ -337,6 +354,7 @@ export class Performer {
       if (this.passed) this.timers.push(setTimeout(() => this.onward(), 2200));
       return;
     }
+    this.note(v);
     const share = `${Math.round(v.score * 100)}%`;
     if (this.passed) {
       this.known.add(this.key);
