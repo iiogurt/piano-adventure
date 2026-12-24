@@ -117,10 +117,10 @@ export function parseDaily(raw: unknown, skills: readonly Skill[]): Daily {
   }
   if (Array.isArray(raw.fires)) d.fires = [...new Set(raw.fires.filter(isDay))].sort().slice(-1000);
   if (Array.isArray(raw.spots)) d.spots = raw.spots.slice(0, KEEP).flatMap((s): Spot[] => {
-    if (!isObj(s) || typeof s.key !== 'string' || s.key.length > 4000 || typeof s.title !== 'string' || !Array.isArray(s.steps) || !isDay(s.day) || !whole(s.slips, 1, MOST)) return [];
+    if (!isObj(s) || typeof s.title !== 'string' || !Array.isArray(s.steps) || !isDay(s.day) || !whole(s.slips, 1, MOST)) return [];
     const steps = s.steps.slice(0, 64).map(parseStep);
     if (steps.includes(null) || !steps.some((x) => x!.notes.length)) return [];
-    return [{ key: s.key, title: s.title.slice(0, 100), bpm: typeof s.bpm === 'number' && s.bpm >= 30 && s.bpm <= 220 ? s.bpm : 66, meter: whole(s.meter, 2, 4) ? s.meter : 4, skills: Array.isArray(s.skills) ? skills.filter((k) => (s.skills as unknown[]).includes(k)) : ['Reading'], steps: steps as Step[], slips: s.slips, day: s.day }];
+    return [{ key: shapeOf(steps as Step[]), title: s.title.slice(0, 100), bpm: typeof s.bpm === 'number' && s.bpm >= 30 && s.bpm <= 220 ? s.bpm : 66, meter: whole(s.meter, 2, 4) ? s.meter : 4, skills: Array.isArray(s.skills) ? skills.filter((k) => (s.skills as unknown[]).includes(k)) : ['Reading'], steps: steps as Step[], slips: s.slips, day: s.day }];
   });
   return d;
 }
