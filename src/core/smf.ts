@@ -1,10 +1,11 @@
+import type { BeatId } from './beats';
 import type { Step } from './phrase';
 
 /** Reads standard MIDI files, and turns one part of them into something a beginner can play. */
 export interface Note { start: number; beats: number; note: number }
 export interface Part { name: string; notes: Note[] }
 export interface MidiFile { title: string; bpm: number; meter: number; parts: Part[] }
-export interface OwnSong { id: string; title: string; bpm: number; meter: number; /** For each phrase: [key, beats], where key 0 is a rest. */ phrases: [number, number][][] }
+export interface OwnSong { id: string; title: string; bpm: number; meter: number; /** For each phrase: [key, beats], where key 0 is a rest. */ phrases: [number, number][][]; beat?: BeatId }
 
 const BLACK = new Set([1, 3, 6, 8, 10]);
 const text = (b: Uint8Array) => new TextDecoder('latin1').decode(b).replace(/[^\x20-\x7e\xa0-\xff]/g, '').trim();
@@ -140,6 +141,63 @@ export function toPhrases(file: MidiFile, part: Part, from: number, bars: number
     phrases.push(out);
   }
   return { bpm: Math.min(168, Math.max(50, Math.round(file.bpm * scale))), meter, phrases };
+}
+
+/** One key as it was really played, in milliseconds. */
+export interface Played { ms: number; note: number; long: number }
+
+/**
+ * Walks through something played without a beat, one step at a time. The inner clock follows the
+ * player halfway at every note, so a wobbly finger evens out and a slow drift is taken along.
+ */
+function follow(notes: Played[], bpm: number): { steps: number[]; off: number } {
+  const beat = 60000 / bpm;
+  let clock = notes[0]!.ms;
+  let off = 0;
+  let count = 0;
+  const steps = notes.map((n, i) => {
+    if (!i || n.ms - notes[i - 1]!.ms < 60) return 0;
+    const step = Math.max(0.5, Math.round(((n.ms - clock) / beat) * 2) / 2);
+    const due = clock + step * beat;
+    // Halves are allowed, but a tune mostly walks on the beat. One and a half is rarer still.
+    off += Math.abs(n.ms - due) / beat + (step === 0.5 ? 0.03 : step % 1 ? 0.07 : 0);
+    count++;
+    clock = due + (n.ms - due) / 2;
+    return step;
+  });
+  return { steps, off: off / Math.max(1, count) };
+}
+/** Guesses the speed of something played without a beat: the one that needs the least tidying. */
+export function guessBpm(notes: Played[]): number {
+  let best = 90;
+  let least = Infinity;
+  for (let bpm = 56; bpm <= 168; bpm++) {
+    const off = follow(notes, bpm).off + 0.05 * Math.abs(Math.log2(bpm / 100));
+    if (off < least) [least, best] = [off, bpm];
+  }
+  // The whole length, divided by its beats, says it more exactly than any single step.
+  const beats = follow(notes, best).steps.reduce((x, y) => x + y, 0);
+  const exact = (60000 * beats) / (notes.at(-1)!.ms - notes[0]!.ms);
+  return Math.abs(exact / best - 1) < 0.08 ? Math.round(exact) : best;
+}
+/**
+ * Tidies what was played: every note moves to the nearest half beat. With a beat to play to, the clock
+ * decides. Without one, the clock follows the player.
+ * `starts` is the beat of the bar on which the tune begins, from 1.
+ */
+export function tidy(notes: Played[], bpm: number, o: { steady: boolean; starts: number; meter: number }): MidiFile {
+  const beat = 60000 / bpm;
+  const list: Note[] = [];
+  let at = o.starts - 1;
+  const { steps } = follow(notes, bpm);
+  notes.forEach((n, i) => {
+    const was = notes[i - 1];
+    // Fingers that land almost together are one step, and the highest note is the tune.
+    const together = was && n.ms - was.ms < 60;
+    if (was && !together) at = o.steady ? Math.max(at + 0.5, o.starts - 1 + Math.round(((n.ms - notes[0]!.ms) / beat) * 2) / 2) : at + steps[i]!;
+    list.push({ start: at, beats: Math.max(0.5, n.long / beat), note: n.note });
+  });
+  return { title: 'My tune', bpm, meter: o.meter, parts: [{ name: 'Your playing', notes: list }] };
 }
 
 export const ownSteps = (p: [number, number][]): Step[] => p.map(([note, beats]) => ({ notes: note ? [note] : [], beats }));

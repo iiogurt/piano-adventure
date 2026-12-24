@@ -101,13 +101,14 @@ function onInput(i: GameInput): void {
       $('world').style.filter = `brightness(${0.75 + i.level * 0.5})`;
       return;
     case 'action':
-      if (game.importer.active) return i.action === 'stop' ? game.importer.close() : undefined;
+      if (game.importer.active) return game.importer.action(i.action);
       if (game.performer.active) game.performer.action(i.action);
       else if (i.action === 'play') game.choice.active ? game.choice.confirm() : game.interact();
       else if (i.action === 'stop') game.choice.active ? game.choice.pick(-1) : game.toggleMenu();
       else if (i.action === 'metronome') audio.beating ? audio.stopBeat() : audio.startBeat(66);
       return;
   }
+  if (game.importer.active) return game.importer.input(i);
   if (game.performer.active) game.performer.input(i);
   else if (i.type === 'noteOn') {
     if (game.choice.active) game.choice.note(i.note);
@@ -131,13 +132,19 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Escape') {
     if (e.repeat) return;
-    if (game.importer.active) return game.importer.close();
+    if (game.importer.active) return game.importer.action('stop');
     if (game.performer.active) game.performer.action('stop');
     else if (game.choice.active) game.choice.pick(-1, true);
     else game.toggleMenu();
     return;
   }
-  if (game.importer.active) return;
+  if (game.importer.active) {
+    if (e.code === 'Enter' && !e.repeat && game.importer.recording) {
+      e.preventDefault();
+      game.importer.action('stop');
+    }
+    return;
+  }
   if (game.performer.active) {
     // The letters are piano keys now, so only Enter speaks to the page.
     if (e.code === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
@@ -187,7 +194,7 @@ $('world').addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('pointerdown', () => game.hurry());
 // Letters are piano keys only while there is something to play. Elsewhere they walk.
-connectComputerKeyboard(onMidi, () => game.performer.active || setup.listening);
+connectComputerKeyboard(onMidi, () => game.performer.active || setup.listening || game.importer.recording);
 
 void connectMidi(onMidi, (names) => {
   setup.ports = names;

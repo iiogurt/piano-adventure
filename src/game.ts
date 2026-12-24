@@ -8,6 +8,7 @@ import { Ground, type Pt } from './core/nav';
 import { Roamer } from './core/roam';
 import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, SHEETS, use, type ItemId, type Rpg, type SceneId } from './core/rpg';
 import type { Step } from './core/phrase';
+import { STYLES, type BeatSetting } from './core/beats';
 import type { Save } from './core/save';
 import { grow, SKILLS } from './core/skills';
 import { GAITS } from './content/gaits';
@@ -74,7 +75,7 @@ export class Game implements Stage {
     this.choice = new Choice(document.body);
     this.importer = new Importer($('panel'), audio);
     this.performer = new Performer($('perform'), audio, {
-      save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t),
+      save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t), keep: () => this.store(),
     });
     $('panel').addEventListener('click', (e) => this.panelClick(e));
     $('panel').addEventListener('change', (e) => setup.change(e.target));
@@ -619,18 +620,18 @@ export class Game implements Stage {
   }
   private songs(): { task: Task; id: string; open: boolean; hit?: boolean; own?: boolean }[] {
     return [
-      ...this.save.own.map((s) => ({ id: s.id, own: true, open: true, task: { title: s.title, kind: 'read' as const, goal: '', bpm: s.bpm, meter: s.meter, skills: ['Pulse' as const, 'Reading' as const], phrases: s.phrases.map(ownSteps) } })),
+      ...this.save.own.map((s) => ({ id: s.id, own: true, open: true, task: { title: s.title, kind: 'read' as const, goal: '', bpm: s.bpm, meter: s.meter, beat: s.beat, skills: ['Pulse' as const, 'Reading' as const], phrases: s.phrases.map(ownSteps) } })),
       ...SONGBOOK.map((s) => ({ ...s, open: !s.needs || this.has(s.needs) || !!this.r.items[s.needs as ItemId] })),
     ];
   }
-  private songNote(s: { id: string; task: Task; own?: boolean }): string {
+  private songNote(s: { id: string; task: Task; own?: boolean; hit?: boolean }): string {
     const stars = this.save.stars[s.id] ?? 0;
-    return `${stars ? `${'\u2605'.repeat(stars)}${'\u2606'.repeat(3 - stars)} ` : ''}${s.own ? 'Your own song' : s.task.skills.join(' and ')}`;
+    return `${stars ? `${'\u2605'.repeat(stars)}${'\u2606'.repeat(3 - stars)} ` : ''}${s.own ? 'Your own song' : s.hit && s.task.beat ? `${STYLES[s.task.beat].name} beat` : s.task.skills.join(' and ')}`;
   }
   async songbook(): Promise<void> {
     for (;;) {
       const songs = this.songs().filter((s) => s.open);
-      const options: Option[] = [...songs.map((s) => ({ label: s.task.title, note: this.songNote(s) })), { label: 'Bring your own song', note: 'From a MIDI file, any tune you love' }, ...(this.lastTake.length ? [{ label: 'Hear what I just played' }, { label: 'Keep what I just played', note: 'As a MIDI file' }] : []), { label: 'Close the songbook' }];
+      const options: Option[] = [...songs.map((s) => ({ label: s.task.title, note: this.songNote(s) })), { label: 'Bring your own song', note: 'Play it to the game once, or open a MIDI file' }, ...(this.lastTake.length ? [{ label: 'Hear what I just played' }, { label: 'Keep what I just played', note: 'As a MIDI file' }] : []), { label: 'Close the songbook' }];
       $('panel').hidden = false;
       $('panel').innerHTML = `<div class="card"><h1>Songbook</h1><p>Hear it, find the notes, play it in time. Three stars are for a nearly perfect take at full speed.</p><div class="grid">${this.choice.html(options)}</div></div>`;
       const i = await this.choice.ask(options, true);
@@ -849,7 +850,7 @@ export class Game implements Stage {
     if (this.tab === 'Songbook') body = `<p>Sit down at any piano to play these, or to bring a song of your own.</p><div class="grid">${this.songs().map((s) => `<div class="choice still"><span>${s.open ? esc(s.task.title) : 'A song you have not met yet'}</span><small>${s.open ? this.songNote(s) : 'Keep exploring'}</small>${s.own ? `<button data-forget="${esc(s.id)}">Remove</button>` : ''}</div>`).join('')}</div>`;
     if (this.tab === 'Practice') body = `<p>You hear every piece first. Then you find the notes, and then you play it in time, starting whenever you like. The way goes on when enough of it was right: the notes, the beat, and what the page asks for, such as soft or smooth. A slower speed is always allowed.</p>
       <h3>How much is enough?</h3><div class="grid">${Object.entries(STANDARDS).map(([id, s]) => `<button class="choice" data-standard="${id}" aria-pressed="${id === this.save.standard}"><span>${s.name}</span><small>${s.text}</small></button>`).join('')}</div>
-      <h3>While you play</h3><div class="grid"><button class="choice" data-along="clicks" aria-pressed="${this.save.clicks}"><span>Clicks on the beat, ${this.save.clicks ? 'on' : 'off'}</span><small>They start with your first note</small></button><button class="choice" data-along="band" aria-pressed="${this.save.band}"><span>Small band, ${this.save.band ? 'on' : 'off'}</span><small>Chords and low notes that play along. You never play these yourself</small></button></div>`;
+      <h3>While you play</h3><div class="grid">${([['auto', 'Drums that fit', 'Every piece brings its own beat. It starts with your first note, and grows with every phrase'], ['clicks', 'Plain clicks', 'One on every beat'], ['off', 'Nothing', 'Only you and the piano']] as const).map(([id, name, text]) => `<button class="choice" data-beat="${id}" aria-pressed="${this.save.beat === id}"><span>${name}</span><small>${text}</small></button>`).join('')}<button class="choice" data-along="band" aria-pressed="${this.save.band}"><span>Whole band while learning, ${this.save.band ? 'on' : 'off'}</span><small>Bass and chords that play along. You never play these yourself. Otherwise they wait for the show</small></button></div>`;
     if (this.tab === 'Sound') body = this.setup.soundHtml();
     if (this.tab === 'Instrument') body = this.setup.html();
     $('panel').hidden = false;
@@ -871,7 +872,11 @@ export class Game implements Stage {
       const id = d.wear as ItemId;
       if (COATS.includes(id)) this.wear(this.r.coat === id ? null : id);
       else this.r.charm = this.r.charm === id ? null : id;
-    } else if (d.along) this.save[d.along as 'clicks' | 'band'] = !this.save[d.along as 'clicks' | 'band'];
+    } else if (d.along) this.save.band = !this.save.band;
+    else if (d.beat) {
+      this.save.beat = d.beat as BeatSetting;
+      this.save.beats = {}; // a choice for the whole game goes for every piece
+    }
     else if (d.standard) this.save.standard = d.standard as StandardId;
     else if (d.forget) {
       if (!b.dataset.sure) {

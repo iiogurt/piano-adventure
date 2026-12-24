@@ -1,4 +1,5 @@
 import type { PianoId, Sound } from '../content/sound';
+import { PIECES, type Piece } from '../core/beats';
 
 /**
  * The player's instrument, with a choice of voices, and the small answers of the
@@ -6,7 +7,7 @@ import type { PianoId, Sound } from '../content/sound';
  */
 export const LAYERS = ['piano', 'music', 'world', 'beat'] as const;
 export type Layer = (typeof LAYERS)[number];
-type Set_ = 'strings' | 'harp' | 'flute' | 'clarinet' | 'bassoon' | 'electric' | 'celesta';
+type Set_ = 'strings' | 'harp' | 'flute' | 'clarinet' | 'bassoon' | 'electric' | 'celesta' | 'bass' | 'synthbass' | 'guitar' | 'synth';
 export type Instrument = 'piano' | Set_;
 
 const freq = (n: number) => 440 * 2 ** ((n - 69) / 12);
@@ -27,6 +28,10 @@ const BAND: Record<Set_, { notes: number[]; level: number; attack: number; tail:
   bassoon: { notes: [36, 41, 46, 51, 56, 60], level: 0.45, attack: 0.04, tail: 0.12 },
   electric: { notes: [36, 41, 46, 51, 56, 60, 65, 70, 75, 80, 84, 89], level: 0.8, attack: 0.002, tail: 0.12 },
   celesta: { notes: [48, 55, 60, 65, 70, 75, 80, 84, 89], level: 0.7, attack: 0.002, tail: 0.3 },
+  bass: { notes: [28, 33, 38, 43, 48], level: 0.7, attack: 0.002, tail: 0.06 },
+  synthbass: { notes: [28, 33, 38, 43, 48], level: 0.6, attack: 0.002, tail: 0.04 },
+  guitar: { notes: [40, 45, 50, 55, 60, 65], level: 0.5, attack: 0.002, tail: 0.08 },
+  synth: { notes: [55, 60, 65, 70, 75, 80], level: 0.5, attack: 0.004, tail: 0.1 },
 };
 /** What sounds under one key. `soft` picks the gentlest recording of the grand at any strength. */
 interface Blend { grand?: { level: number; soft?: boolean; attack?: number }; add?: [Set_, level: number, attack: number]; warmth: number; air: number; cutoff: number; room: number; release: number; shimmer?: number }
@@ -38,6 +43,15 @@ const BLENDS: Record<PianoId, Blend> = {
   celesta: { grand: { level: 0.25, soft: true }, add: ['celesta', 0.38, 0.002], warmth: 1, air: -2, cutoff: 9000, room: 1.4, release: 0.3 },
   harp: { add: ['harp', 0.34, 0.002], warmth: 1.5, air: -1, cutoff: 12000, room: 1.2, release: 0.4 },
 };
+
+/** Seconds of silence before a recording begins. Some browsers add a little when they unpack it. */
+function onset(b: AudioBuffer): number {
+  const d = b.getChannelData(0);
+  let peak = 0;
+  for (const x of d) peak = Math.max(peak, Math.abs(x));
+  const n = d.findIndex((x) => Math.abs(x) > peak * 0.02);
+  return Math.max(0, n) / b.sampleRate;
+}
 
 interface Voice { gain: GainNode; srcs: AudioScheduledSourceNode[]; held: boolean; release: number }
 type Sample = { note: number; buffer: AudioBuffer };
@@ -56,6 +70,8 @@ export class AudioEngine {
   private body = { in: this.ctx.createGain(), warmth: this.ctx.createBiquadFilter(), air: this.ctx.createBiquadFilter(), cutoff: this.ctx.createBiquadFilter(), room: this.ctx.createGain(), shimmer: this.ctx.createGain(), pan: this.ctx.createStereoPanner() };
   private piano = new Map<number, Sample[]>();
   private band = new Map<Set_, Sample[]>();
+  /** The drums, and where in each recording the hit begins. */
+  private kit = new Map<Piece, { buffer: AudioBuffer; from: number }>();
   private voices = new Map<number, Voice>();
   private pedal = false;
   private noise: AudioBuffer;
@@ -123,6 +139,12 @@ export class AudioEngine {
     let done = 0;
     await strength(8, () => progress(++done / PIANO_NOTES.length));
     void (async () => {
+      // The drums come first, because every piece starts with them.
+      await Promise.all(PIECES.map(async (name) => {
+        const into: Sample[] = [];
+        await get(`./ins/kit/${name}.mp3`, 0, into);
+        if (into[0]) this.kit.set(name, { buffer: into[0].buffer, from: onset(into[0].buffer) });
+      }));
       await Promise.all(Object.entries(BAND).map(async ([name, b]) => {
         const into: Sample[] = [];
         await Promise.all(b.notes.map((n) => get(`./ins/${name}/${n}.mp3`, n, into)));
@@ -267,6 +289,17 @@ export class AudioEngine {
   }
   bell(note: number, delay = 0): void {
     this.play('celesta', Math.min(91, note + 12), this.ctx.currentTime + delay, 0.8, 0.4);
+  }
+  /** One hit of the drums, right on time. */
+  strike(piece: Piece, when: number, level: number): void {
+    const hit = this.kit.get(piece);
+    if (!hit) return;
+    const s = this.ctx.createBufferSource();
+    const g = this.ctx.createGain();
+    s.buffer = hit.buffer;
+    g.gain.value = level;
+    s.connect(g).connect(this.layers.beat);
+    s.start(Math.max(when, this.ctx.currentTime), hit.from);
   }
   /** Rows of the pads: low drum, hand drum, shaker, chime. */
   drum(pad: number, velocity: number, when = this.ctx.currentTime): void {

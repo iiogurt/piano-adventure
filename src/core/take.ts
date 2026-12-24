@@ -161,5 +161,5 @@ export function advice(v: Verdict): string {
   if (v.missed > 0 && v.missed >= v.marks.filter((m) => m === 'early' || m === 'late').length) return 'A few notes went by. Keep going when one is lost, and catch the next.';
   if (v.lean < -25) return 'You were ahead of the beat. Wait for it. It will come.';
   if (v.lean > 25) return 'You were behind the beat. Look one note ahead.';
-  return 'The notes are right. Now let the clicks carry them.';
+  return 'The notes are right. Now let the beat carry them.';
 }

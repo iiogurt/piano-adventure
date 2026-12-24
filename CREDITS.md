@@ -17,11 +17,19 @@
 | Spring | Antonio Vivaldi, The Four Seasons | Public domain |
 | Can-can | Jacques Offenbach, Orpheus in the Underworld, 1858 | Public domain |
 | Für Elise | Ludwig van Beethoven, 1810 | Public domain |
+| Symphony No. 5, Moonlight Sonata | Ludwig van Beethoven, 1808 and 1801 | Public domain |
+| Swan Lake | Pyotr Ilyich Tchaikovsky, 1876 | Public domain |
+| Canon in D | Johann Pachelbel, about 1690 | Public domain |
+| Toccata and Fugue in D minor | Johann Sebastian Bach | Public domain |
+| Ride of the Valkyries | Richard Wagner, 1856 | Public domain |
+| The Entertainer | Scott Joplin, 1902 | Public domain |
+| Oh! Susanna | Stephen Foster, 1848 | Public domain |
+| Greensleeves, Drunken Sailor, Sakura | Traditional English, sea shanty and Japanese | Public domain |
 | Carol of the Bells (Shchedryk) | Mykola Leontovych, 1916, the tune only | Public domain, check for each country before release |
 | Other tunes and the score | Written for this project | Project |
 | Piano samples in `public/piano` | Salamander Grand Piano V3 by Alexander Holm, from the `@audio-samples/piano-mp3-velocity*` packages, a selection of notes | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| The recorded score in `public/music`, and the instruments in `public/ins` | Written in `tools/score`, played with [GeneralUser GS 1.471](http://www.schristiancollins.com) by S. Christian Collins | Free to use, also commercially. Its author cannot vouch for the origin of every sample, so check again before release |
-| Drums, beat and footsteps | Synthesised in `src/audio/engine.ts` | Project |
+| The recorded score in `public/music`, and the instruments and drums in `public/ins` | Written in `tools/score`, played with [GeneralUser GS 1.471](http://www.schristiancollins.com) by S. Christian Collins | Free to use, also commercially. Its author cannot vouch for the origin of every sample, so check again before release |
+| Drums on the pads, clicks and footsteps | Synthesised in `src/audio/engine.ts` | Project |
 | Marcellus, Alegreya Sans, Gloock, Jost, Noto Music | Google Fonts | SIL Open Font License |
 
 Arturia and KeyLab are trademarks of Arturia. This project is not connected with Arturia, or with Fishing Cactus, who make Nanotale.

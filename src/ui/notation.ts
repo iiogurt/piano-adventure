@@ -3,9 +3,10 @@ import type { Mark } from '../core/take';
 
 const LETTER = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 const E4 = 2 + 7 * 5;
+const FLAT = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6];
 const BLACK = new Set([1, 3, 6, 8, 10]);
 /** Diatonic steps above the bottom line of the treble staff (E4). */
-export const staffStep = (midi: number): number => LETTER[midi % 12]! + 7 * Math.floor(midi / 12) - E4;
+export const staffStep = (midi: number, flats = false): number => (flats ? FLAT : LETTER)[midi % 12]! + 7 * Math.floor(midi / 12) - E4;
 
 /** From the bottom line of the treble staff (E4) down to the bottom line of the bass staff (G2). */
 const TO_BASS = 12;
@@ -15,7 +16,7 @@ const SP = 15;
  * Draws the music. One hand gets one staff, treble or bass. Two hands get both, joined.
  * The current step glows, played steps change colour.
  */
-export function drawStaff(steps: Step[], index: number, label: string, { meter = 4, marks, words = false }: { meter?: number; /** How each step went, for playing in time. */ marks?: Mark[]; /** Says early, late or missed under the note. */ words?: boolean } = {}): string {
+export function drawStaff(steps: Step[], index: number, label: string, { meter = 4, marks, words = false, flats = false }: { meter?: number; /** How each step went, for playing in time. */ marks?: Mark[]; /** Says early, late or missed under the note. */ words?: boolean; /** Black keys are written as flats. */ flats?: boolean } = {}): string {
   const sp = SP;
   const w = 1000;
   const taught = steps.some((s) => s.hand);
@@ -56,7 +57,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
     const staff = bass ? under : top;
     const bottom = staff + 4 * sp;
     const y = (p: number) => bottom - (p * sp) / 2;
-    const pos = notes.map((n) => staffStep(n + shift) + (bass ? TO_BASS : 0));
+    const pos = notes.map((n) => staffStep(n + shift, flats) + (bass ? TO_BASS : 0));
     const lo = Math.min(...pos);
     const hi = Math.max(...pos);
     if (i === index) out.push(`<circle class="halo" cx="${cx}" cy="${y((lo + hi) / 2)}" r="${sp * (1.8 + (hi - lo) / 5)}"/>`);
@@ -66,7 +67,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
       const line = `${bass}${p}`;
       const black = BLACK.has(notes[pos.indexOf(p)]! % 12);
       if (black !== raised.has(line)) {
-        out.push(`<text class="sign" x="${cx - sp * 1.5}" y="${cy + 8}">${black ? '\u266F' : '\u266E'}</text>`);
+        out.push(`<text class="sign" x="${cx - sp * 1.5}" y="${cy + 8}">${black ? (flats ? '\u266D' : '\u266F') : '\u266E'}</text>`);
         if (black) raised.add(line);
         else raised.delete(line);
       }

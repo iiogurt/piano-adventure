@@ -63,14 +63,20 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner can play a song with three chords in the left hand, changes the pedal without blurring, and does not stop at a wrong note. *Not done yet.*
 
-## 0.11 Vesper's Palace (this version)
+## 0.11 Vesper's Palace (done)
 
 - The last isle of the story, brought forward: a long line, playing by heart, making something up, a concert and a duet.
 - Free play, and takes saved as MIDI files.
 
 **Check:** a beginner plays a whole piece for somebody else, with a mistake in it, and does not stop. *Not done yet.*
 
-## 0.12 One finished place
+## 0.12 Beats and shows (this version)
+
+- Drums in every playing task, a show with the whole band, eleven more well-known tunes, and songs taught by playing them once.
+
+**Check:** the player taps a foot without noticing, and plays a piece again only because it sounds good. *Waiting for that play test.*
+
+## 0.13 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -79,7 +85,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.13 First Light Valley
+## 0.14 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -87,7 +93,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.14 Beta
+## 0.15 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - Accessibility: colour-safe notes, larger notation, one-handed route, captions.
@@ -96,6 +102,10 @@ Prove that real playing can drive an encounter.
 ## 1.0 Release
 
 Complete story, seven isles, about 40 pieces and a store page.
+
+## Ideas for playing
+
+Not planned for a version yet: a music fair with small games (catching notes, echoing phrases, drumming), encounters with phases and combos, and five minutes a day picked by Kit.
 
 ## Later
 

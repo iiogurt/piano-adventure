@@ -19,7 +19,7 @@ Select a **User program** on the keyboard. The numbers below are its defaults in
 | Pitch wheel | Pitch bend | Not used | Bending strings |
 | Sustain pedal | CC 64 | Pedal, and pedal lessons | |
 | Expression pedal | CC 11 | Overall level | Swells |
-| Play, Stop, Loop, Metronome | Notes 94, 93, 86, 89 on the DAW port | Hear the phrase or take the framed answer, leave, try again, clicks on or off | |
+| Play, Stop, Loop, Metronome | Notes 94, 93, 86, 89 on the DAW port | Hear the phrase or take the framed answer, leave, try again, another beat | |
 | Tap | Teach it in the menu | Tempo | |
 
 **Still to check on a real KeyLab:** the names of its MIDI ports, and the transport buttons. The button numbers are the standard ones of the Mackie Control protocol, which the manual names but does not list. If a button does nothing, teach it in the menu.

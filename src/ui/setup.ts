@@ -17,7 +17,7 @@ const FEATURE_TEXT: Record<Feature, [string, string]> = {
 };
 const TEACHABLE: [ControlId, string][] = [
   ['pad:2', 'Walk up'], ['pad:5', 'Walk left'], ['pad:6', 'Walk down'], ['pad:7', 'Walk right'], ['pad:8', 'Talk or open'],
-  ['action:play', 'Hear the phrase, or talk'], ['action:loop', 'Start the phrase again'], ['action:metronome', 'Beat on or off'],
+  ['action:play', 'Hear the phrase, or talk'], ['action:loop', 'Start the phrase again'], ['action:metronome', 'Another beat'],
   ['action:tap', 'Tap the tempo'], ['action:stop', 'Leave, or open the menu'], ['fader:1', 'Piano level'], ['fader:2', 'Music level'],
   ['fader:3', 'Level of voices and answers'], ['fader:4', 'Beat level'], ['fader:9', 'Overall level'], ['knob:1', 'Brightness'],
   ['sustain', 'Sustain pedal'], ['expression', 'Expression pedal'], ['light', 'Lantern light'],

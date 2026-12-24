@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
-import { CUES, SETS } from './music.mjs';
+import { CUES, KIT, SETS } from './music.mjs';
 
 const RATE = 44100;
 const TAIL = 4;
@@ -144,5 +144,18 @@ for (const [id, set] of Object.entries(SETS)) {
   const loud = Math.max(...takes.map(([, c]) => peak(c[0])));
   for (const [n, c] of takes) save(`${out}ins/${id}/${n}.mp3`, c, 0.7 / loud, 80, `afade=t=out:st=${set.seconds - 0.4}:d=0.4`);
   console.log(id, takes.length, 'notes');
+}
+if (!only || only === 'kit') {
+  mkdirSync(`${out}ins/kit`, { recursive: true });
+  for (const [id, [program, key, seconds, velocity]] of Object.entries(KIT)) {
+    const s = await synth();
+    s.programChange(9, program);
+    s.controllerChange(9, 91, 0);
+    s.controllerChange(9, 93, 0);
+    const c = run(s, [[0, () => s.noteOn(9, key, velocity)]], seconds);
+    const mono = [c[0].map((x, i) => (x + c[1][i]) / 2)];
+    save(`${out}ins/kit/${id}.mp3`, mono, 0.8 / peak(mono[0]), 96, `afade=t=out:st=${seconds * 0.6}:d=${seconds * 0.4}`);
+  }
+  console.log('kit', Object.keys(KIT).length, 'hits');
 }
 rmSync(tmp, { force: true });

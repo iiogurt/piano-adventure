@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.11.0, prototype.** Six chapters are playable, and the story can be finished. These are pictures of the running game.
+**Status: 0.12.0, prototype.** Six chapters are playable, and the story can be finished. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -34,15 +34,15 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 
 ![Playing in time](docs/screenshots/practice.jpg)
 
-1. **Hear it.** The whole piece first, then the phrase you are about to learn.
+1. **Hear it.** The whole piece first, with a band, then the phrase you are about to learn.
 2. **Find the notes.** No clock. The music waits for the right key.
-3. **Play it in time.** Nothing starts without you: your first note is the first beat, and clicks follow it. You go on when enough was right: by default 75% of the notes, on the beat.
+3. **Play it in time.** Nothing starts without you: your first note is the first beat, and drums carry you from there. Another drum joins with every phrase you pass. You go on when enough was right: by default 75% of the notes, on the beat.
 
-If it does not work yet, the notes show what was early, late or missed, and you can choose 50, 65, 80 or 100% speed. When every phrase works, you play the piece in one go. **Menu, Practice** sets how strict this is, and can add a small band that plays along.
+If it does not work yet, the notes show what was early, late or missed, and you can choose 50, 65, 80 or 100% speed. When every phrase works, you play the piece in one go. Then comes **the show**: once more, with the whole band. The **Beat** button changes the style of the drums, and offers plain clicks or silence. **Menu, Practice** sets this for the whole game, and how strict it is.
 
 In the last chapter you also play by heart, make things up where nothing is judged, and give a concert: one piece you have rehearsed, once, from start to end.
 
-The songbook opens with tunes most people know, from Jingle Bells to Für Elise and Korobeiniki. **Bring your own song** takes the tune out of any MIDI file and teaches it the same way. The file is read in your browser and never sent anywhere. **Keep what I just played** saves your own playing as a MIDI file.
+The songbook opens with tunes most people know, from Beethoven's Fifth as rock and Swan Lake as pop to The Entertainer and Drunken Sailor. **Bring your own song** adds any other: play the tune to the game once, or open a MIDI file. The game writes it down and teaches it the same way. Your songs stay in your browser and are never sent anywhere. **Keep what I just played** saves your own playing as a MIDI file.
 
 ## Play the prototype
 

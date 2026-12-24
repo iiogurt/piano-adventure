@@ -4,6 +4,25 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-24
+
+Playing that sounds like music: drums, a show with the whole band, and more tunes everybody knows.
+
+### Added
+
+- **Drums in every piece**, from recorded hits, in eight styles: soft, lo-fi, pop, house, rock, march, swing and waltz. They start with your first note and take the place of the clicks. Nothing with a pitch plays while you learn. Another drum joins with each phrase you pass, and slow practice gets a calmer pattern.
+- **Beat** button while playing: another style, plain clicks or silence, remembered for each piece. The Metronome button of the controller does the same.
+- **The show**: after you pass a whole piece, play it once more with bass, chords and full drums. It cannot lower your result, and it can be skipped.
+- **Eleven well-known tunes** in new arrangements: Beethoven's Fifth, Swan Lake, Pachelbel's Canon, Toccata in D minor, Moonlight Sonata, Ride of the Valkyries, The Entertainer, Greensleeves, Drunken Sailor, Sakura and Oh! Susanna.
+- **Play it to the game**: play any tune once, with or without a beat. The game tidies the timing, writes it down and teaches it like every other piece.
+- Drums can be chosen for songs from MIDI files too.
+- Bass, synthesiser and guitar for the band, and flats in the notation where a piece needs them.
+
+### Changed
+
+- The first listening is now the whole arrangement. Single phrases are played with drums only, so the notes to find stay clear.
+- **Menu, Practice** chooses between fitting drums, plain clicks and nothing. If clicks were off before, the drums start off too.
+
 ## [0.11.0] - 2026-12-23
 
 Vesper's Palace, the last chapter of the story: a whole piece, in front of people.

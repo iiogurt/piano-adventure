@@ -1,3 +1,4 @@
+import type { BeatId } from '../core/beats';
 import type { MoveId } from '../core/battle';
 import type { Step } from '../core/phrase';
 import type { Skill, SkillLevels } from '../core/skills';
@@ -13,8 +14,9 @@ export interface Task {
   phrases: Step[][];
   /** Beats in a bar, 4 when not given. */
   meter?: number;
-  /** What plays along. Chords are written for each phrase, one for each bar, and found by ear when missing. */
-  groove?: 'calm' | 'march' | 'dance' | 'none';
+  /** The drums that fit. The game picks a quiet style when none is named. */
+  beat?: BeatId;
+  /** For the band: written for each phrase, one for each bar, and found by ear when missing. */
   chords?: string[];
   opening?: string;
   /** Read at sight: nobody plays it first, though Hear it still works. A new one is written every time. */
@@ -27,6 +29,8 @@ export interface Task {
   recital?: boolean;
   /** Somebody else plays the chords along, on the same piano. */
   duet?: boolean;
+  /** Written with flats instead of sharps. */
+  flats?: boolean;
 }
 
 const NOTE: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 };
@@ -145,15 +149,27 @@ const hit = (id: string, title: string, bpm: number, phrases: string[], more: Pa
 });
 const KING = "A1 B2 C'3 D'4 E'5 C'3 E'5:2";
 const BELL = "C'3 B2:0.5 C'3:0.5 A1 C'3 B2:0.5 C'3:0.5 A1";
+const SWAN = "E'5:2 A1:0.5 B2:0.5 C'3:0.5 D'4:0.5 E'5:1.5 C'3:0.5 E'5:1.5 C'3:0.5";
 const HITS = [
-  hit('jingle', 'Jingle Bells, Pierpont', 104, ['E3 E3 E3:2 E3 E3 E3:2', 'E3 G5 C1:1.5 D2:0.5 E3:4', 'F4 F4 F4:1.5 F4:0.5 F4 E3 E3 E3:0.5 E3:0.5', 'G5 G5 F4 D2 C1:4'], { groove: 'march', chords: ['C C', 'C C', 'F C', 'G C'] }),
-  hit('korobeiniki', 'Korobeiniki, the tune of the falling blocks', 132, ["E'5:2 B2 C'3 D'4:2 C'3 B2", "A1:2 A1 C'3 E'5:2 D'4 C'3", "B2:3 C'3 D'4:2 E'5:2", "C'3:2 A1:2 A1:4"], { groove: 'dance', chords: ['E E', 'Am Am', 'E E', 'Am Am'] }),
-  hit('king', 'In the Hall of the Mountain King, Grieg', 120, [KING, "D#'4 B2 D#'4:2 D'4 Bb2 D'4:2", KING, "D#'4 B2 D'4 B2 A1:4"], { groove: 'march', chords: ['Am Am', 'B Bb', 'Am Am', 'E Am'] }),
-  hit('spring', 'Spring, Vivaldi', 92, ['r:3 C1 E3 E3 E3 D2:0.5 C1:0.5', 'G5:3 G5:0.5 F4:0.5 E3 E3 E3 D2:0.5 C1:0.5', 'G5:3 G5:0.5 F4:0.5 E3 F4:0.5 G5:0.5 F4 E3', 'D2:4 C1:4'], { groove: 'calm', chords: ['C C', 'C C', 'C C', 'G C'] }),
-  hit('cancan', 'Can-can, Offenbach', 138, ['C1:4 D2 F4 E3 D2', 'G5:2 G5:2 G4 A5 E2 F3', 'D1:2 D1:2 D1 F3 E2 D1', "C1 C'5 B4 A3 G4 F3 E2 D1 C1:4"], { groove: 'march', chords: ['C G', 'C F', 'G G', 'C G C'] }),
-  hit('elise', 'Für Elise, Beethoven', 66, ["r:2 E'5:0.5 D#'4:0.5 E'5:0.5 D#'4:0.5 E'5:0.5 B2:0.5 D'4:0.5 C'3:0.5", 'A5:1.5 C1:0.5 E2:0.5 A5:0.5 B5:1.5 E1:0.5 G#3:0.5 B5:0.5', "C'5:2 E'5:0.5 D#'4:0.5 E'5:0.5 D#'4:0.5 E'5:0.5 B2:0.5 D'4:0.5 C'3:0.5", "A5:1.5 C1:0.5 E2:0.5 A5:0.5 B5:1.5 E1:0.5 C'5:0.5 B4:0.5 A3:3"], { meter: 3, groove: 'calm', chords: ['Am Am', 'Am E', 'Am Am', 'Am E Am'] }),
-  hit('carol', 'Carol of the Bells, Leontovych', 100, [BELL, "E'5 D'4:0.5 E'5:0.5 C'3 E'5 D'4:0.5 E'5:0.5 C'3", BELL, "C'3 B2:0.5 C'3:0.5 A1 A1:3"], { meter: 3, groove: 'calm', chords: ['Am Am', 'C C', 'F F', 'F Am'] }),
-  hit('neon', 'Neon over the Marsh, a dance tune of our own', 112, ["A1:0.5 A1:0.5 C'3:0.5 A1:0.5 E'5 D'4 C'3:0.5 C'3:0.5 D'4:0.5 C'3:0.5 A1:2", "B2:0.5 B2:0.5 D'4:0.5 B2:0.5 E'5 D'4 C'3:0.5 D'4:0.5 C'3:0.5 B2:0.5 A1:2", "A1:0.5 A1:0.5 C'3:0.5 A1:0.5 E'5 D'4 C'3:0.5 C'3:0.5 D'4:0.5 C'3:0.5 A1:2", "E'5 E'5 D'4:0.5 C'3:0.5 B2 A1:4"], { groove: 'dance', chords: ['Am F', 'G Am', 'Am F', 'E Am'] }),
+  hit('jingle', 'Jingle Bells, Pierpont', 104, ['E3 E3 E3:2 E3 E3 E3:2', 'E3 G5 C1:1.5 D2:0.5 E3:4', 'F4 F4 F4:1.5 F4:0.5 F4 E3 E3 E3:0.5 E3:0.5', 'G5 G5 F4 D2 C1:4'], { beat: 'march', chords: ['C C', 'C C', 'F C', 'G C'] }),
+  hit('korobeiniki', 'Korobeiniki, the tune of the falling blocks', 132, ["E'5:2 B2 C'3 D'4:2 C'3 B2", "A1:2 A1 C'3 E'5:2 D'4 C'3", "B2:3 C'3 D'4:2 E'5:2", "C'3:2 A1:2 A1:4"], { beat: 'house', chords: ['E E', 'Am Am', 'E E', 'Am Am'] }),
+  hit('king', 'In the Hall of the Mountain King, Grieg', 120, [KING, "D#'4 B2 D#'4:2 D'4 Bb2 D'4:2", KING, "D#'4 B2 D'4 B2 A1:4"], { beat: 'house', chords: ['Am Am', 'B Bb', 'Am Am', 'E Am'] }),
+  hit('spring', 'Spring, Vivaldi', 92, ['r:3 C1 E3 E3 E3 D2:0.5 C1:0.5', 'G5:3 G5:0.5 F4:0.5 E3 E3 E3 D2:0.5 C1:0.5', 'G5:3 G5:0.5 F4:0.5 E3 F4:0.5 G5:0.5 F4 E3', 'D2:4 C1:4'], { beat: 'pop', chords: ['C C', 'C C', 'C C', 'G C'] }),
+  hit('cancan', 'Can-can, Offenbach', 138, ['C1:4 D2 F4 E3 D2', 'G5:2 G5:2 G4 A5 E2 F3', 'D1:2 D1:2 D1 F3 E2 D1', "C1 C'5 B4 A3 G4 F3 E2 D1 C1:4"], { beat: 'march', chords: ['C G', 'C F', 'G G', 'C G C'] }),
+  hit('elise', 'Für Elise, Beethoven', 66, ["r:2 E'5:0.5 D#'4:0.5 E'5:0.5 D#'4:0.5 E'5:0.5 B2:0.5 D'4:0.5 C'3:0.5", 'A5:1.5 C1:0.5 E2:0.5 A5:0.5 B5:1.5 E1:0.5 G#3:0.5 B5:0.5', "C'5:2 E'5:0.5 D#'4:0.5 E'5:0.5 D#'4:0.5 E'5:0.5 B2:0.5 D'4:0.5 C'3:0.5", "A5:1.5 C1:0.5 E2:0.5 A5:0.5 B5:1.5 E1:0.5 C'5:0.5 B4:0.5 A3:3"], { meter: 3, beat: 'lofi', chords: ['Am Am', 'Am E', 'Am Am', 'Am E Am'] }),
+  hit('carol', 'Carol of the Bells, Leontovych', 100, [BELL, "E'5 D'4:0.5 E'5:0.5 C'3 E'5 D'4:0.5 E'5:0.5 C'3", BELL, "C'3 B2:0.5 C'3:0.5 A1 A1:3"], { meter: 3, beat: 'waltz', chords: ['Am Am', 'C C', 'F F', 'F Am'] }),
+  hit('neon', 'Neon over the Marsh, a dance tune of our own', 112, ["A1:0.5 A1:0.5 C'3:0.5 A1:0.5 E'5 D'4 C'3:0.5 C'3:0.5 D'4:0.5 C'3:0.5 A1:2", "B2:0.5 B2:0.5 D'4:0.5 B2:0.5 E'5 D'4 C'3:0.5 D'4:0.5 C'3:0.5 B2:0.5 A1:2", "A1:0.5 A1:0.5 C'3:0.5 A1:0.5 E'5 D'4 C'3:0.5 C'3:0.5 D'4:0.5 C'3:0.5 A1:2", "E'5 E'5 D'4:0.5 C'3:0.5 B2 A1:4"], { beat: 'house', chords: ['Am F', 'G Am', 'Am F', 'E Am'] }),
+  hit('fifth', 'Symphony No. 5, Beethoven', 104, ["r:0.5 G4:0.5 G4:0.5 G4:0.5 Eb2:2 r:0.5 F3:0.5 F3:0.5 F3:0.5 D1:2", "r:0.5 G2:0.5 G2:0.5 G2:0.5 Eb1:0.5 Ab3:0.5 Ab3:0.5 Ab3:0.5 G2:0.5 Eb'5:0.5 Eb'5:0.5 Eb'5:0.5 C'4:2", "r:0.5 G2:0.5 G2:0.5 G2:0.5 D1:0.5 Ab3:0.5 Ab3:0.5 Ab3:0.5 G2:0.5 F'5:0.5 F'5:0.5 F'5:0.5 D'4:2", "r:0.5 G'5:0.5 G'5:0.5 F'4:0.5 Eb'3:0.5 G'5:0.5 G'5:0.5 F'4:0.5 Eb'3 C'1 G'5:2"], { goal: 'Short, short, short, long. The rest is as strong as the notes.', beat: 'rock', flats: true, chords: ['Cm G', 'Cm Cm', 'G G', 'Cm Cm'] }),
+  hit('swan', 'Swan Lake, Tchaikovsky', 96, [SWAN, "E'5:1.5 A1:0.5 C'3:0.5 A1:0.5 F1:0.5 C'3:0.5 A2:2 r:0.5 D'4:0.5 C'3:0.5 B2:0.5", SWAN, "E'5:1.5 A1:0.5 C'3:0.5 A1:0.5 F1:0.5 C'3:0.5 A2:4"], { goal: 'One long wing, then four quick steps up to it.', beat: 'pop', chords: ['Am Am', 'F Am', 'Am Am', 'F Am'] }),
+  hit('canon', 'Canon, Pachelbel', 80, ["E'5:2 D'4:2 C'3:2 B2:2", "A3:2 G2:2 A3:2 B4:2", "C'1 E'3 G'5 F'4 E'3 C'1 E'3 D'2", "C'3 A1 C'3 G'5 F'4 A'5 G'4 F'3", "E'5:2 D'4:2 C'3:2"], { goal: 'Every step has its chord. Let them carry you.', beat: 'lofi', meter: 2, chords: ['C G Am Em', 'F C F G', 'C G Am Em', 'F C F G', 'C G C'] }),
+  hit('toccata', 'Toccata in D minor, Bach', 92, ["A'5:0.5 G'4:0.5 A'5:3 G'5:0.5 F'4:0.5 E'3:0.5 D'2:0.5 C#'1 D'2", 'A5:0.5 G4:0.5 A5:3 E3 F4 C#1 D2', "C#1:0.5 E2:0.5 G3:0.5 Bb4:0.5 C#'5:2 D'5:4", 'A5:0.5 G4:0.5 A5:0.5 F3:0.5 A5:0.5 E2:0.5 A5:0.5 D1:0.5 A5:0.5 C#1:0.5 A5:0.5 D1:0.5 A5:0.5 E2:0.5 A5:0.5 F3:0.5', 'A5:0.5 G4:0.5 A5:3 G5:0.5 F4:0.5 E3:0.5 D2:0.5 C#1 D2'], { goal: 'The loudest organ in the world, on ten fingers.', beat: 'rock', chords: ['Dm Dm', 'Dm Dm', 'A Dm', 'Dm Dm', 'Dm Dm'] }),
+  hit('moonlight1', 'Moonlight Sonata, Beethoven', 126, ["E1 A3 C'5 E1 A3 C'5 E1 A3 C'5 E1 A3 C'5", "F1 A3 C'5 F1 A3 C'5 F1 Bb3 D'5 F1 Bb3 D'5", "E1 G#3 D'5 E1 A3 C'5 E1 A3 B4 D1 G#3 B5", 'C1 E2 A5 C1 E2 A5 C1 E2 A5 A5:3'], { goal: 'Always three, always even. Broken chords by moonlight.', beat: 'soft', meter: 3, skills: ['Harmony', 'Pulse'], chords: ['Am Am Am Am', 'F F Bb Bb', 'E Am Am E', 'Am Am Am Am'] }),
+  hit('ride', 'Ride of the Valkyries, Wagner', 152, ["A2:1.5 E1:0.5 A2 C'4:3 A2:3", "C'2:1.5 A1:0.5 C'2 E'4:3 C'2:3", "E'3:1.5 C'1:0.5 E'3 G'5:3 G1:3", "C'4:1.5 G1:0.5 C'4 E'5:3 E'5:3"], { goal: 'Long, short, long. Hold on to the reins.', beat: 'rock', meter: 3, chords: ['Am Am Am', 'Am Am Am', 'C C C', 'C C C'] }),
+  hit('entertainer', 'The Entertainer, Joplin', 126, ["r:3 D1:0.5 D#2:0.5 E3:0.5 C'5 E3:0.5 C'5 E3:0.5 C'5:0.5 r:2 r:0.5 C'2:0.5 D'3:0.5 D#'4:0.5", "E'5:0.5 C'2:0.5 D'3:0.5 E'5 B1:0.5 D'4 C'3:2 r D1:0.5 D#2:0.5", "E3:0.5 C'5 E3:0.5 C'5 E3:0.5 C'5:0.5 r:3 A4:0.5 G3:0.5", "F#1:0.5 A2:0.5 C'4:0.5 E'5 D'4:0.5 C'3:0.5 A1:0.5 D'4:4", "E3:0.5 C'5 E3:0.5 C'5 E3:0.5 C'5:0.5 r:2 r:0.5 C'2:0.5 D'3:0.5 D#'4:0.5", "E'5:0.5 C'2:0.5 D'3:0.5 E'5 B1:0.5 D'4 C'3:4"], { goal: 'Ragtime. The tune dances between the beats, and the beat stays put.', beat: 'march', chords: ['C C C', 'G C', 'C C', 'D G', 'C C', 'G C'] }),
+  hit('sleeves', 'Greensleeves, English song', 108, ["r:2 A1 C'3:2 D'4 E'5:1.5 F'5:0.5 E'4 D'4:2 B2", "G1:1.5 A2:0.5 B3 C'4:2 A2 A2:1.5 G#1:0.5 A2 B3:2 G#2", "E1:2 A2 C'3:2 D'4 E'5:1.5 F'5:0.5 E'4 D'4:2 B2", "G1:1.5 A2:0.5 B3 C'4:1.5 B3:0.5 A2 G#2:1.5 F#1:0.5 G#2 A3:3"], { goal: 'Three beats, and a little lift on the way.', beat: 'waltz', meter: 3, chords: ['Am Am C G', 'G Am Am E', 'E Am C G', 'G Am E Am'] }),
+  hit('sailor', 'Drunken Sailor, sea shanty', 116, ['A5 A5:0.5 A5:0.5 A5 A5:0.5 A5:0.5 A5 D1 F3 A5', 'G5 G5:0.5 G5:0.5 G5 G5:0.5 G5:0.5 G5 C1 E3 G5', "A2 A2:0.5 A2:0.5 A2 A2:0.5 A2:0.5 A1 B2 C'3 D'4", "C'5 A4 G3 E2 D1:2 D1:2"], { goal: 'All hands on deck, and all together.', beat: 'rock', chords: ['Dm Dm', 'C C', 'Dm Dm', 'C Dm'] }),
+  hit('sakura', 'Sakura, Japanese song', 76, ["D'3 D'3 E'4:2 D'3 D'3 E'4:2", "D'3 E'4 F'5 E'4 D'3 E'4:0.5 D'3:0.5 Bb1:2", 'A3 F1 A3 Bb4 A3 A3:0.5 F1:0.5 E1:2', "D'3 D'3 E'4:2 D'3 D'3 E'4:2", "A1 Bb2 E'5:0.5 D'4:0.5 Bb2 A1:4"], { goal: 'Cherry blossom. Leave air between the petals.', beat: 'lofi', flats: true, chords: ['Dm Dm', 'Dm Bb', 'Dm Dm', 'Dm Dm', 'Bb Dm'] }),
+  hit('susanna', 'Oh! Susanna, Foster', 116, ['r:3 C1:0.5 D2:0.5 E3 G5 G5:1.5 A5:0.5 G5 E3 C1:1.5 D2:0.5', 'E3 E3 D2 C1 D2:3 C1:0.5 D2:0.5', 'E3 G5 G5:1.5 A5:0.5 G5 E3 C1:1.5 D2:0.5', 'E3 E3 D2 D2 C1:4'], { goal: 'A banjo would like to join in.', beat: 'pop', chords: ['C C C', 'C G', 'C C', 'G C'] }),
 ];
 
 const FREE_TASK = task({
@@ -165,7 +181,7 @@ const FREE_TASK = task({
 export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }[] = [
   ...HITS,
   { id: 'steps', task: task({ title: 'First steps', goal: 'Five neighbours, up and down.', phrases: [tune('C1 D2 E3 F4 G5:2 G5:2'), tune('G5 F4 E3 D2 C1:4')] }) },
-  { id: 'tide', task: task({ title: 'Four chords', goal: 'Play the chord, then lift the pedal and press it again.', bpm: 60, skills: ['Harmony', 'Ease'], groove: 'none', phrases: [[chord('CEG'), chord('CFA'), chord('DGB'), chord('CEG')]] }) },
+  { id: 'tide', task: task({ title: 'Four chords', goal: 'Play the chord, then lift the pedal and press it again.', bpm: 60, skills: ['Harmony', 'Ease'], beat: 'soft', phrases: [[chord('CEG'), chord('CFA'), chord('DGB'), chord('CEG')]] }) },
   { id: 'quiet', needs: 'lanterns', task: task({ title: 'A quiet step', goal: 'As soft as you can.', bpm: 60, skills: ['Touch', 'Reading'], phrases: [tune('F4 F4 G5 F4 E3 D2 C1:2', 'soft'), tune('E3 E3 F4 E3 D2 E3 C1:2', 'soft')] }) },
   { id: 'clair', needs: 'clair', task: task({ title: 'Au clair de la lune, French song', goal: 'Smooth, like moonlight.', skills: ['Touch', 'Reading'], phrases: [...CLAIR, ...CLAIR].map((p) => tune(p, undefined, 'smooth')) }) },
   { id: 'oar', needs: 'oar', task: task({ title: "The ferry keeper's song", goal: 'Join the notes, like an oar that never leaves the water.', bpm: 60, skills: ['Touch', 'Reading'], phrases: OAR }) },
@@ -180,7 +196,7 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   { id: 'signs', needs: 'signs', task: task({ title: 'Painted signs, new every time', goal: 'Read it the first time you see it.', bpm: 56, sight: true, phrases: freshSigns(() => 0.4) }) },
   { id: 'star', needs: 'star', task: task({ title: 'Twinkle, Twinkle, both hands', goal: 'The right hand moves up one step, and comes home again.', bpm: 72, skills: ['Hands together', 'Reading'], phrases: [STAR[0]!, STAR[1]!, STAR[2]!, STAR[0]!, STAR[1]!].map((p) => hands(p)) }) },
   { id: 'odetwins', needs: 'blank', task: task({ title: 'Ode to Joy, the way the twins play it', goal: 'The left hand walks while the right hand sings.', bpm: 66, skills: ['Hands together', 'Reading'], phrases: ODE_TWINS }) },
-  { id: 'waves', needs: 'waves', task: task({ title: 'Waves', goal: 'One chord, note by note. A fresh pedal for every wave.', bpm: 66, skills: ['Harmony', 'Touch'], groove: 'none', phrases: WAVES.map((p) => tune(p)) }) },
+  { id: 'waves', needs: 'waves', task: task({ title: 'Waves', goal: 'One chord, note by note. A fresh pedal for every wave.', bpm: 66, skills: ['Harmony', 'Touch'], beat: 'soft', phrases: WAVES.map((p) => tune(p)) }) },
   { id: 'fair', needs: 'fair', task: task({ title: 'Scarborough Fair, English song', goal: 'Three beats in a bar. The left hand is a slow swell under the tune.', bpm: 76, meter: 3, skills: ['Harmony', 'Hands together'], phrases: FAIR.map((p) => hands(p)) }) },
   { id: 'float', needs: 'toldTide', task: task({ title: 'The evening tide', goal: 'Four chords below, one song above.', bpm: 60, skills: ['Harmony', 'Hands together'], phrases: FLOAT.map((p) => hands(p)) }) },
   { id: 'grace', needs: 'grace', task: task({ title: 'Amazing Grace, both hands', goal: 'Three slow beats. Let every line breathe.', bpm: 72, meter: 3, skills: ['Hands together', 'Reading'], phrases: GRACE.map((p) => hands(p)) }) },
@@ -188,8 +204,8 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   { id: 'line', needs: 'line', task: task({ title: 'One long line', goal: 'Begin quietly, grow to the middle, and let it go.', bpm: 60, skills: ['Touch', 'Ease'], phrases: LINE }) },
   { id: 'vesper', needs: 'finale', task: task({ title: "Vesper's Song, both hands", goal: 'You have known this tune since the first morning.', bpm: 66, skills: ['Hands together', 'Reading'], phrases: VESPER_BOTH.map((p) => hands(p)) }) },
   { id: 'minuet', needs: 'minuet', task: task({ title: 'Minuet in G, Petzold', goal: 'Three light beats. The first one bows.', bpm: 84, meter: 3, skills: ['Reading', 'Pulse'], phrases: MINUET.map((p) => tune(p)) }) },
-  { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
-  { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
+  { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, beat: 'swing', skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
+  { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, beat: 'pop', skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
 ];
 
 export const QUEST_TASKS = {
@@ -265,22 +281,22 @@ export const QUEST_TASKS = {
     opening: 'The song that held the bridge up, every morning, for forty years.',
   }),
   chords: task({
-    title: 'Three at once', goal: 'First note by note. Then the same three keys together, with the pedal.', skills: ['Harmony', 'Reading'], bpm: 60, groove: 'none',
+    title: 'Three at once', goal: 'First note by note. Then the same three keys together, with the pedal.', skills: ['Harmony', 'Reading'], bpm: 60, beat: 'soft',
     opening: 'A chord is only a small tune that cannot wait. Thumb, middle finger, little finger. Press the pedal just after the three notes sound.',
     phrases: ['C1 E3 G5:2 CEG135:4p', 'C1 F3 A5:2 CFA135:4p', 'D1 G3 B5:2 DGB135:4p', 'CEG135:4p CFA135:4p DGB135:4p CEG135:4p'].map((p) => tune(p)),
   }),
   changes: task({
-    title: 'One finger moves', goal: 'Look which notes stay. Only the others have to go anywhere.', skills: ['Harmony', 'Reading'], bpm: 60, groove: 'none',
+    title: 'One finger moves', goal: 'Look which notes stay. Only the others have to go anywhere.', skills: ['Harmony', 'Reading'], bpm: 60, beat: 'soft',
     opening: 'From the first chord to the second, two fingers stay at home and one moves a single step. Feel how little it is.',
     phrases: ['CEG135:2 CEA125:2 CEG135:2 CEA125:2', 'CEA125:2 CFA135:2 CEA125:2 CFA135:2', 'CEG135:4p CEA125:4p CFA135:4p DGB135:4p'].map((p) => tune(p)),
   }),
   waves: task({
-    title: 'Waves', goal: 'The same chords, note by note. A fresh pedal for every wave.', skills: ['Harmony', 'Touch'], bpm: 60, groove: 'none',
+    title: 'Waves', goal: 'The same chords, note by note. A fresh pedal for every wave.', skills: ['Harmony', 'Touch'], bpm: 60, beat: 'soft',
     opening: 'Press the pedal with the first note of each wave, just after it sounds. Then let it carry the other three.',
     phrases: WAVES.map((p) => tune(p)),
   }),
   shell: task({
-    title: 'What the shell remembers', kind: 'ear', goal: 'Bright or dark? Only the middle note decides.', skills: ['Ear', 'Harmony'], bpm: 60, groove: 'none',
+    title: 'What the shell remembers', kind: 'ear', goal: 'Bright or dark? Only the middle note decides.', skills: ['Ear', 'Harmony'], bpm: 60, beat: 'soft',
     opening: 'Listen to the middle note. Once it is a white key and sounds like morning. Once it is the black key just below it, and sounds like evening.',
     phrases: ['C1 E3 G5:2', 'C1 Eb3 G5:2', 'C1 E3 G5:2 C1 Eb3 G5:2'].map((p) => tune(p)),
   }),
@@ -289,7 +305,7 @@ export const QUEST_TASKS = {
     opening: 'Three beats in every bar. Left hand down on the first one, and let it ring.',
   }),
   holes: task({
-    title: 'A page with holes', goal: 'Where the page is torn, keep counting. Come back in on time.', skills: ['Pulse', 'Reading'], bpm: 60, groove: 'none',
+    title: 'A page with holes', goal: 'Where the page is torn, keep counting. Come back in on time.', skills: ['Pulse', 'Reading'], bpm: 60, beat: 'soft',
     opening: 'You cannot read what is in the hole, and you do not have to. The beat goes on without you. Count, and climb back in.',
     phrases: ['C1 E3 x:2 C1 D2 E3:2', 'G5 F4 E3 D2 x:2 C1:2', 'E3 F4 G5:2 x:4 G5 F4 E3 D2 C1:4'].map((p) => tune(p)),
   }),
@@ -327,7 +343,7 @@ export const QUEST_TASKS = {
   flower16: task({ title: 'A silent flower', goal: 'Quiet, louder, quiet. One breath.', phrases: [tune('C1? G5! C1:2?', undefined, 'smooth')], skills: ['Touch'] }),
   flower17: task({ title: 'A silent flower', goal: 'Look at it once. Then it closes its page.', phrases: [tune('G5 E3 F4 D2 C1:4')], skills: ['Reading'], memory: true }),
   flower18: task({ title: 'A silent flower', goal: 'The last one. Give it a proper ending, with both hands.', phrases: [hands('G1~2/D2 B1 CEG531~2/C2:2')], skills: ['Harmony', 'Hands together'] }),
-  flower13: task({ title: 'A silent flower', goal: 'It opens three petals at the same moment.', phrases: [tune('C1 E3 G5 r CEG135:4p')], skills: ['Harmony'], groove: 'none' }),
+  flower13: task({ title: 'A silent flower', goal: 'It opens three petals at the same moment.', phrases: [tune('C1 E3 G5 r CEG135:4p')], skills: ['Harmony'], beat: 'soft' }),
   flower14: task({ title: 'A silent flower', kind: 'ear', goal: 'It hums a dark little chord, note by note.', phrases: [tune('A1 C\'3 E\'5:2')], skills: ['Ear', 'Harmony'] }),
   flower15: task({ title: 'A silent flower', goal: 'The snail ate a hole in its page. Count through it.', phrases: [tune('C1 E3 x:2 G5:4')], skills: ['Pulse'] }),
   flower10: task({ title: 'A silent flower', goal: 'Both thumbs, then both little fingers.', phrases: [hands('G1=C1:2 C5=G5:2')], skills: ['Hands together'] }),
@@ -388,9 +404,9 @@ export function battleTask(move: MoveId, turn: number, skills: SkillLevels, know
     case 'listen':
       return task({ title: 'Listen', kind: 'ear', goal: 'No notes to read. Listen, then answer.', skills: ['Ear'], phrases: [tune(pick(skills.Ear > 0.3 ? EAR_MORE : EAR_EASY))] });
     case 'chord':
-      if (known.waves && turn % 3 === 1) return task({ title: 'Chord, in waves', goal: 'Note by note, with a fresh pedal for every wave.', skills: ['Harmony'], groove: 'none', phrases: [tune(pick(WAVES))] });
-      if (known.four && turn % 3 === 2) return task({ title: 'Chords that lean on each other', goal: 'Look which notes stay.', skills: ['Harmony'], groove: 'none', phrases: [tune(pick(FOUR))] });
-      return task({ title: 'Chord', goal: 'Three fingers together, then a fresh pedal.', skills: ['Harmony'], groove: 'none', phrases: [pick(CHORDS).map((c) => chord(c))] });
+      if (known.waves && turn % 3 === 1) return task({ title: 'Chord, in waves', goal: 'Note by note, with a fresh pedal for every wave.', skills: ['Harmony'], beat: 'soft', phrases: [tune(pick(WAVES))] });
+      if (known.four && turn % 3 === 2) return task({ title: 'Chords that lean on each other', goal: 'Look which notes stay.', skills: ['Harmony'], beat: 'soft', phrases: [tune(pick(FOUR))] });
+      return task({ title: 'Chord', goal: 'Three fingers together, then a fresh pedal.', skills: ['Harmony'], beat: 'soft', phrases: [pick(CHORDS).map((c) => chord(c))] });
     case 'breathe':
       return task({ title: 'Breathe', kind: 'breathe', goal: 'Press one key gently. Hold it while you breathe out.', skills: ['Ease'], phrases: [tune('G5:4')] });
   }

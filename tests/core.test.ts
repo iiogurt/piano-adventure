@@ -136,6 +136,6 @@ describe('saves and notation', () => {
     expect(s.learned).toEqual({ 'cc:5': 'fader:2' });
   });
   it('places notes on the staff', () => {
-    expect([64, 60, 65, 77].map(staffStep)).toEqual([0, -2, 1, 8]);
+    expect([64, 60, 65, 77].map((n) => staffStep(n))).toEqual([0, -2, 1, 8]);
   });
 });

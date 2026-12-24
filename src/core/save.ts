@@ -1,6 +1,7 @@
 import { DEFAULT_SOUND, PIANOS, type PianoId, type Sound } from '../content/sound';
 import { ACTIONS, FEATURES, PROFILES, profileById, type Bindings, type ControlId, type Feature } from '../midi/profiles';
 import type { KnobMode } from '../midi/mapper';
+import { isBeat, type BeatChoice, type BeatSetting } from './beats';
 import type { OwnSong } from './smf';
 import { STANDARDS, type StandardId } from './take';
 import { newRpg, parseRpg, type Rpg } from './rpg';
@@ -25,8 +26,11 @@ export interface Save {
   stars: Record<string, number>;
   /** How well something has to be played before the way goes on. */
   standard: StandardId;
-  /** Clicks on the beat, and chords that play along. */
-  clicks: boolean;
+  /** Drums that fit each piece, plain clicks, or nothing. */
+  beat: BeatSetting;
+  /** What the player chose instead for single pieces, by title. */
+  beats: Record<string, BeatChoice>;
+  /** The whole band while learning too. Otherwise it waits for the show. */
   band: boolean;
   /** Songs the player brought along. */
   own: OwnSong[];
@@ -46,7 +50,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', clicks: true, band: false, own: [], first: [], rpg: newRpg() };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', beat: 'auto', beats: {}, band: false, own: [], first: [], rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -81,13 +85,16 @@ export function parseSave(text: string | null): Save {
   if (isObj(raw.finished)) for (const [k, v] of Object.entries(raw.finished)) save.finished[k] = num(v, 0, 1e6, 0);
   if (isObj(raw.stars)) for (const [k, v] of Object.entries(raw.stars)) save.stars[k] = Math.round(num(v, 0, 3, 0));
   if (typeof raw.standard === 'string' && Object.hasOwn(STANDARDS, raw.standard)) save.standard = raw.standard as StandardId;
-  if (typeof raw.clicks === 'boolean') save.clicks = raw.clicks;
+  // Before 0.12 there were only clicks, on or off.
+  if (raw.beat === 'auto' || raw.beat === 'clicks' || raw.beat === 'off') save.beat = raw.beat;
+  else if (raw.clicks === false) save.beat = 'off';
+  if (isObj(raw.beats)) for (const [k, v] of Object.entries(raw.beats).slice(0, 300)) if (isBeat(v)) save.beats[k] = v;
   if (typeof raw.band === 'boolean') save.band = raw.band;
   if (Array.isArray(raw.own)) save.own = raw.own.slice(0, 60).flatMap((o): OwnSong[] => {
     if (!isObj(o) || typeof o.id !== 'string' || typeof o.title !== 'string' || !Array.isArray(o.phrases)) return [];
     const phrases = o.phrases.filter((p): p is [number, number][] => Array.isArray(p) && p.length > 0 && p.every((n) =>
       Array.isArray(n) && n.length === 2 && Number.isInteger(n[0]) && n[0] >= 0 && n[0] < 128 && [0.5, 1, 1.5, 2, 3, 4].includes(n[1])) && p.some((n) => n[0] > 0));
-    return phrases.length ? [{ id: o.id, title: o.title.slice(0, 60), bpm: num(o.bpm, 30, 200, 100), meter: [2, 3, 4].includes(o.meter as number) ? (o.meter as number) : 4, phrases }] : [];
+    return phrases.length ? [{ id: o.id, title: o.title.slice(0, 60), bpm: num(o.bpm, 30, 200, 100), meter: [2, 3, 4].includes(o.meter as number) ? (o.meter as number) : 4, phrases, ...(isBeat(o.beat) && o.beat !== 'clicks' && o.beat !== 'off' && { beat: o.beat }) }] : [];
   });
   if (Array.isArray(raw.first)) save.first = raw.first.slice(0, 600).filter((n): n is [number, number, number] =>
     Array.isArray(n) && n.length === 3 && n.every((v) => typeof v === 'number' && v >= 0) && n[0] < 6e5 && n[1] < 128 && n[2] < 128);

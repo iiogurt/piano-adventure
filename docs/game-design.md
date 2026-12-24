@@ -81,7 +81,7 @@ They are what stops real people from practising. You never destroy them. You wak
 | 6 The Glass Tide | Chords, changes, major and minor by ear, pedal, a tune over chords, playing on after a mistake | Scarborough Fair, Waves, Amazing Grace |
 | 7 Vesper's Palace | Phrasing, memory, improvising, performing | Your choice of three complete pieces |
 
-Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.13.
+Each skill returns in later isles, mixed with new ones, because spaced and varied practice lasts longer. Piano teachers must review this order before 0.14.
 
 ### Skill to gameplay
 
@@ -138,7 +138,8 @@ The right answer keeps your courage. A move works once you have played it well e
 | --- | --- |
 | Hear it | The whole piece, then the first phrase, with the line moving over the notes and the keys lighting up |
 | Find the notes | The music waits for each right note. Many misses, and Kit asks for it once more |
-| Play it in time | The player's first note is the first beat, whenever they are ready. Clicks follow. A band that plays along is off at first, because its low notes can be taken for something to play. Notes turn green, or show early, late or missed |
+| Play it in time | The player's first note is the first beat, whenever they are ready. Drums carry on from there, and grow with every phrase passed. Nothing with a pitch plays along, because low notes can be taken for something to play. Notes turn green, or show early, late or missed |
+| The show | The whole piece once more, with bass, chords and all drums. A reward, never a test |
 | Result | A percentage against the standard, and the one thing most worth changing |
 | The whole piece | All phrases in one go. The weakest phrase can be practised again |
 
@@ -148,7 +149,7 @@ The right answer keeps your courage. A move works once you have played it well e
 
 **Stars.** One for passing, two from 86%, three from 95% at full speed. New stars earn echoes.
 
-**Hits.** The songbook opens with tunes most people know. A song you have passed joins your melodies in encounters. Newer hits are protected by copyright, so the game cannot include them. Players bring them as their own MIDI files, which stay in their browser.
+**Hits.** The songbook opens with tunes most people know. A song you have passed joins your melodies in encounters. Newer hits are protected by copyright, so the game cannot include them. Players bring them as their own MIDI files, or play the tune to the game once. Both stay in their browser.
 
 Smooth and short notes are judged by when keys go up. In a take, a gap of up to 120 milliseconds still counts as joined, and a note under 320 milliseconds counts as short. A miss lowers what the note earns.
 
