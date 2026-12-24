@@ -8,7 +8,7 @@ import { CUES as MUSIC } from '../tools/score/music.mjs';
 import { CUES, mix } from '../src/audio/score';
 import { ARRIVE, OPENING, TALK, type Stage } from '../src/content/story';
 import { FOES, HOME, quests, SCENES, walls, colour } from '../src/content/world';
-import { calmOf, intentOf, startFight, takeTurn } from '../src/core/battle';
+import { calmOf, canFinish, FLOW, inFinale, intentOf, startFight, takeTurn } from '../src/core/battle';
 import { Ground, type Pt } from '../src/core/nav';
 import { buy, level, maxCourage, newRpg, parseRpg, type Rpg, type SceneId } from '../src/core/rpg';
 import { parseSave } from '../src/core/save';
@@ -171,9 +171,84 @@ describe('encounters', () => {
       const r = newRpg();
       const f = startFight(foe, r);
       let over: string | null = null;
-      for (let i = 0; i < 30 && !over; i++) over = takeTurn(f, f.courage <= 2 ? 'breathe' : i % 2 ? foe.likes : intentOf(f).answer, 0.3, skills, r).over;
+      for (let i = 0; i < 30 && !over; i++) {
+        const move = inFinale(f) ? 'melody' : f.courage <= 2 && !f.guarded ? 'breathe' : i % 2 && !f.guarded ? foe.likes : intentOf(f).answer;
+        over = takeTurn(f, move, 0.3, skills, r, { finish: move === 'melody' && canFinish(f), clean: false }).over;
+      }
       expect(over, foe.id).toBe('calm');
     }
+  });
+});
+
+describe('the great ones', () => {
+  const skills = newSkills();
+  const great = Object.values(FOES).filter((f) => f.phases);
+  it('are five, and each goes through every phase, even against the strongest player', () => {
+    expect(great.map((f) => f.id).sort()).toEqual(['blank', 'flawless', 'later', 'mirror', 'quarrel']);
+    const strong = Object.fromEntries(Object.keys(skills).map((k) => [k, 1])) as typeof skills;
+    for (const foe of great) {
+      const r = newRpg();
+      const f = startFight(foe, r);
+      const seen: string[] = [];
+      let over: string | null = null;
+      for (let i = 0; i < 12 && !over; i++) {
+        const move = intentOf(f).answer;
+        const t = takeTurn(f, inFinale(f) ? 'melody' : move, 1, strong, r, { clean: true, finish: inFinale(f), hands: true });
+        if (t.phase) seen.push(t.phase.turn);
+        over = t.over;
+      }
+      expect(over, foe.id).toBe('calm');
+      expect(seen, foe.id).toEqual(foe.phases!.map((p) => p.turn));
+    }
+  });
+  it('open their guard only for one move, but never shut out the others', () => {
+    const r = newRpg();
+    const f = startFight(FOES.later!, r);
+    while (!f.phase) takeTurn(f, 'melody', 1, skills, r);
+    expect(f.guarded).toBe(true);
+    const other = takeTurn(f, 'melody', 1, skills, r);
+    expect(other.calm).toBeGreaterThan(0);
+    expect(f.guarded).toBe(true);
+    expect(takeTurn(f, 'steady', 0.1, skills, r)).toMatchObject({ opened: true, answered: true });
+    expect(f.guarded).toBe(false);
+  });
+  it('let a big finish through, without a guard and without a loss', () => {
+    const r = newRpg();
+    const f = startFight(FOES.later!, r);
+    f.flow = FLOW;
+    f.unrest = 110;
+    const t = takeTurn(f, 'melody', 1, skills, r, { finish: true });
+    expect(t.phase).not.toBeNull();
+    expect(f.guarded).toBe(false);
+    expect(t.calm).toBeGreaterThan(30);
+    expect(f.phase).toBe(1);
+  });
+  it('end with their song, and with nothing else', () => {
+    const r = { ...newRpg(), courage: 50 };
+    const f = startFight(FOES.quarrel!, r);
+    for (let i = 0; i < 30; i++) takeTurn(f, 'steady', 1, skills, r);
+    expect(inFinale(f)).toBe(true);
+    expect(f.unrest).toBeGreaterThan(0);
+    expect(takeTurn(f, 'melody', 0, skills, r, { finish: true }).over).toBe('calm');
+  });
+});
+
+describe('flow', () => {
+  const skills = newSkills();
+  it('grows with clean phrases, sinks by one with a slip, and is spent by the big finish', () => {
+    const r = newRpg();
+    const f = startFight({ ...FOES.redo!, unrest: 1000 }, r);
+    const first = takeTurn(f, 'melody', 1, skills, r, { clean: true }).calm;
+    expect(takeTurn(f, 'melody', 1, skills, r, { clean: true }).calm).toBeGreaterThan(first);
+    takeTurn(f, 'melody', 1, skills, r, { clean: false });
+    expect(f.flow).toBe(1);
+    takeTurn(f, 'breathe', 1, skills, r);
+    expect(f.flow).toBe(1);
+    for (let i = 0; i < 4; i++) takeTurn(f, 'melody', 1, skills, r, { clean: true });
+    expect(f.flow).toBe(FLOW);
+    expect(canFinish(f)).toBe(true);
+    expect(takeTurn(f, 'melody', 1, skills, r, { finish: true, clean: true }).calm).toBeGreaterThan(first * 2.5);
+    expect(f.flow).toBe(0);
   });
 });
 

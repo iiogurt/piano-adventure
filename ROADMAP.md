@@ -76,13 +76,19 @@ Prove that real playing can drive an encounter.
 
 **Check:** the player taps a foot without noticing, and plays a piece again only because it sounds good. *Waiting for that play test.*
 
-## 0.13 The Music Fair (this version)
+## 0.13 The Music Fair (done)
 
 - Three small games for reading, hearing and keeping time, with ribbons and prizes.
 
 **Check:** the player goes back to a stall unasked, and reads the notes from C to G without counting lines. *Waiting for that play test.*
 
-## 0.14 One finished place
+## 0.14 Bigger fights (this version)
+
+- Phases, guards, flow and a big finish. The last phase of every great creature is its whole song.
+
+**Check:** the player remembers a fight by its song, and wants to play that song again outside the fight. *Waiting for that play test.*
+
+## 0.15 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -91,7 +97,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.15 First Light Valley
+## 0.16 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -99,7 +105,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.16 Beta
+## 0.17 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - Accessibility: colour-safe notes, larger notation, one-handed route, captions.
@@ -111,7 +117,7 @@ Complete story, seven isles, about 40 pieces and a store page.
 
 ## Ideas for playing
 
-Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps), encounters with phases and combos, and five minutes a day picked by Kit.
+Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps), a rival who comes back in every chapter, harder rematches, and five minutes a day picked by Kit.
 
 ## Later
 

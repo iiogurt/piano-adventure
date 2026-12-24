@@ -1,9 +1,9 @@
 import type { AudioEngine } from './audio/engine';
 import type { Score } from './audio/score';
 import { ARRIVE, OPENING, TALK, type Speaker, type Stage } from './content/story';
-import { battleTask, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task } from './content/tasks';
+import { battleTask, finishTask, JACQUES_LEFT, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task } from './content/tasks';
 import { colour, FOES, HOME, quests, ribbons, SCENES, walls, type Actor, type Isle } from './content/world';
-import { intentOf, MOVES, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
+import { canFinish, FLOW, inFinale, intentOf, MOVES, phaseOf, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
 import { Roamer } from './core/roam';
 import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, SHEETS, use, type ItemId, type Rpg, type SceneId, WON } from './core/rpg';
@@ -721,7 +721,7 @@ export class Game implements Stage {
     const foe = FOES[id]!;
     const f = (this.fightNow = startFight(foe, r));
     await this.fade(true);
-    view.battle = { sprite: id === 'later' ? null : id, wobble: 0, glow: 0, calm: 0 };
+    view.battle = { sprite: id === 'later' ? null : id, wobble: 0, glow: 0, calm: 0, guard: false, flow: 0, turn: 0, finale: false };
     this.score.calm = 0;
     this.score.to('battle');
     $('talk').hidden = true;
@@ -733,7 +733,11 @@ export class Game implements Stage {
     const moves = Object.keys(MOVES) as MoveId[];
     let out: 'calm' | 'rest' | 'left' | null = null;
     while (!out) {
+      const song = BOSS_SONG[id];
+      const finish = canFinish(f);
       const options: Option[] = moves.map((m) => ({ label: MOVES[m].name, note: MOVES[m].text }));
+      // The strongest move takes the place of the plain one, so no key changes its meaning.
+      if (finish) options[0] = inFinale(f) ? { label: 'The whole song', note: `${song!.title}, up to its ending`, gold: true } : { label: 'Big finish', note: 'Two phrases, and twice the effect', gold: true };
       options.push({ label: 'Open the bag', note: `${r.items.tea ?? 0} tea, ${r.items.honey ?? 0} honey` }, { label: 'Walk away', note: 'You can always come back' });
       this.drawFight(news, options);
       const i = await this.choice.ask(options, true);
@@ -750,33 +754,66 @@ export class Game implements Stage {
         if (b === 1 && use(r, 'honey')) { showAll = true; news = 'Kit licks the honey off, glows brighter, and points at the keys.'; }
         continue;
       }
-      const song = move === 'melody' ? BOSS_SONG[id] : undefined;
+      const mastered = this.songs().filter((s) => (s.hit || s.own) && this.save.stars[s.id]).map((s) => s.task);
+      const ending = move === 'melody' && finish;
+      const rule = phaseOf(f)?.rule;
       const part = (this.sung[id] ?? 0) % (song?.phrases.length ?? 1);
-      const task = song
-        ? { ...battleTask('melody', 0, this.save.skills, {}), title: `${song.title}, phrase ${part + 1} of ${song.phrases.length}`, goal: song.goal, phrases: [song.phrases[part]!], ...(song.meter && { meter: song.meter }) }
-        : battleTask(move, f.turn, this.save.skills, { songs: this.songs().filter((s) => (s.hit || s.own) && this.save.stars[s.id]).map((s) => s.task), clair: this.owns('clair'), saints: this.owns('saints'), row: this.owns('row'), smooth: this.has('oar'), short: this.has('hop'), left: this.has('lefty'), turns: this.has('letter'), under: this.has('flower9') || this.has('quarrel'), together: this.has('samefingers'), four: this.has('changes'), waves: this.has('waves'), float: this.has('fair'), heart: this.has('byheart') });
+      const beat = phaseOf(f)?.beat;
+      const base = () => ({ ...battleTask('melody', 0, this.save.skills, {}), ...(song!.meter && { meter: song!.meter }), ...(beat && { beat }) });
+      let task: Task;
+      if (move === 'melody' && song && (!ending || inFinale(f))) {
+        const lines = rule === 'left' ? JACQUES_LEFT : song.phrases;
+        task = ending ? { ...base(), title: song.title, goal: 'The whole song, to its very end.', phrases: song.phrases, finish: 'song' }
+          : { ...base(), title: `${song.title}, phrase ${part + 1} of ${lines.length}`, goal: rule === 'left' ? 'The left hand sings alone. It can.' : rule === 'memory' ? 'Look at it well. The page goes white.' : song.goal, phrases: [lines[part]!], ...(rule === 'memory' && { memory: true }) };
+      } else if (ending) task = finishTask(f.turn, this.save.skills, mastered);
+      else {
+        task = battleTask(move, f.turn, this.save.skills, { songs: mastered, clair: this.owns('clair'), saints: this.owns('saints'), row: this.owns('row'), smooth: this.has('oar'), short: this.has('hop'), left: this.has('lefty'), turns: this.has('letter'), under: this.has('flower9') || this.has('quarrel'), together: this.has('samefingers'), four: this.has('changes'), waves: this.has('waves'), float: this.has('fair'), heart: this.has('byheart') });
+        if (beat && beat !== 'waltz' && !task.beat) task = { ...task, beat };
+      }
       this.drawFight(news, []);
       $('battle').classList.add('playing');
       const p = await this.perform(task, showAll);
       $('battle').classList.remove('playing');
       if (!p) continue;
       showAll = false;
-      if (song) {
-        this.sung[id] = part + 1;
+      if (song && move === 'melody' && (!ending || inFinale(f))) {
+        if (!ending) this.sung[id] = part + 1;
         this.lastSong = p.take;
       }
+      const had = f.flow;
       const liked = foe.likes === move;
-      const turn = takeTurn(f, move, p.quality, this.save.skills, r, task.skills.includes('Hands together') || ['quarrel', 'blank', 'flawless'].includes(id) && move === 'melody');
+      const turn = takeTurn(f, move, p.quality, this.save.skills, r, {
+        hands: task.skills.includes('Hands together') || (['quarrel', 'blank', 'flawless'].includes(id) && move === 'melody'), finish: ending, ...(move !== 'breathe' && { clean: p.tries <= 1 }),
+      });
       view.battle.wobble = 1;
       view.battle.glow = 1;
       view.battle.calm = this.score.calm = 1 - f.unrest / foe.unrest;
+      view.battle.flow = f.flow;
+      if (turn.opened) view.battle.guard = false;
       view.colour = Math.max(view.colour, colour(r.scene, r) + (1 - colour(r.scene, r)) * view.battle.calm);
-      this.drawFight(`${liked ? 'It loves that. ' : ''}${p.quality > 0.85 ? 'Beautifully played.' : p.quality > 0.6 ? 'Well played.' : 'You did it, and in time.'} ${turn.calm} calmer.${move === 'listen' ? ` ${foe.likesText}` : ''}`, []);
-      await this.pause(1900);
+      this.drawFight(`${liked ? 'It loves that. ' : ''}${p.quality > 0.85 ? 'Beautifully played.' : p.quality > 0.6 ? 'Well played.' : 'You did it, and in time.'} ${turn.phase ? (ending ? `${turn.calm} calmer, and right through!` : 'Something in it changes.') : turn.calm ? `${turn.calm} calmer.` : 'It is calm enough. Now it wants the song.'}${turn.opened ? ' The way in is open!' : ''}${!ending && !turn.over && f.flow > had ? (f.flow === FLOW ? ' Three in a row! A big finish is ready.' : r.flags.flow ? ` Flow ${f.flow} of ${FLOW}.` : ' And at the first take! Three of those in a row open a big finish.') : ''}${move === 'listen' ? ` ${foe.likesText}` : ''}`, []);
+      await this.pause(f.flow > had && !r.flags.flow ? 3600 : 1900);
+      if (f.flow > had) r.flags.flow = true;
       if (turn.over === 'calm') { out = 'calm'; break; }
       news = turn.answered ? turn.intent.answered : turn.intent.hit;
       if (!turn.answered) this.audio.drum(1, 70);
       if (turn.over === 'rest') out = 'rest';
+      else if (turn.phase) {
+        // The great turn: a held breath, a drum, and other music.
+        this.audio.duck(0, 0.3);
+        this.drawFight(news, []);
+        await this.pause(1300);
+        this.audio.drum(1, 110);
+        this.audio.strike('crash', this.audio.ctx.currentTime, 0.5);
+        this.audio.duck(1, 0.4);
+        this.score.to('boss');
+        view.battle.turn = 1;
+        view.battle.guard = f.guarded;
+        view.battle.finale = inFinale(f);
+        news = ending && turn.phase.guard ? `It tries to hide, but your finish was faster.` : turn.phase.turn;
+        this.drawFight(news, []);
+        await this.pause(2600);
+      }
     }
     this.fightNow = null;
     r.courage = out === 'rest' ? maxCourage(r) : Math.max(1, f.courage);
@@ -806,9 +843,11 @@ export class Game implements Stage {
     const { foe } = f;
     const intent = intentOf(f);
     const max = maxCourage(this.r);
-    $('battle').innerHTML = `<div class="foebar"><div class="row between"><h2>${esc(foe.name)}</h2><span>${foe.id === 'later' ? 'Waking' : foe.id === 'mirror' ? 'Kinder' : foe.id === 'quarrel' ? 'In turn' : foe.id === 'blank' ? 'Remembering' : foe.id === 'flawless' ? 'Letting go' : 'Calm'}</span></div>${bar(1 - f.unrest / foe.unrest, 'Calm')}
+    $('battle').innerHTML = `<div class="foebar"><div class="row between"><h2>${esc(foe.name)}</h2><span>${foe.id === 'later' ? 'Waking' : foe.id === 'mirror' ? 'Kinder' : foe.id === 'quarrel' ? 'In turn' : foe.id === 'blank' ? 'Remembering' : foe.id === 'flawless' ? 'Letting go' : 'Calm'}</span></div><div class="phases">${bar(1 - f.unrest / foe.unrest, 'Calm')}${(foe.phases ?? []).map((p, i) => `<b class="${i < f.phase ? 'on' : ''}" style="left:${100 - p.at * 100}%"></b>`).join('')}</div>
+      ${f.guarded ? `<p class="hint">Guarded. ${MOVES[phaseOf(f)!.guard!].name} opens it.</p>` : inFinale(f) ? '<p class="hint">It wants the whole song.</p>' : ''}
       ${f.revealed ? `<p class="hint">Loves: ${MOVES[foe.likes].name}</p>` : ''}</div>
-      <div class="mebar"><h2>Ilo and Kit</h2><span class="hearts" role="img" aria-label="Courage ${f.courage} of ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < f.courage ? 'on' : ''}"></i>`).join('')}</span></div>
+      <div class="mebar"><h2>Ilo and Kit</h2><span class="hearts" role="img" aria-label="Courage ${f.courage} of ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < f.courage ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="flow ${f.flow >= FLOW ? 'full' : ''}" role="img" aria-label="Flow ${f.flow} of ${FLOW}"><small>Flow</small>${Array.from({ length: FLOW }, (_, i) => `<i class="${i < f.flow ? 'on' : ''}">\u266a</i>`).join('')}</span></div>
       <div class="turn"><p class="news">${esc(news)}</p>${options.length ? `<p class="intent">${esc(intent.text)}</p><div class="moves">${this.choice.html(options)}</div>` : ''}</div>`;
     $('live').textContent = news;
   }

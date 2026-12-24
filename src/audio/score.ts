@@ -1,13 +1,14 @@
 import type { AudioEngine } from './engine';
 
 /** The recorded cues. They are written in tools/score/music.mjs, where the tempo and the bars live too. */
-export const CUES = { village: { bpm: 72, bars: 16 }, bridge: { bpm: 56, bars: 12 }, hollow: { bpm: 48, bars: 8 }, marsh: { bpm: 63, bars: 16 }, mere: { bpm: 50, bars: 8 }, wood: { bpm: 66, bars: 16 }, crown: { bpm: 54, bars: 8 }, peaks: { bpm: 69, bars: 16 }, eyrie: { bpm: 52, bars: 8 }, tide: { bpm: 60, bars: 16 }, light: { bpm: 50, bars: 8 }, palace: { bpm: 63, bars: 16 }, hall: { bpm: 52, bars: 8 }, fair: { bpm: 92, bars: 16 }, battle: { bpm: 96, bars: 16 } } as const;
+export const CUES = { village: { bpm: 72, bars: 16 }, bridge: { bpm: 56, bars: 12 }, hollow: { bpm: 48, bars: 8 }, marsh: { bpm: 63, bars: 16 }, mere: { bpm: 50, bars: 8 }, wood: { bpm: 66, bars: 16 }, crown: { bpm: 54, bars: 8 }, peaks: { bpm: 69, bars: 16 }, eyrie: { bpm: 52, bars: 8 }, tide: { bpm: 60, bars: 16 }, light: { bpm: 50, bars: 8 }, palace: { bpm: 63, bars: 16 }, hall: { bpm: 52, bars: 8 }, fair: { bpm: 92, bars: 16 }, battle: { bpm: 96, bars: 16 }, boss: { bpm: 108, bars: 16 } } as const;
 export type CueId = keyof typeof CUES;
 const PARTS = ['base', 'tune', 'full'] as const;
 type Take = { id: CueId; gain: GainNode; parts: GainNode[]; buffers: AudioBuffer[]; next: number; pass: number; sources: Set<AudioBufferSourceNode> };
 
 /** Which parts sound. The orchestra gathers as the isle wakes, or as a creature calms. */
 export function mix(cue: CueId, awake: number, calm: number, pass: number): [number, number, number] {
+  if (cue === 'boss') return [1, 1, calm > 0.6 ? 1 : 0];
   if (cue === 'battle') return [1, 1, calm > 0.35 ? 0.9 : 0];
   // Before anyone is helped the tune only visits, every other time round.
   return [1, awake >= 1 || pass % 2 === 1 ? 1 : 0, awake >= 2 ? 1 : 0];
@@ -22,7 +23,7 @@ export class Score {
   private want: CueId | null = null;
   private now: Take | null = null;
   private loading = false;
-  /** Two cues stay ready: the place, and the encounter in it. */
+  /** Three cues stay ready: the place, the encounter in it, and its great turn. */
   private ready = new Map<CueId, AudioBuffer[]>();
 
   constructor(private audio: AudioEngine) {
@@ -70,7 +71,7 @@ export class Score {
     const t = ctx.currentTime;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(1, t + (id === 'battle' ? 0.6 : 2));
+    gain.gain.linearRampToValueAtTime(1, t + (id === 'battle' || id === 'boss' ? 0.6 : 2));
     const levels = mix(id, this.awake, this.calm, 0);
     const parts = PARTS.map((_, i) => {
       const g = ctx.createGain();
@@ -102,7 +103,7 @@ export class Score {
     }
     this.ready.delete(id);
     this.ready.set(id, b);
-    while (this.ready.size > 2) this.ready.delete(this.ready.keys().next().value!);
+    while (this.ready.size > 3) this.ready.delete(this.ready.keys().next().value!);
     return b;
   }
 }

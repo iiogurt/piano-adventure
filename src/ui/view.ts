@@ -36,7 +36,15 @@ const sheet = (w: number, h: number) => {
 export interface Figure { x: number; y: number; dir: Dir; moving: boolean; stride: number; rest: number }
 const standing = (dir: Dir): Figure => ({ x: 0, y: 0, dir, moving: false, stride: 0, rest: 1 });
 interface Mote { x: number; y: number; vx: number; vy: number; life: number; age: number; kind: 'petal' | 'dust' | 'note' | 'spark'; size: number; hue: number }
-export interface BattleView { sprite: string | null; wobble: number; glow: number; calm: number }
+export interface BattleView { sprite: string | null; wobble: number; glow: number; calm: number;
+  /** Something keeps your notes out. */
+  guard: boolean;
+  /** Clean phrases in a row. */
+  flow: number;
+  /** Falls from 1 to 0 while its music changes. */
+  turn: number;
+  finale: boolean;
+}
 
 /** Draws the world: scene, people, light, weather and the stage of an encounter. */
 export class WorldView {
@@ -466,15 +474,74 @@ export class WorldView {
     }
   }
 
+  /** From 0 to 1, how much of the guard can be seen. */
+  private shield = 0;
+  /** What the great ones do with the light: a guard around them, a ring when they change, a glow at the end. Around Ilo, the flow. */
+  private omens(b: BattleView, x: number, y: number, size: number, ix: number, iy: number, h: number): void {
+    const { g } = this;
+    const ring = (r: number, alpha: number, width: number, colour: string) => {
+      g.globalAlpha = Math.max(0, Math.min(1, alpha));
+      g.strokeStyle = colour;
+      g.lineWidth = width;
+      g.beginPath();
+      g.ellipse(x, y, r, r, 0, 0, 7);
+      g.stroke();
+    };
+    if (b.finale) {
+      const q = g.createRadialGradient(x, y, 0, x, y, size * 1.5);
+      const a = 0.2 + 0.08 * Math.sin(this.t * 2);
+      q.addColorStop(0, `rgb(255 214 130 / ${a})`);
+      q.addColorStop(1, 'rgb(255 200 100 / 0)');
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = q;
+      g.fillRect(x - size * 1.5, y - size * 1.5, size * 3, size * 3);
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (this.shield > 0.02) {
+      const r = size * (1.04 + 0.02 * Math.sin(this.t * 1.8)) * (1.25 - 0.25 * this.shield);
+      const q = g.createRadialGradient(x, y, r * 0.55, x, y, r);
+      q.addColorStop(0, 'rgb(190 225 245 / .04)');
+      q.addColorStop(0.85, 'rgb(190 225 245 / .2)');
+      q.addColorStop(1, 'rgb(225 242 255 / .5)');
+      g.globalAlpha = this.shield;
+      g.fillStyle = q;
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.fill();
+      g.setLineDash([r * 0.5, r * 0.16]);
+      g.lineDashOffset = this.calm ? 0 : -this.t * 26;
+      ring(r, this.shield * 0.8, 3, '#e6f4ff');
+      g.setLineDash([]);
+    }
+    if (b.turn > 0) for (const k of [0, 0.18]) {
+      const p = 1 - b.turn - k;
+      if (p > 0) ring(size * (0.3 + p * 3), (1 - p) * 0.8, 10 * (1 - p) + 1, '#ffd98c');
+    }
+    // One note circles Ilo for each clean phrase.
+    g.textAlign = 'center';
+    g.font = `${h * 0.2}px 'Noto Music', serif`;
+    for (let i = 0; i < b.flow; i++) {
+      const a = (this.calm ? 0 : this.t * 1.1) + (i * Math.PI * 2) / 3;
+      g.globalAlpha = 0.65 + 0.35 * Math.sin(a);
+      g.fillStyle = '#ffd37a';
+      g.shadowColor = '#ffb84d';
+      g.shadowBlur = 14;
+      g.fillText('\u266a', ix + Math.cos(a) * h * 0.38, iy - h * 0.55 + Math.sin(a) * h * 0.1);
+      g.shadowBlur = 0;
+    }
+    g.globalAlpha = 1;
+  }
   /** An encounter: the camera moves in, Ilo and Kit on the left, the creature on the right. */
   private drawBattle(dpr: number, dt: number): void {
     const { g } = this;
     const b = this.battle!;
     b.wobble = Math.max(0, b.wobble - dt * 1.6);
     b.glow = Math.max(0, b.glow - dt * 0.9);
+    b.turn = Math.max(0, b.turn - dt * 0.55);
+    this.shield += ((b.guard ? 1 : 0) - this.shield) * Math.min(1, dt * 5);
     const giant = b.sprite === null;
     const { s, vw, vh, fx, fy } = this.stage();
-    const drift = this.calm ? 0 : Math.sin(this.t * 0.25) * 12;
+    const drift = this.calm ? 0 : Math.sin(this.t * 0.25) * 12 + Math.sin(this.t * 47) * 16 * Math.max(0, b.turn - 0.6);
     this.place(dpr, s, fx + drift, fy);
     this.backdrop();
     const left = fx - vw / 2;
@@ -508,6 +575,7 @@ export class WorldView {
       g.drawImage(pic, -w / 2, -fh, w, fh);
       g.restore();
     }
+    this.omens(b, giant ? 1500 : left + vw * 0.7, giant ? 330 : foot - h * 0.55, giant ? h * 0.95 : h * 0.72 * Math.max(1, GREAT[b.sprite!] ?? 1), left + vw * 0.2, foot, h);
     if (b.glow > 0) {
       g.globalCompositeOperation = 'lighter';
       const gx = giant ? 1500 : left + vw * 0.7;

@@ -4,6 +4,20 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-24
+
+Bigger fights: the great ones change on the way, and clean playing builds up to something.
+
+### Added
+
+- **Three phases for every great creature** (The Later, The Mirror, The Quarrel, The Blank and The Flawless). When one changes, so do its music, the drums under your playing and what it asks of you.
+- **Guards**: in its second phase a creature may hide. One kind of playing opens the way: an even beat, listening or a full chord. Everything else still gets through a little.
+- The Quarrel takes the rope from your right hand, so the left hand sings Frère Jacques alone. The Blank turns the page white, so you play by heart.
+- **The whole song**: the last phase of a great creature ends only when you play its song from start to end. Phrases you have already played are not taught again, and the show with the whole band is the finale.
+- **Flow**: every phrase passed at the first take adds a note that circles Ilo, and makes the next move stronger. A slip takes one note away and never ends the encounter.
+- **Big finish**: three notes of flow turn Melody into two phrases with twice the effect. It goes straight through a guard. Songs you have mastered are used for it.
+- A piece of music for the second half of these encounters.
+
 ## [0.13.0] - 2026-12-24
 
 The Music Fair: three small games that are won only by reading, listening and keeping time.

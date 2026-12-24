@@ -173,7 +173,19 @@ Prizes are fixed, for 3, 6 and 9 ribbons. There is no luck and nothing to buy.
 
 ### Bosses
 
-Each Resistance is a real piece, played whole. Its bar shows phrases woken, not health.
+Each Resistance is a real piece, and its last phase is that piece played whole. Its bar shows how far it has woken, not health.
+
+| Creature | Second phase | Last phase |
+| --- | --- | --- |
+| The Later | Mist. A steady beat opens it | Ode to Joy, whole |
+| The Mirror | Silver. Listening opens it | Moonlight and its echo, whole |
+| The Quarrel | The right hand has no rope: the left hand sings alone | Frère Jacques, one hand after the other |
+| The Blank | The page goes white: by heart | Ode to Joy, both hands |
+| The Flawless | Folded paper. A chord opens it | Scarborough Fair, holes included |
+
+No move can jump over a phase. A guard lets 40% through, so a player who cannot do what it asks still gets on. In the last phase phrases that were already passed are not taught again, and passing the song always ends the encounter.
+
+**Flow** counts phrases passed at the first take, up to three. Each adds 10% to the next move, and three open the big finish: two phrases, 2.2 times the effect, straight through a guard. A phrase that needed more takes lowers flow by one. Breathing leaves it alone, so resting is never punished.
 
 ## Getting past "I don't feel like it"
 

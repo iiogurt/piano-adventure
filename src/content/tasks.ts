@@ -25,6 +25,8 @@ export interface Task {
   dark?: boolean;
   /** By heart: the page is there for finding the notes, and gone when it is played in time. */
   memory?: boolean;
+  /** Ends an encounter. Phrases that were played before are not taught again. Only a whole song has a show. */
+  finish?: 'song' | 'burst';
   /** In front of people: one go from start to end, with nothing marked on the way. */
   recital?: boolean;
   /** Somebody else plays the chords along, on the same piano. */
@@ -88,6 +90,8 @@ export const JACQUES = [
   'C1 D2 E3 C1 L C5 D4 E3 C5', 'E3 F4 G5:2 L E3 F2 G1:2',
   'G4:0.5 A5:0.5 G4:0.5 F3:0.5 E2 C1 L G2:0.5 A1:0.5 G2:0.5 F3:0.5 E4 C5', 'C1 L G1 R C1:2 L C5 G1 C5:2',
 ].map((p) => hands(p));
+/** The same bells when the right hand has no rope. */
+export const JACQUES_LEFT = ['L C5 D4 E3 C5 C5 D4 E3 C5', 'L E3 F2 G1:2 E3 F2 G1:2', 'L G2:0.5 A1:0.5 G2:0.5 F3:0.5 E4 C5 G2:0.5 A1:0.5 G2:0.5 F3:0.5 E4 C5', 'L C5 G1 C5:2 C5 G1 C5:2'].map((p) => hands(p));
 const LARGO = ['C5/E3:1.5 G5:0.5 G5:2 C5/E3:1.5 D2:0.5 C1:2', 'G1/D2 E3 G5:1.5 E3:0.5 G1/D2:4', 'C5/E3:1.5 G5:0.5 G5:2 C5/E3:1.5 D2:0.5 C1:2', 'G1/D2 E3 D2:1.5 C1:0.5 C5/C1:4'];
 const ODE_BOTH = ['C5/E3 E3 F4 G5 G1/G5 F4 E3 D2', 'C5/C1 C1 D2 E3 G1/E3:1.5 D2:0.5 D2:2', 'C5/E3 E3 F4 G5 G1/G5 F4 E3 D2', 'C5/C1 C1 D2 E3 G1~2/D2:1.5 C1:0.5 C5~2/C1:2'];
 /** The same song with a left hand that walks: what the twins used to play. */
@@ -374,6 +378,23 @@ const EAR_EASY = ['C1 E3 G5:2', 'G5 E3 C1:2', 'E3 F4 G5:2', 'C1 D2 E3:2', 'G5 G5
 const EAR_MORE = ['C1 D2 E3 C1', 'G5 F4 E3 D2', 'E3 G5 E3 C1', 'C1 G5 F4 E3'];
 const FOUR = ['CEG135:2 CEA125:2 CEG135:4p', 'CEA125:4p CFA135:4p', 'CFA135:2 DGB135:2 CEG135:4p', 'CEG135:4p CEA125:4p'];
 const CHORDS = [['CEG', 'DGB'], ['CEG', 'CFA'], ['CFA', 'CEG'], ['DGB', 'CEG']];
+
+/** Two phrases that belong together: a question, and an answer that comes home. */
+const FINISH = [
+  ['C1 D2 E3 G5 E3:2 D2:2', 'C1 D2 E3 G5 D2:2 C1:2'], ['E3 E3 G5:2 F4 E3 D2:2', 'E3 E3 G5:2 F4 D2 C1:2'],
+  ['G5:1.5 F4:0.5 E3 C1 D2:2 G5:2', 'G5:1.5 F4:0.5 E3 D2 C1:4'], ['C1 E3 G5 E3 F4 D2 G5:2', 'C1 E3 G5 E3 F4 D2 C1:2'],
+];
+/** What three clean phrases in a row are for: two phrases in one breath, from a mastered song if there is one. */
+export function finishTask(turn: number, skills: SkillLevels, songs: Task[] = []): Task {
+  const long = songs.filter((s) => s.phrases.length > 1);
+  const base = { goal: 'Two phrases, one breath. Everything you have.', finish: 'burst' as const };
+  if (long.length) {
+    const song = long[turn % long.length]!;
+    const n = (turn % Math.floor(song.phrases.length / 2)) * 2;
+    return { ...song, ...base, title: `Big finish: ${song.title}`, phrases: song.phrases.slice(n, n + 2), ...(song.chords && { chords: song.chords.slice(n, n + 2) }) };
+  }
+  return task({ title: 'Big finish', skills: ['Reading', 'Pulse'], beat: 'pop', ...base, phrases: FINISH[turn % (skills.Reading > 0.25 ? 4 : 2)]!.map((p) => tune(p)) });
+}
 
 /** A fresh, short phrase for each turn of an encounter. Longer ones come once a skill has grown. */
 export function battleTask(move: MoveId, turn: number, skills: SkillLevels, known: Partial<Record<'clair' | 'saints' | 'row' | 'smooth' | 'short' | 'left' | 'turns' | 'under' | 'together' | 'four' | 'waves' | 'float' | 'heart', boolean>> & { songs?: Task[] }): Task {

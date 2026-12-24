@@ -162,7 +162,10 @@ export class Performer {
     this.controls();
   }
   private get key(): string {
-    return JSON.stringify(this.steps.map((s) => [s.notes, s.beats]));
+    return this.keyOf(this.steps);
+  }
+  private keyOf(steps: Step[]): string {
+    return JSON.stringify(steps.map((s) => [s.notes, s.beats]));
   }
 
   /** Resolves once it was played well enough, or with null when the player left. */
@@ -210,12 +213,19 @@ export class Performer {
       this.play(`${opening}Whenever you are ready. Your first note starts it.`);
     } else if (task.sight) this.phraseBegins(0, opening);
     else if (this.all.length > 1) {
+      this.got = this.following(0);
       this.choose(WHOLE);
       this.hear(`${opening}This is the whole piece, with the band. The piano is you. Just listen.`, 1);
     } else this.phraseBegins(0, `${opening}Listen first.`);
     return done;
   }
 
+  /** Where to go on teaching: the next phrase, or in a finish the next one that was never played. */
+  private following(from: number): number {
+    if (!this.task.finish) return from;
+    const n = this.all.findIndex((ph, i) => i >= from && !this.known.has(this.keyOf(ph)));
+    return n < 0 ? this.all.length : n;
+  }
   private choose(n: number): void {
     this.phrase = n;
     this.steps = n === WHOLE ? this.all.flat() : this.all[n]!;
@@ -253,7 +263,7 @@ export class Performer {
   private heard(): void {
     if (this.phrase === WHOLE) {
       if (this.ready) this.play(this.task.memory ? 'Now you, the whole piece, by heart. Your first note starts the beat.' : 'Now you, the whole piece. Your first note starts the beat.');
-      else this.phraseBegins(0, `Now in small pieces. Phrase 1 of ${this.all.length}.`);
+      else this.phraseBegins(this.got, `Now in small pieces. Phrase ${this.got + 1} of ${this.all.length}.`);
     } else if (this.known.has(this.key)) this.play(this.task.memory ? 'You know this one by heart. Your first note starts the beat.' : 'You know this one. Your first note starts the beat.');
     else this.learn(this.task.kind === 'ear' ? 'Now find it on the keys. Take all the time you need.' : 'Find the notes, in your own time. Nothing is counted yet.');
   }
@@ -333,7 +343,7 @@ export class Performer {
       this.got = Math.max(this.got, this.phrase + 1);
       const whole = this.phrase === WHOLE || this.all.length === 1;
       if (whole) this.best = { quality: 0.5 + (0.5 * (v.score - need)) / (1 - need), score: v.score, stars, even: v.timing };
-      if (this.phrase === WHOLE && !this.task.duet && !this.task.sight) {
+      if (this.phrase === WHOLE && !this.task.duet && !this.task.sight && this.task.finish !== 'burst') {
         this.offer = true;
         this.enter('result', `${share}. ${stars === 3 ? 'That was music.' : 'You have the whole piece.'} Now the show: once more, with the whole band. Your first note starts it.`, v);
         this.audio.swell(this.steps.findLast((s) => s.notes.length)!.notes[0]!);
@@ -356,7 +366,8 @@ export class Performer {
   }
   private onward(): void {
     if (this.phrase === WHOLE || this.all.length === 1) return this.end(this.best);
-    const next = this.phrase + 1;
+    const next = this.back ? this.all.length : this.following(this.phrase + 1);
+    this.got = Math.max(this.got, next);
     if (next < this.all.length && !this.back) return this.phraseBegins(next, `Phrase ${next + 1} of ${this.all.length}. ${this.task.sight ? 'New again. Look before you play.' : `${this.beat !== 'clicks' && this.beat !== 'off' && next < LAYERS_OF_BEAT ? 'Another drum joins in. ' : ''}Listen.`}`);
     this.back = false;
     this.choose(WHOLE);

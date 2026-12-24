@@ -488,6 +488,10 @@ export const FOES: Record<string, Foe> = {
   later: {
     id: 'later', name: 'The Later', says: 'Tomorrow. You will feel more like it tomorrow.', unrest: 150, reward: 60, likes: 'melody', likesText: 'Long ago somebody played it one whole song. It is still waiting for the ending.',
     calm: 'One amber eye opens. Then the other.',
+    phases: [
+      { at: 0.67, guard: 'steady', beat: 'lofi', turn: 'It pulls the mist over its head, like a blanket. Your notes sink into it.', intent: { text: 'The mist is thick and soft. Only an even beat could get through.', hit: 'The mist swallows most of it.', answer: 'steady', answered: 'Beat by beat the mist tears open. There it is!' } },
+      { at: 0.34, beat: 'pop', turn: 'It lifts its head. "I know this song. How did it end?"', intent: { text: 'It is awake enough to listen. It is waiting for the whole song, up to the ending.', hit: '"That is not the song," it mumbles, and its eye begins to close.', answer: 'melody', answered: 'It hums along.' } },
+    ],
     intents: [
       { text: 'It breathes out: "You are tired. Start fresh on Monday."', hit: 'Monday does sound nice. One courage drifts off.', answer: 'steady', answered: 'You are already playing. Monday can wait.' },
       { text: 'Grey mist rolls over the stage.', hit: 'You cannot see the keys for a moment.', answer: 'listen', answered: 'You do not need to see. You hear the way.' },
@@ -525,6 +529,10 @@ export const FOES: Record<string, Foe> = {
   mirror: {
     id: 'mirror', name: 'The Mirror', says: 'Others are so much better.', unrest: 160, reward: 70, likes: 'melody', likesText: 'It only knows how to show others. Nobody ever stayed long enough to show it a song of their own.',
     calm: 'The silver face stops frowning. It is only your own.',
+    phases: [
+      { at: 0.67, guard: 'listen', beat: 'lofi', turn: 'The glass turns to silver, and your own notes come back at you.', intent: { text: 'It throws back everything it is shown. It cannot throw back somebody who listens.', hit: 'Most of it bounces off the glass.', answer: 'listen', answered: 'You listen, and answer. The glass has nothing to copy, and goes clear.' } },
+      { at: 0.34, beat: 'pop', turn: 'The silver runs down like rain. Behind it stands somebody with your coat on.', intent: { text: 'It waits. It would like to hear all of it, both the loud and the quiet part.', hit: 'It starts to look for somebody better.', answer: 'melody', answered: 'It keeps looking at you.' } },
+    ],
     intents: [
       { text: 'It says: "A child of six plays this. With one hand."', hit: 'You look at your own hands. They look slow.', answer: 'melody', answered: 'Then you and the child both know a lovely song.' },
       { text: 'It copies you, half a beat too early.', hit: 'You hurry to keep up with yourself.', answer: 'steady', answered: 'You keep your own time. The mirror has to wait.' },
@@ -562,6 +570,10 @@ export const FOES: Record<string, Foe> = {
   quarrel: {
     id: 'quarrel', name: 'The Quarrel', says: 'Both hands at once! Perfectly! Now! / You cannot even do one!', unrest: 170, reward: 80, likes: 'melody', likesText: 'Two heads, and one song between them. Neither has ever waited for the other to finish.',
     calm: 'One head sings. The other waits, and then sings it back.',
+    phases: [
+      { at: 0.67, rule: 'left', beat: 'swing', turn: 'The bright head snatches the high bell rope. "Mine!" Now only your left hand has a rope.' },
+      { at: 0.34, beat: 'rock', turn: 'Both heads drop their ropes, and look at each other. "You start," says one. "No, you."', intent: { text: 'Neither dares to begin. They need to hear the whole song, one hand after the other.', hit: 'They look away from each other again.', answer: 'melody', answered: 'One head nods. Then the other.' } },
+    ],
     intents: [
       { text: 'The bright head cries: "Everything! Together! Straight away!"', hit: 'It is far too much at once. You lose the thread.', answer: 'melody', answered: 'One hand. Then the other. That is how it always begins.' },
       { text: 'The dark head grumbles: "Too fast. Wrong hand. I would start again."', hit: 'You start again. And again.', answer: 'steady', answered: 'You carry on, evenly, and the grumbling has to keep up.' },
@@ -626,6 +638,10 @@ export const FOES: Record<string, Foe> = {
   flawless: {
     id: 'flawless', name: 'The Flawless', says: 'Start again. From the beginning. This time, without the mistake.', unrest: 190, reward: 100, likes: 'melody', likesText: 'It tears a page for every wrong note. It has never stayed to hear how the song ends.',
     calm: 'It waits for you to stop. You do not stop. And so, for the first time in its life, it hears an ending.',
+    phases: [
+      { at: 0.67, guard: 'chord', beat: 'waltz', turn: 'It folds itself up, wing over wing, until there is no way in.', intent: { text: 'A hundred sharp paper edges. One thin note slips off. Several together could hold.', hit: 'Most of it slides off the paper.', answer: 'chord', answered: 'Three notes at once! The paper opens like a door.' } },
+      { at: 0.34, beat: 'waltz', turn: 'Its wings are full of holes. It has torn up everything except the ending.', intent: { text: 'It waits for you to stop at a hole. Play the whole song, and do not stop.', hit: '"From the beginning," it whispers.', answer: 'melody', answered: 'It turns the page instead of tearing it.' } },
+    ],
     intents: [
       { text: 'It tears a hole in the page you are reading.', hit: 'You stop at the edge of it, and wait for permission.', answer: 'melody', answered: 'You count through the hole and come out on the other side.' },
       { text: 'It holds up your last mistake, very politely.', hit: 'You look at it. You look at it for a long time.', answer: 'breathe', answered: 'Yes, that was one. You breathe out, and give it back.' },
@@ -636,6 +652,10 @@ export const FOES: Record<string, Foe> = {
   blank: {
     id: 'blank', name: 'The Blank', says: '                    ...what comes next?', unrest: 180, reward: 90, likes: 'melody', likesText: 'It eats the note you are thinking about. It cannot eat what your hands know by themselves.',
     calm: 'The white sinks out of the air, as snow. Behind it everything is still there.',
+    phases: [
+      { at: 0.67, rule: 'memory', beat: 'lofi', turn: 'It breathes on the page. The notes turn to snow, and fall off.' },
+      { at: 0.34, beat: 'march', turn: 'The snow stops in the air. "I remember..." it says. "There was a middle, too."', intent: { text: 'It is holding its breath. It wants the whole song, with its middle.', hit: 'A few flakes begin to fall again.', answer: 'melody', answered: 'The snow hangs still, and listens.' } },
+    ],
     intents: [
       { text: 'Everything goes white. The keys, the page, your name.', hit: 'You had it. You had it just now.', answer: 'melody', answered: 'You do not think of the next note. Your hands simply play it.' },
       { text: 'It asks: "What if you forget, in front of everybody?"', hit: 'You imagine it. In great detail.', answer: 'breathe', answered: 'Then there would be a small silence. You try one out. It is quite nice.' },

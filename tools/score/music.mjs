@@ -119,7 +119,22 @@ const fairUnder = [
   'F4:2 D4:2', 'F4:2 A4:2', 'G4:2 D4:2', 'E4:2 G4:2', 'F4:2 A4:2', 'F4:2 D4:2', 'E4:2 G4:2', 'A4:3 r:1',
 ];
 
+/** For the great ones, once they change: the same key as the battle, wide awake, and turning to the light. */
+const boss = [
+  'A4:.5 B4:.5 C5:1 E5:1.5 D5:.5', 'C5:1 B4:.5 A4:.5 E4:2', 'F4:.5 A4:.5 C5:1 F5:1.5 E5:.5', 'D5:1 C5:.5 B4:.5 G4:2',
+  'A4:.5 C5:.5 E5:1 A5:1.5 G5:.5', 'F5:1 E5:.5 D5:.5 C5:2', 'D5:1 F5:1 E5:1 D5:1', 'E5:3 r:1',
+  'C5:.5 E5:.5 G5:1 C6:1.5 B5:.5', 'A5:1 G5:.5 E5:.5 D5:2', 'F5:.5 A5:.5 C6:1 A5:1.5 G5:.5', 'G5:1 E5:1 C5:2',
+  'A5:1.5 G5:.5 F5:1 E5:1', 'D5:1 E5:1 F5:1 A5:1', 'G#5:1 E5:1 B4:1 E5:1', 'A5:3 r:1',
+];
+
 export const CUES = {
+  boss: {
+    bpm: 108,
+    chords: 'Am Am/G F G Am F Dm E7 C G/B F C/E F Dm E7 Am',
+    base: [roll('pizz', '0 2 3 2 1 2 3 2', 64, 57), bass('pizz', 78, -12), pad('slow', 48, 55, 72), hits('bass', 'b . b . f . b .', 66), hits('timpani', 'b . . b f . . .', 54)],
+    tune: [line('horn', boss, 66, -12), line('clarinet', boss, 66)],
+    full: [line('strings', boss, 74), line('flute', boss, 62), pad('choir', 52, 57, 74), roll('celesta', '. 3 . 4 . 5 . 4', 42, 69), pad('horn', 50, 52, 66)],
+  },
   fair: {
     bpm: 92,
     chords: 'F C7 F Bb F/C C7 F C7 Bb F/A Gm7 C7 F Bb C7 F',

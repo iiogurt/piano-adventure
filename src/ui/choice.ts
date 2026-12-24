@@ -1,6 +1,6 @@
 import { esc } from './html';
 
-export interface Option { label: string; note?: string; off?: boolean; html?: string }
+export interface Option { label: string; note?: string; off?: boolean; /** The best thing one can do right now. */ gold?: boolean; html?: string }
 /** White keys C to B answer the first seven options, in any octave. */
 const KEYS = [0, 2, 4, 5, 7, 9, 11];
 const LETTERS = 'CDEFGAB';
@@ -37,7 +37,7 @@ export class Choice {
     const first = options.findIndex((o) => !o.off);
     return options.map((o, i) => {
       const badge = options.length === 1 ? '<kbd class="n">Space</kbd><kbd class="k">Any key</kbd>' : `${i < 9 ? `<kbd class="n">${i + 1}</kbd>` : ''}${i < 7 ? `<kbd class="k">${LETTERS[i]}</kbd>` : ''}`;
-      return `<button class="pick ${i === first && options.length > 1 ? 'at' : ''}" data-pick="${i}" ${o.off ? 'disabled' : ''}>${badge}<span>${o.html ?? esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span></button>`;
+      return `<button class="pick ${i === first && options.length > 1 ? 'at' : ''} ${o.gold ? 'gold' : ''}" data-pick="${i}" ${o.off ? 'disabled' : ''}>${badge}<span>${o.html ?? esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span></button>`;
     }).join('');
   }
   /** Resolves with the option's number, or -1 when `cancel` is allowed and used. */
