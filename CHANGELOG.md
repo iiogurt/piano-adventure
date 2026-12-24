@@ -18,6 +18,7 @@ One finished place: the Sleeping Bridge comes alive, Ilo and Kit get more to do,
 
 ### Changed
 
+- On a computer without a fast graphics card the bridge goes back to its still picture within a few seconds.
 - Music is dark ink on light paper, and short phrases are drawn larger. The keyboard on screen is taller, and the key to play carries its letter.
 - In a fight, everybody moves up while the page is open, so it no longer hides them.
 

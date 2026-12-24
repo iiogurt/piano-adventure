@@ -84,6 +84,7 @@ export class Living {
   private spots = new Map<string, WebGLUniformLocation | null>();
   private held: HTMLImageElement | null = null;
   private slow = 0;
+  private last = 0;
   /** 1 paints every frame, 2 every other one, 0 gives up. */
   private every = 1;
   private n = 0;
@@ -137,15 +138,18 @@ export class Living {
     this.held = pic;
   }
   /** Paints this moment. False if the still picture has to do. */
-  paint(pic: HTMLImageElement, life: HTMLImageElement, dt: number, t: number, shown: number, pulse: number, sky: Sky, bow: number): boolean {
+  paint(pic: HTMLImageElement, life: HTMLImageElement, t: number, shown: number, pulse: number, sky: Sky, bow: number): boolean {
     const { gl } = this;
     if (!gl || gl.isContextLost() || !this.every) return false;
     if (import.meta.env.MODE !== 'e2e') {
-      // A long frame now and then is normal. Several seconds of them are not.
-      this.slow = Math.max(0, this.slow + (dt > 1 / 32 ? dt : -dt));
-      if (this.slow > 4) {
+      // A long frame now and then is normal. Two seconds of them are not. The clock counts, because `dt` is capped.
+      const now = performance.now();
+      const real = (now - this.last) / 1000;
+      this.last = now;
+      if (real < 3) this.slow = Math.max(0, this.slow + (real > 1 / 26 ? real : -real));
+      if (this.slow > 2) {
         this.slow = 0;
-        this.every = this.every === 1 ? 2 : 0;
+        this.every = this.every === 1 && real < 0.1 ? 2 : 0;
         if (!this.every) return false;
       }
     }

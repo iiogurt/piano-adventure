@@ -206,7 +206,7 @@ export class WorldView {
       return;
     }
     this.weather.tick(dt);
-    this.alive = this.living.paint(this.art.get(this.painting)!, life, dt, this.t, this.shown, this.pulse, this.weather.now, this.weather.bow);
+    this.alive = this.living.paint(this.art.get(this.painting)!, life, this.t, this.shown, this.pulse, this.weather.now, this.weather.bow);
   }
   /** Ilo plays while the player plays, is glad when it went well, and passes the time when nothing happens. */
   private act(dt: number): void {
