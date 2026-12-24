@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.12.0, prototype.** Six chapters are playable, and the story can be finished. These are pictures of the running game.
+**Status: 0.13.0, prototype.** Six chapters are playable, and the story can be finished. A music fair has three small games. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -25,6 +25,10 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | The Glass Tide | Chords under a tune | The Flawless |
 | --- | --- | --- |
 | ![The Glass Flats](docs/screenshots/tide.jpg) | ![A tune over chords](docs/screenshots/chords.jpg) | ![Facing The Flawless](docs/screenshots/flawless.jpg) |
+
+| The Music Fair | Lantern Catch | Mill Drummer |
+| --- | --- | --- |
+| ![The Music Fair](docs/screenshots/fair.jpg) | ![Catching lanterns by reading](docs/screenshots/lanterns.jpg) | ![Drumming with the mill](docs/screenshots/drummer.jpg) |
 
 | Vesper's Palace | Making something up | The concert |
 | --- | --- | --- |
@@ -43,6 +47,8 @@ If it does not work yet, the notes show what was early, late or missed, and you 
 In the last chapter you also play by heart, make things up where nothing is judged, and give a concert: one piece you have rehearsed, once, from start to end.
 
 The songbook opens with tunes most people know, from Beethoven's Fifth as rock and Swan Lake as pop to The Entertainer and Drunken Sailor. **Bring your own song** adds any other: play the tune to the game once, or open a MIDI file. The game writes it down and teaches it the same way. Your songs stay in your browser and are never sent anywhere. **Keep what I just played** saves your own playing as a MIDI file.
+
+Behind the mill, **the Music Fair** trains one skill at a time: catch lanterns by reading their notes, repeat what a wooden bird sings, or drum in time with the mill. Speed never wins. The games get faster only while you play accurately.
 
 ## Play the prototype
 

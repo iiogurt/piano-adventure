@@ -4,6 +4,19 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
+The Music Fair: three small games that are won only by reading, listening and keeping time.
+
+### Added
+
+- **The Music Fair**, a new place behind the mill, open once the wheel turns. Its stalls are kept by Senn, Pim and Oma Brill.
+- **Lantern Catch**: lanterns drift along a staff, and you play the note on the first one. They get faster only after right notes, and slow down after a miss.
+- **Echo Duel**: Pim's wooden bird sings a phrase that grows by one note each time, and you play it back. It sings again as often as you like.
+- **Mill Drummer**: hit the sacks on the beat, with any key or the drum pads. The first hit starts the belt, and the speed follows how steady you are. The last level uses both hands.
+- **Nine ribbons**, one for each level of each game, for 75% or more. The prize board gives the song Daisy Bell for three, a firefly charm for six and a coat for nine. None of them can be bought.
+- A piece of music for the fair, and a quest that counts the ribbons.
+
 ## [0.12.0] - 2026-12-24
 
 Playing that sounds like music: drums, a show with the whole band, and more tunes everybody knows.

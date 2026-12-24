@@ -1,5 +1,6 @@
 import type { ItemId, Path, SceneId } from '../core/rpg';
 import type { QuestTaskId } from './tasks';
+import { GAMES, PASS, type GameId, type LevelNo } from '../core/arcade';
 import { LETTER, type Isle } from './world';
 
 export type Speaker = 'kit' | 'ilo' | 'brill' | 'barto' | 'pim' | 'senn' | 'later' | 'tarn' | 'wren' | 'tib' | 'mirror' | 'hollis' | 'quill' | 'fenn' | 'quarrel' | 'lin' | 'rin' | 'nima' | 'blank' | 'marlo' | 'nerea' | 'perrin' | 'flawless' | 'maren' | 'juno' | 'vesper' | 'tale';
@@ -12,6 +13,8 @@ export interface Stage {
   ask(who: Speaker, text: string, ...answers: string[]): Promise<number>;
   /** Resolves with the quality from 0 to 1, or null when the player walked away. */
   play(task: QuestTaskId): Promise<number | null>;
+  /** A round at one of the stalls. The share reached from 0 to 1, or null when the player left before the end. */
+  round(game: GameId, level: LevelNo): Promise<number | null>;
   /** The whole piece in front of people, in one go. */
   concert(task: QuestTaskId): Promise<number | null>;
   /** Somebody else plays Vesper's song, once, with a slip in it. Resolves when it is over. */
@@ -63,6 +66,40 @@ const foe = (id: string, meet: string, after: string): Scene => async (s) => {
   s.set(id);
   await s.say('kit', after);
 };
+
+/** A stall at the fair. Each level has a ribbon, and the next one opens when it is won. */
+const stall = (game: GameId, who: Speaker, hello: string[], line: string, won: string, lost: string, tip: string): Scene => async (s) => {
+  if (!s.has(`met ${game}`)) {
+    s.set(`met ${game}`);
+    await s.say(who, ...hello);
+  }
+  const { levels } = GAMES[game];
+  let text = line;
+  for (;;) {
+    const open = Math.min(3, 1 + [1, 2, 3].filter((n) => s.has(`${game}${n}`)).length);
+    const a = await s.ask(who, text, ...levels.slice(0, open).map((l, i) => `${l.name}, ${l.text}${s.has(`${game}${i + 1}`) ? '. Ribbon won' : ''}`), 'How does it work?', 'That is all for now.');
+    if (a === open) {
+      text = tip;
+      continue;
+    }
+    if (a > open) return;
+    const score = await s.round(game, (a + 1) as LevelNo);
+    if (score === null) return;
+    if (score < PASS) {
+      text = lost;
+      continue;
+    }
+    const flag = `${game}${a + 1}`;
+    if (s.has(flag)) await s.give(3);
+    else {
+      s.set(flag);
+      s.tick();
+      await s.give(10 + 5 * a);
+    }
+    text = won;
+  }
+};
+const PRIZES: [number, ItemId][] = [[3, 'daisy'], [6, 'firefly'], [9, 'fairday']];
 
 /** The twins, on the bridge, for the first time in eleven years. Either of them starts it. */
 const reunion: Scene = async (s) => {
@@ -186,6 +223,10 @@ export const ARRIVE: Partial<Record<SceneId, Scene>> = {
     await s.say('tale', 'Kit opens its mouth, and nothing comes out. Something very large and very white stands at the end of the terrace. Around it even the wind makes no sound.', 'The glow has gone from Kit, and with it the light on the keys. From here on nobody shows you which one to press.');
     await s.say('ilo', 'All right. Then I will read. Stay close.');
   },
+  fair: async (s) => {
+    await s.say('tale', 'The wheel turns again, and behind the mill somebody has hung up every lantern in the village.');
+    await s.say('kit', 'A FAIR! Ilo! There are stalls! There are RIBBONS! And look, the only thing anybody takes here is music.');
+  },
   flats: async (s) => {
     await s.say('kit', 'I am standing on the sea. Ilo. I am STANDING on the SEA. There is a fish down there, and it is looking at me, and neither of us knows what to say.');
   },
@@ -223,6 +264,30 @@ export const TALK: Record<string, Scene> = {
   rush: foe('rush', 'A Rushling. It thinks faster is better. Do not run with it. Let it walk with you.', 'It is still ticking. But now it ticks in time.'),
   clench: foe('clench', 'That knot is a Clenchroot. It grew from every hand that ever held on too tight. Soft, Ilo. Soft.', 'The road is open. Shake out your hands. Go on, really do it.'),
 
+  lanternStall: stall('lantern', 'senn', ['I bring the small ones here in the evening, to swim. Each has a note on it. Say its name with a key, and it remembers how to shine.', 'They are not fast. They become fast only when you are sure.'],
+    'Which water shall we use tonight?', 'Look at them go up. I counted. Hardly one stayed dark.', 'Some drifted off. They always come back. Look at the line first, and let the hand wait for the eye.',
+    'The first lantern on the left is the one that counts. Play the note it carries. If you miss, the right key glows. Right at the first try counts in full, after that it counts half.'),
+  lanternShut: async (s) => s.say('kit', 'Little lanterns, swimming in circles, and nobody minds them. Whoever looks after the lanterns on the Sleeping Bridge should be here.'),
+  duelStall: stall('duel', 'pim', ['You are here! He sings all day now. He sings to the CUPS. I told everybody that nobody can sing back as well as he can.', 'Except you, maybe. He starts with one note, and then he puts one more on top. Every time! He has three feathers for you. A wrong note costs one.'],
+    'He is on his perch! What shall he sing with?', 'You got ALL of it! He is so proud that he fell off the perch!', 'He won! But he says it was close. He says that to everybody, but I think he meant it.',
+    'He sings, you play the same. The first key glows, so you know where he starts. Sing the notes in your head before you play them, that is what he does. And you can always make him sing it again.'),
+  duelShut: async (s) => s.say('kit', 'A tiny stage with a golden perch, and nobody on it. I know a wooden bird who would look wonderful up there. If it could only remember how to sing.'),
+  drumStall: stall('drum', 'brill', ['One, two, three, four! There you are. The belt brings the sacks, and somebody has to thump them so that the flour settles.', 'On the beat, mind. Not when you feel like it. The flour can tell.'],
+    'The sacks are waiting. What will it be?', 'Tock, tock, tock! I have known clocks that were worse. Take your ribbon, child.', 'Flour everywhere. Good! Count aloud next time. Everybody will stare. Let them.',
+    'Thump any key when a sack reaches the golden mark. Your first thump starts the belt. Four rounds. If you are steady, it goes a little faster, and if you are not, it waits for you. The pads on your keyboard are drums too.'),
+  prizes: async (s) => {
+    const n = (['lantern', 'duel', 'drum'] as const).reduce((a, g) => a + [1, 2, 3].filter((k) => s.has(`${g}${k}`)).length, 0);
+    const due = PRIZES.filter(([need, item]) => n >= need && !s.owns(item));
+    if (!due.length) {
+      const next = PRIZES.find(([need]) => need > n);
+      return s.say('kit', next ? `We have ${n} of 9 ribbons. The next prize wants ${next[0]}. ${{ 3: 'It is flat, and it rustles. I think it is a song!', 6: 'It is a jar, and something in it is blinking at me.', 9: 'It hangs on a hook, it is the colour of roses, and it has pockets!' }[next[0]]}` : 'Nine ribbons, and an empty board. We won the FAIR, Ilo. The whole fair!');
+    }
+    for (const [need, item] of due) {
+      await s.give(need * 2, item);
+      await s.say('kit', { daisy: 'It IS a song! About a bicycle for two. It is in your songbook. I will sit at the back.', firefly: 'A firefly! It is not locked in, the jar has no lid. It just likes company. You can wear it, it is in your bag.', fairday: 'The coat! Put it on, put it on! It is in your bag. You look like the whole evening.' }[item as 'daisy' | 'firefly' | 'fairday']);
+    }
+  },
+
   brill: async (s) => {
     if (!s.has('met')) {
       s.set('met');
@@ -244,6 +309,7 @@ export const TALK: Record<string, Scene> = {
       s.set('toldEast');
       await s.say('brill', 'Tock, tock, tock! Oh, that is a beautiful sound. Here, take this. Real echoes, not the cheap kind.');
       await s.give(20, 'tea');
+      await s.say('brill', 'And they are lighting up the fair again, on the meadow behind the mill. Go and look, when you like. Up the path, beside the stall.');
       await s.say('brill', 'It will not last, mind. Every evening something breathes over the hills, and the wheel stops. The Later. It sleeps on the Hollow Stage and it wants company.', 'Cross the bridge to the east. And if it tells you tomorrow would be better... it says that to everyone.');
       return;
     }

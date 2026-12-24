@@ -21,7 +21,7 @@ function stage(r: Rpg, pick: (n: number) => number): Stage {
     set: (f) => { r.flags[f] = true; },
     say: async () => {},
     ask: async (_w, _t, ...a) => pick(a.length),
-    play: async () => 0.7, concert: async () => 0.7, slip: async () => {},
+    play: async () => 0.7, round: async () => 0.8, concert: async () => 0.7, slip: async () => {},
     fight: async () => 'calm',
     give: async (n) => { r.echoes += n; },
     lean: () => {}, shop: async () => {}, songbook: async () => {}, rest: async () => {}, picture: () => {}, tick: () => {},
@@ -40,7 +40,7 @@ describe('the story', () => {
       let visits = 0;
       while (!r.flags.finale && visits++ < 6000) {
         // Only visit people who can be reached through roads that are open.
-        const open: SceneId[] = ['village', ...(r.flags.mill ? ['bridge' as const] : []), ...(r.flags.mill && r.flags.lanterns && r.flags.clench ? ['hollow' as const] : []),
+        const open: SceneId[] = ['village', ...(r.flags.mill ? ['bridge' as const, 'fair' as const] : []), ...(r.flags.mill && r.flags.lanterns && r.flags.clench ? ['hollow' as const] : []),
           ...(r.flags.marsh ? ['landing' as const] : []), ...(r.flags.marsh && r.flags.oar ? ['reeds' as const] : []), ...(r.flags.marsh && r.flags.oar && r.flags.aloud && r.flags.murmur ? ['mere' as const] : []),
           ...(r.flags.wood ? ['grove' as const] : []), ...(r.flags.wood && r.flags.lefty ? ['ropes' as const] : []), ...(r.flags.wood && r.flags.letter && r.flags.skip ? ['crown' as const] : []),
           ...(r.flags.peaks ? ['ledge' as const] : []), ...(r.flags.peaks && r.flags.samefingers ? ['span' as const] : []), ...(r.flags.peaks && r.flags.gap ? ['eyrie' as const] : []),

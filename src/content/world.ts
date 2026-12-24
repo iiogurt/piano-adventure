@@ -83,7 +83,27 @@ export const SCENES: Record<SceneId, SceneDef> = {
       { id: 'flower1', name: 'Silent flower', sprite: 'flower', at: [640, 840], verb: 'Play to it', when: not('flower1') },
       { id: 'flower1', name: 'Open flower', sprite: 'flowerOpen', at: [640, 840], verb: 'Smell', when: has('flower1') },
     ],
-    exits: [{ x: 1945, y: 300, w: 130, h: 180, to: 'bridge', at: [150, 390], label: 'To the Sleeping Bridge', needs: 'mill', blocked: 'Oma Brill asked for help first. The mill is just over there.' }],
+    exits: [
+      { x: 1945, y: 300, w: 130, h: 180, to: 'bridge', at: [150, 390], label: 'To the Sleeping Bridge', needs: 'mill', blocked: 'Oma Brill asked for help first. The mill is just over there.' },
+      { x: 990, y: 320, w: 110, h: 50, to: 'fair', at: [260, 1060], label: 'To the music fair', needs: 'mill', blocked: 'There is a meadow behind the mill, with stalls on it. All dark. I think they are waiting for the wheel to turn.' },
+    ],
+  },
+  fair: {
+    id: 'fair', isle: 'reach', name: 'The Music Fair', art: 'fair', cue: 'fair', arena: [1040, 660],
+    floor: [[0, 1015], [180, 985], [330, 905], [470, 860], [500, 805], [640, 765], [740, 700], [765, 610], [720, 525], [740, 470], [850, 440], [880, 385], [960, 390], [1230, 398], [1370, 420], [1400, 520], [1480, 545], [1590, 550], [1575, 640], [1570, 710], [1600, 790], [1690, 840], [1620, 880], [1450, 880], [1300, 845], [1180, 840], [1000, 850], [860, 890], [740, 885], [690, 930], [600, 985], [470, 1030], [430, 1110], [400, 1150], [0, 1150]],
+    blocks: [],
+    fronts: [],
+    tall: (y) => 146 + (y - 400) * 0.17,
+    lights: [[268, 278], [400, 242], [776, 138], [872, 122], [976, 84], [1384, 110], [1478, 150], [1561, 160], [1874, 268], [783, 230], [558, 308], [1040, 258], [1100, 278], [1213, 290], [1287, 283], [404, 530], [500, 522], [334, 566], [453, 566], [536, 586], [372, 592], [576, 558], [538, 540], [408, 616], [488, 618]],
+    actors: [
+      { id: 'lanternStall', name: 'Senn', sprite: 'senn', at: [830, 590], strolls: [[900, 680], [820, 520]], verb: 'Lantern Catch', size: 1.12, when: has('lanterns') },
+      { id: 'lanternShut', name: 'Lantern pond', at: [430, 560], stand: [790, 610], verb: 'Look', reach: 130, area: [260, 480, 390, 200], when: not('lanterns') },
+      { id: 'duelStall', name: 'Pim', sprite: 'pim', at: [1090, 440], strolls: [[1000, 480], [1200, 470]], verb: 'Echo Duel', size: 0.68, when: has('bird') },
+      { id: 'duelShut', name: 'Puppet stage', at: [1140, 300], stand: [1110, 430], verb: 'Look', reach: 130, area: [1010, 40, 380, 330], when: not('bird') },
+      { id: 'drumStall', name: 'Oma Brill', sprite: 'brill', at: [1410, 600], strolls: [[1330, 540], [1380, 690]], verb: 'Mill Drummer' },
+      { id: 'prizes', name: 'Prize board', at: [1690, 720], stand: [1540, 770], verb: 'Prizes', reach: 130, area: [1590, 530, 210, 290] },
+    ],
+    exits: [{ x: 0, y: 1000, w: 90, h: 168, to: 'village', at: [1030, 430], label: "To Millwright's Reach" }],
   },
   bridge: {
     id: 'bridge', isle: 'reach', name: 'The Sleeping Bridge', art: 'bridge', cue: 'bridge', arena: [1040, 745],
@@ -655,6 +675,8 @@ export const FOES: Record<string, Foe> = {
 
 export const LETTER = ['To whoever is still playing:', 'I stopped because of one wrong note. Everyone heard it. By now, I think, nobody remembers it but me.', 'Do not come looking. And if you must, bring both hands. One to ask, and one to answer.'];
 
+/** Won at the three stalls of the fair, up to nine. */
+export const ribbons = (r: Rpg): number => ['lantern', 'duel', 'drum'].flatMap((g) => [1, 2, 3].map((n) => g + n)).filter((f) => r.flags[f]).length;
 export interface Quest { title: string; text: string; done: boolean }
 export function quests(r: Rpg): Quest[] {
   const f = r.flags;
@@ -667,6 +689,10 @@ export function quests(r: Rpg): Quest[] {
             : !f.told ? 'Go home and tell Oma Brill.' : 'The mill turns. The isle is awake.';
   const list: Quest[] = [{ title: 'The mill that lost its beat', text: main, done: !!f.told }];
   if (f.birdAsked) list.push({ title: 'The bird that forgot', text: f.bird ? 'The wooden bird sings again.' : 'Help Pim find the song of the wooden bird, by ear.', done: !!f.bird });
+  if (f.mill) {
+    const n = ribbons(r);
+    list.push({ title: 'The music fair', done: n === 9, text: !f['seen fair'] ? 'Lanterns are lit on the meadow behind the mill. The path runs between the mill and the stall in the village.' : n === 9 ? 'All nine ribbons are yours.' : `${n} of 9 ribbons. Every stall has three, and the board has prizes for 3, 6 and 9.` });
+  }
   if (f.rushSeen) list.push({ title: 'In a hurry', text: f.rush ? 'The Rushling found its own tempo.' : 'Something is racing in circles behind the shrine on the bridge.', done: !!f.rush });
   if (f.told) list.unshift({
     title: 'The lights that were afraid', done: !!f.toldMarsh,
@@ -740,6 +766,7 @@ export function quests(r: Rpg): Quest[] {
 export function colour(scene: SceneId, r: Rpg): number {
   const f = r.flags;
   const on = (...keys: string[]) => keys.filter((k) => f[k]).length / keys.length;
+  if (scene === 'fair') return 0.7 + 0.3 * on('bird', 'awake');
   if (SCENES[scene].isle === 'marsh') {
     if (f.mirror) return 1;
     if (scene === 'landing') return 0.35 + 0.35 * on('oar') + 0.3 * on('hop', 'flower4');

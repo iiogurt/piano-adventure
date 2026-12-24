@@ -159,6 +159,18 @@ With chords in the left hand, all low notes have to ring. The pedal is asked for
 
 Longer pieces come in three to five phrases. Later, if a bar resists, Kit will also offer it smaller: one hand, or fewer notes.
 
+### The Music Fair
+
+Three stalls, each for one skill, one to two minutes a round. Three levels each, and the next opens with a ribbon (75%).
+
+| Stall | Skill | What makes it harder | What keeps it kind |
+| --- | --- | --- | --- |
+| Lantern Catch | Reading | A wider range, then the bass staff | Starts with the player. Faster after right notes only, slower after a miss. The right key glows after a wrong one, for half the credit |
+| Echo Duel | Ear | More different notes, longer phrases | The first key glows, two slips are forgiven, and the bird repeats for free |
+| Mill Drummer | Pulse | Two hits in a beat, then two hands | Starts with the player. The speed goes up after a steady round and down after a hard one. No pitched sound plays along |
+
+Prizes are fixed, for 3, 6 and 9 ribbons. There is no luck and nothing to buy.
+
 ### Bosses
 
 Each Resistance is a real piece, played whole. Its bar shows phrases woken, not health.

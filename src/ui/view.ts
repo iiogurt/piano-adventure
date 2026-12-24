@@ -17,7 +17,7 @@ const HOVER: Record<string, number> = { dozer: 1.6, murmur: 1.3, flit: 4.5, tang
 const HOP: Record<string, number> = { rush: 7, skip: 5 };
 /** How large a creature stands in an encounter, next to Ilo. */
 const GREAT: Record<string, number> = { quarrel: 1.12, blank: 1.02, flawless: 1.1 };
-const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32, ice: 205, kelp: 130, midnight: 225 };
+const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32, ice: 205, kelp: 130, midnight: 225, fairday: 338 };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
   const i = new Image();

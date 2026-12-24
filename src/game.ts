@@ -2,17 +2,19 @@ import type { AudioEngine } from './audio/engine';
 import type { Score } from './audio/score';
 import { ARRIVE, OPENING, TALK, type Speaker, type Stage } from './content/story';
 import { battleTask, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task } from './content/tasks';
-import { colour, FOES, HOME, quests, SCENES, walls, type Actor, type Isle } from './content/world';
+import { colour, FOES, HOME, quests, ribbons, SCENES, walls, type Actor, type Isle } from './content/world';
 import { intentOf, MOVES, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
 import { Roamer } from './core/roam';
-import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, SHEETS, use, type ItemId, type Rpg, type SceneId } from './core/rpg';
+import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, SHEETS, use, type ItemId, type Rpg, type SceneId, WON } from './core/rpg';
 import type { Step } from './core/phrase';
 import { STYLES, type BeatSetting } from './core/beats';
 import type { Save } from './core/save';
-import { grow, SKILLS } from './core/skills';
+import { grow, SKILLS, type Skill } from './core/skills';
+import type { GameId, LevelNo } from './core/arcade';
 import { GAITS } from './content/gaits';
 import { dirOf, GROUND, ground, ILO, KIT, strides, turn } from './core/walk';
+import { Arcade } from './ui/arcade';
 import { Choice, type Option } from './ui/choice';
 import { bar, esc } from './ui/html';
 import { Importer } from './ui/import';
@@ -43,6 +45,7 @@ export class Game implements Stage {
   readonly choice: Choice;
   readonly performer: Performer;
   readonly importer: Importer;
+  readonly arcade: Arcade;
   readonly held = new Set<number>();
   /** Direction from keys or pads, each part from -1 to 1. */
   readonly stick = new Set<'up' | 'down' | 'left' | 'right'>();
@@ -73,6 +76,7 @@ export class Game implements Stage {
 
   constructor(private save: Save, private store: () => void, private audio: AudioEngine, private score: Score, private view: WorldView, private setup: Setup) {
     this.choice = new Choice(document.body);
+    this.arcade = new Arcade($('arcade'), audio, { save: () => this.save, held: this.held, say: (t) => { $('live').textContent = t; } });
     this.importer = new Importer($('panel'), audio);
     this.performer = new Performer($('perform'), audio, {
       save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t), keep: () => this.store(),
@@ -150,7 +154,8 @@ export class Game implements Stage {
     view.marks = new Set([
       ...(!f.met || (f.mill && !f.toldEast) || (f.awake && !f.told) ? ['brill'] : []),
       ...(f.met && !f.mill ? ['piano'] : []), ...(!f.bird ? ['pim'] : []), ...(!f.lanterns ? ['senn'] : []),
-      ...(!f.awake || (f.told && !f.marsh) ? ['later'] : []), ...(!f.barto ? ['barto'] : []),
+      ...(!f.awake || (f.told && !f.marsh) ? ['later'] : []), ...(!f.lantern1 ? ['lanternStall'] : []), ...(!f.duel1 ? ['duelStall'] : []), ...(!f.drum1 ? ['drumStall'] : []),
+      ...(([[3, 'daisy'], [6, 'firefly'], [9, 'fairday']] as const).some(([n, item]) => ribbons(r) >= n && !r.items[item]) ? ['prizes'] : []), ...(!f.barto ? ['barto'] : []),
       ...(!f.oar || (f.mirror && !f.toldMarsh) ? ['tarn'] : []), ...(!f.aloud ? ['wren'] : []), ...(!f.hop ? ['tib'] : []), ...(!f.mirror ? ['mirror'] : []),
       ...(f.toldMarsh && !f.wood ? ['boat'] : []), ...(!f.lefty || (f.quarrel && !f.toldWood) ? ['hollis'] : []), ...(!f.letter ? ['quill'] : []), ...(!f.low ? ['fenn'] : []), ...(!f.quarrel ? ['quarrel'] : []),
       ...(f.toldWood && !f.peaks ? ['skiff'] : []), ...(!f.samefingers || (f.blank && !f.toldPeaks) ? ['lin'] : []), ...(f.hushed && !f.shift || (f.blank && !f.toldPeaks) ? ['rin'] : []),
@@ -183,6 +188,7 @@ export class Game implements Stage {
     if (this.playing && !this.tab && !this.view.battle && !this.view.calm) this.stroll(dt);
     this.view.covered = this.performer.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
     if (!this.playing) return;
+    if (this.arcade.active) return this.arcade.frame(dt);
     this.view.draw(dt);
     const face = $('talk').hidden ? null : $('talk').querySelector<HTMLCanvasElement>('.portrait');
     if (face) this.view.face(face, face.dataset.who!);
@@ -474,6 +480,33 @@ export class Game implements Stage {
     if (p) this.firm = true;
     return p && p.quality;
   }
+  // The method carries the same name as the stage it opens.
+  async round(game: GameId, no: LevelNo): Promise<number | null> {
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.held.clear();
+    this.audio.allOff();
+    const r = await this.arcade.start(game, no);
+    this.choice.settle(600);
+    if (!r) return null;
+    this.practised([({ lantern: 'Reading', duel: 'Ear', drum: 'Pulse' } as const)[game]], () => r.score);
+    const key = `fair ${game}${no}`;
+    this.save.stars[key] = Math.max(this.save.stars[key] ?? 0, r.stars);
+    this.store();
+    return r.score;
+  }
+  /** Skills grow from real playing, wherever it happens. */
+  private practised(skills: Skill[], evidence: (s: Skill) => number | null): void {
+    const before = level(this.save.skills);
+    for (const s of skills) {
+      const e = evidence(s);
+      if (e !== null) this.save.skills = grow(this.save.skills, s, e);
+    }
+    this.store();
+    if (level(this.save.skills) > before) {
+      this.audio.swell(60);
+      this.toast(`Level ${level(this.save.skills)}. A new gift is waiting in the menu.`);
+    }
+  }
   async concert(id: keyof typeof QUEST_TASKS): Promise<number | null> {
     const p = await this.perform({ ...QUEST_TASKS[id], recital: true, opening: undefined, goal: 'Everybody is listening. Whatever happens, go on to the end.' });
     if (!p) return null;
@@ -520,16 +553,7 @@ export class Game implements Stage {
     // Kept for much later, when somebody asks how it all began.
     if (!this.save.first.length && task.kind !== 'breathe') this.save.first = p.early.flatMap(({ ms, input: i }): [number, number, number][] =>
       i.type === 'noteOn' || i.type === 'noteOff' ? [[Math.round(ms - p.early[0]!.ms), i.note, i.type === 'noteOn' ? i.velocity : 0]] : []).slice(0, 600);
-    const before = level(this.save.skills);
-    for (const s of task.skills) {
-      const evidence = s === 'Pulse' ? p.even ?? 0.5 : s === 'Ease' ? p.ease ?? (task.kind === 'breathe' ? 0.8 : null) : p.quality;
-      if (evidence !== null) this.save.skills = grow(this.save.skills, s, evidence);
-    }
-    this.store();
-    if (level(this.save.skills) > before) {
-      this.audio.swell(60);
-      this.toast(`Level ${level(this.save.skills)}. A new gift is waiting in the menu.`);
-    }
+    this.practised(task.skills, (s) => (s === 'Pulse' ? p.even ?? 0.5 : s === 'Ease' ? p.ease ?? (task.kind === 'breathe' ? 0.8 : null) : p.quality));
     return p;
   }
   async give(echoes: number, item?: ItemId): Promise<void> {
@@ -589,7 +613,7 @@ export class Game implements Stage {
 
   // ---- trade and songs
   async shop(): Promise<void> {
-    const ids = Object.keys(ITEMS) as ItemId[];
+    const ids = (Object.keys(ITEMS) as ItemId[]).filter((id) => !WON.includes(id));
     let line = 'Everything here has been loved at least once.';
     for (;;) {
       const { r } = this;

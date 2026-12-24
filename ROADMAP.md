@@ -70,13 +70,19 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner plays a whole piece for somebody else, with a mistake in it, and does not stop. *Not done yet.*
 
-## 0.12 Beats and shows (this version)
+## 0.12 Beats and shows (done)
 
 - Drums in every playing task, a show with the whole band, eleven more well-known tunes, and songs taught by playing them once.
 
 **Check:** the player taps a foot without noticing, and plays a piece again only because it sounds good. *Waiting for that play test.*
 
-## 0.13 One finished place
+## 0.13 The Music Fair (this version)
+
+- Three small games for reading, hearing and keeping time, with ribbons and prizes.
+
+**Check:** the player goes back to a stall unasked, and reads the notes from C to G without counting lines. *Waiting for that play test.*
+
+## 0.14 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -85,7 +91,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.14 First Light Valley
+## 0.15 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -93,7 +99,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.15 Beta
+## 0.16 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - Accessibility: colour-safe notes, larger notation, one-handed route, captions.
@@ -105,7 +111,7 @@ Complete story, seven isles, about 40 pieces and a store page.
 
 ## Ideas for playing
 
-Not planned for a version yet: a music fair with small games (catching notes, echoing phrases, drumming), encounters with phases and combos, and five minutes a day picked by Kit.
+Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps), encounters with phases and combos, and five minutes a day picked by Kit.
 
 ## Later
 

@@ -60,7 +60,7 @@ function describe(e: MidiEvent, input: GameInput | null): string {
 function onInput(i: GameInput): void {
   switch (i.type) {
     case 'noteOn':
-      audio.noteOn(i.note, i.velocity);
+      if (!game.arcade.drumming) audio.noteOn(i.note, i.velocity);
       game.held.add(i.note);
       if (setup.listening) return setup.measure(i.velocity);
       break;
@@ -72,6 +72,7 @@ function onInput(i: GameInput): void {
       audio.sustain(i.down);
       break;
     case 'pad': {
+      if (game.arcade.active) return game.arcade.pad(i.index);
       const way = PAD_WAYS[i.index as keyof typeof PAD_WAYS];
       if (game.choice.active && i.index <= 8) return game.choice.only || i.index === 0 ? game.choice.confirm() : game.choice.pick(i.index - 1);
       if (game.menuOpen && PAD_KEYS[i.index]) return void game.menuKey(PAD_KEYS[i.index]!);
@@ -102,6 +103,7 @@ function onInput(i: GameInput): void {
       return;
     case 'action':
       if (game.importer.active) return game.importer.action(i.action);
+      if (game.arcade.active) return game.arcade.action(i.action);
       if (game.performer.active) game.performer.action(i.action);
       else if (i.action === 'play') game.choice.active ? game.choice.confirm() : game.interact();
       else if (i.action === 'stop') game.choice.active ? game.choice.pick(-1) : game.toggleMenu();
@@ -109,6 +111,7 @@ function onInput(i: GameInput): void {
       return;
   }
   if (game.importer.active) return game.importer.input(i);
+  if (game.arcade.active) return game.arcade.input(i);
   if (game.performer.active) game.performer.input(i);
   else if (i.type === 'noteOn') {
     if (game.choice.active) game.choice.note(i.note);
@@ -133,6 +136,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (e.repeat) return;
     if (game.importer.active) return game.importer.action('stop');
+    if (game.arcade.active) return game.arcade.action('stop');
     if (game.performer.active) game.performer.action('stop');
     else if (game.choice.active) game.choice.pick(-1, true);
     else game.toggleMenu();
@@ -142,6 +146,13 @@ addEventListener('keydown', (e) => {
     if (e.code === 'Enter' && !e.repeat && game.importer.recording) {
       e.preventDefault();
       game.importer.action('stop');
+    }
+    return;
+  }
+  if (game.arcade.active) {
+    if (e.code === 'Enter' && !e.repeat) {
+      e.preventDefault();
+      game.arcade.action('again');
     }
     return;
   }

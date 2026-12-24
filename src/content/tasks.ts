@@ -176,6 +176,8 @@ const FREE_TASK = task({
   title: 'Free play', kind: 'free', goal: 'Nothing on the page. Nothing to get wrong.', skills: ['Imagination', 'Ease'], bpm: 69, phrases: [FREE], chords: FREE_CHORDS,
   opening: 'The strings begin when you do. All glowing keys fit. Play one, and listen what it would like next.',
 });
+/** The first lines and the last. */
+const DAISY = ["G'3:3 E'3:3 C'3:3 G3:3 A1:1 B2:1 C'3:1 A1:2 C'3:1 G1:3 r:3", "D'2:3 G'5:3 E'3:3 C'1:3 A1:1 B2:1 C'3:1 D'4:2 E'5:1 D'4:3 r:3", "r:2 G1:1 C'2:2 E'4:1 D'3:2 G1:1 C'1:2 E'3:1 D'2:1 E'3:1 F'4:1 G'5:1 E'3:1 C'1:1 D'2:2 G1:1 C'2:3"];
 
 /** Pieces that can be played at any piano. `needs` is a story flag or a bought sheet. */
 export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }[] = [
@@ -204,6 +206,7 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   { id: 'line', needs: 'line', task: task({ title: 'One long line', goal: 'Begin quietly, grow to the middle, and let it go.', bpm: 60, skills: ['Touch', 'Ease'], phrases: LINE }) },
   { id: 'vesper', needs: 'finale', task: task({ title: "Vesper's Song, both hands", goal: 'You have known this tune since the first morning.', bpm: 66, skills: ['Hands together', 'Reading'], phrases: VESPER_BOTH.map((p) => hands(p)) }) },
   { id: 'minuet', needs: 'minuet', task: task({ title: 'Minuet in G, Petzold', goal: 'Three light beats. The first one bows.', bpm: 84, meter: 3, skills: ['Reading', 'Pulse'], phrases: MINUET.map((p) => tune(p)) }) },
+  { id: 'daisy', needs: 'daisy', task: task({ title: 'Daisy Bell, Dacre', goal: 'Three beats in a bar, and room for two on the bicycle.', bpm: 132, meter: 3, skills: ['Pulse', 'Reading'], phrases: DAISY.map((p) => tune(p)) }) },
   { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, beat: 'swing', skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
   { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, beat: 'pop', skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
 ];

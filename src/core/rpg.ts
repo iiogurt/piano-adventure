@@ -23,12 +23,17 @@ export const ITEMS = {
   kelp: { name: 'Kelp coat', price: 35, text: 'A coat as green as the sea on a good day.' },
   minuet: { name: 'Minuet in G', price: 30, text: 'Sheet music. A new song for your songbook.' },
   bow: { name: 'Velvet bow', price: 45, text: 'Worn. Your first move in every encounter calms half as much again.' },
+  daisy: { name: 'Daisy Bell', price: 0, won: true, text: 'Won at the fair. A new song for your songbook.' },
+  firefly: { name: 'Firefly in a jar', price: 0, won: true, text: 'Worn. Every move calms a little more.' },
+  fairday: { name: 'Fairground coat', price: 0, won: true, text: 'Won with nine ribbons. A coat the colour of roses.' },
   midnight: { name: 'Midnight coat', price: 35, text: 'A coat for concerts, dark blue, with room at the elbows.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow'];
-export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight'];
-export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet'];
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly'];
+export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight', 'fairday'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy'];
+/** Prizes, which nobody can buy. */
+export const WON = (Object.keys(ITEMS) as ItemId[]).filter((id) => 'won' in ITEMS[id]);
 
 export const PATHS = ['Listener', 'Storyteller', 'Builder'] as const;
 export type Path = (typeof PATHS)[number];
@@ -37,7 +42,7 @@ export const PATH_GIFT: Record<Path, string> = {
   Storyteller: 'Melodies calm more, and friends pay you better.',
   Builder: 'One more courage, and chords calm more.',
 };
-export const SCENE_IDS = ['village', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown', 'ledge', 'span', 'eyrie', 'quay', 'flats', 'light', 'court', 'garden', 'hall'] as const;
+export const SCENE_IDS = ['village', 'fair', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown', 'ledge', 'span', 'eyrie', 'quay', 'flats', 'light', 'court', 'garden', 'hall'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 
 export interface Rpg {
@@ -69,7 +74,7 @@ export const pathPoints = (r: Rpg, skills: SkillLevels): number =>
 
 export const isKept = (id: ItemId): boolean => ![...CHARMS, ...COATS, ...SHEETS].includes(id) ? false : true;
 export function buy(r: Rpg, id: ItemId): boolean {
-  if (r.echoes < ITEMS[id].price || (isKept(id) && r.items[id])) return false;
+  if (WON.includes(id) || r.echoes < ITEMS[id].price || (isKept(id) && r.items[id])) return false;
   r.echoes -= ITEMS[id].price;
   r.items[id] = (r.items[id] ?? 0) + 1;
   return true;

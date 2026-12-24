@@ -12,7 +12,7 @@ Select a **User program** on the keyboard. The numbers below are its defaults in
 | Key pressure | Channel pressure | Measures tension after a note sounds (Ease) | The Clench feeds on it |
 | Any E | Note | Talks to whoever is near | |
 | White keys C to B | Notes | Choose answers, moves and goods. The key is shown on each button. C sharp and D sharp move the frame, F sharp takes the framed answer | |
-| Pads 1 to 12 | Channel 10, notes 44–47, 40–43, 36–39 | Walk with 2 (up), 5, 6, 7 (left, down, right). Any other pad talks. Pads 1 to 8 also choose answers. In the menu, 5 and 7 change the page, 2 and 6 move, 8 presses. Drums while you perform | Kit's rhythms, Banks B to D as drum kits |
+| Pads 1 to 12 | Channel 10, notes 44–47, 40–43, 36–39 | Walk with 2 (up), 5, 6, 7 (left, down, right). Any other pad talks. Pads 1 to 8 also choose answers. In the menu, 5 and 7 change the page, 2 and 6 move, 8 presses. Drums while you perform. In Mill Drummer, 1 to 4 are the low drum and the rest the high one | Kit's rhythms, Banks B to D as drum kits |
 | Faders 1 to 9 | CC 73, 75, 79, 72, 80, 81, 82, 83, 85 | 1 piano, 2 music, 3 voices and answers of the world, 4 beat, 9 overall | Conducting an orchestra |
 | Knobs 1 to 9 | CC 74, 71, 76, 77, 93, 18, 19, 16, 17 | 1 brightness | Tuning puzzles, sound design at camp |
 | Mod wheel | CC 1 | Lantern light | Light puzzles |

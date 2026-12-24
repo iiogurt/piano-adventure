@@ -107,7 +107,26 @@ const tideUnder = [
 ];
 const light = ['r:1 A4:1 C5:1 D5:1', 'E5:3 r:1', 'F5:1 E5:1 C5:2', 'A4:3 r:1', 'r:1 D5:1 F5:1 A5:1', 'G5:2 E5:2', 'F5:1 E5:1 D5:1 C5:1', 'B4:3 r:1'];
 
+/** The fair behind the mill, a little out of breath. */
+const fair = [
+  'C5:.5 F5:.5 A5:1 G5:.5 F5:.5 A5:1', 'G5:.5 E5:.5 C5:1 D5:.5 E5:.5 C5:1', 'F5:.5 G5:.5 A5:1 C6:1 A5:1', 'Bb5:1 F5:1 D5:2',
+  'C5:.5 F5:.5 A5:1 G5:.5 F5:.5 C5:1', 'E5:1 G5:1 Bb5:1 G5:1', 'A5:1 F5:1 C5:1 A4:1', 'G4:1 C5:1 C5:1 r:1',
+  'D5:.5 F5:.5 Bb5:1 A5:.5 Bb5:.5 F5:1', 'A5:1 F5:1 C5:2', 'Bb4:.5 D5:.5 G5:1 F5:.5 D5:.5 Bb4:1', 'C5:1 E5:1 G5:2',
+  'A5:.5 Bb5:.5 C6:1 A5:1 F5:1', 'D5:1 F5:1 Bb5:2', 'G5:1 E5:1 D5:1 E5:1', 'F5:1 C5:1 F5:1 r:1',
+];
+const fairUnder = [
+  'A4:2 F4:2', 'G4:2 E4:2', 'A4:2 C5:2', 'D4:2 F4:2', 'A4:2 C5:2', 'Bb4:2 G4:2', 'F4:2 A4:2', 'E4:3 r:1',
+  'F4:2 D4:2', 'F4:2 A4:2', 'G4:2 D4:2', 'E4:2 G4:2', 'F4:2 A4:2', 'F4:2 D4:2', 'E4:2 G4:2', 'A4:3 r:1',
+];
+
 export const CUES = {
+  fair: {
+    bpm: 92,
+    chords: 'F C7 F Bb F/C C7 F C7 Bb F/A Gm7 C7 F Bb C7 F',
+    base: [pad('warm', 44, 52, 70), bass('pizz', 66), roll('pizz', '. . 2 . . . 2 .', 56, 53), roll('harp', '0 . 2 . 3 . 2 .', 48, 57), hits('celesta', '. . . . . . 4 .', 36)],
+    tune: [line('clarinet', fair.map((b, i) => (i < 8 ? b : 'r:4')), 68), line('flute', fair.map((b, i) => (i >= 8 ? b : 'r:4')), 68), line('bassoon', fairUnder, 50, -12)],
+    full: [line('strings', fair, 60), line('horn', fairUnder, 48), pad('slow', 44, 53, 70), roll('celesta', '. 1 . 3 . 4 . 3', 34, 69), hits('timpani', 'b . . . f . . .', 34)],
+  },
   tide: {
     bpm: 60,
     chords: 'Cadd9 Am7 Fmaj7 G C/E Am7 Dm7 Gsus4 Cadd9 Am9 Fmaj7 G/B C/G Am7 Dm7 Cadd9',
