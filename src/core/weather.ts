@@ -15,11 +15,24 @@ const NEXT: Record<Mood, readonly Mood[]> = { sun: ['breeze', 'breeze', 'mist', 
 /** While a place is still asleep there is little sun, and no rain. */
 const ASLEEP: Record<Mood, readonly Mood[]> = { sun: ['mist'], breeze: ['mist'], mist: ['breeze'], rain: ['mist'] };
 
+/** What kind of weather a place knows. Moods it does not know turn into sun, and the rest is weaker or stronger. */
+export type Climate = 'mild' | 'marsh' | 'night' | 'snow' | 'sea' | 'indoors';
+const CLIMATES: Record<Climate, { knows: readonly Mood[]; by: Partial<Aim> }> = {
+  mild: { knows: ['sun', 'breeze', 'mist', 'rain'], by: {} },
+  marsh: { knows: ['sun', 'breeze', 'mist', 'rain'], by: { sun: 0.35, wind: 0.8 } },
+  night: { knows: ['sun', 'breeze', 'mist', 'rain'], by: { sun: 0, mist: 0.7, rain: 0.8 } },
+  // Rain is snow here. See `falls`.
+  snow: { knows: ['sun', 'breeze', 'mist', 'rain'], by: { sun: 0.7, mist: 0.7 } },
+  sea: { knows: ['sun', 'breeze', 'rain'], by: { mist: 0.4 } },
+  indoors: { knows: ['sun'], by: { wind: 0.5, mist: 0 } },
+};
+
 /** Weather that wanders from one mood to the next, never in a jump. */
 export class Weather {
   mood: Mood;
   readonly now: Sky;
   private left: number;
+  climate: Climate = 'mild';
   constructor(public awake: boolean, private random: () => number = Math.random) {
     this.mood = awake ? 'sun' : 'mist';
     this.now = { ...AIMS[this.mood], wet: 0 };
@@ -29,16 +42,35 @@ export class Weather {
     const [a, b] = STAY[this.mood];
     return a + (b - a) * this.random();
   }
+  private aim(key: keyof Aim): number {
+    return AIMS[this.mood][key] * (CLIMATES[this.climate].by[key] ?? 1);
+  }
+  /** What comes down when it rains. */
+  get falls(): 'rain' | 'snow' {
+    return this.climate === 'snow' ? 'snow' : 'rain';
+  }
   turn(to: Mood): void {
-    this.mood = to;
+    this.mood = CLIMATES[this.climate].knows.includes(to) ? to : 'sun';
     this.left = this.stay();
   }
   /** Tells whether the place below is awake. When it wakes, the sun is part of the reward. */
-  over(awake: boolean): void {
+  over(awake: boolean, climate: Climate = this.climate): void {
+    if (climate !== this.climate) {
+      // Somewhere else the sky is another one from the first moment on.
+      this.climate = climate;
+      this.awake = awake;
+      this.turn(awake ? this.mood : 'mist');
+      for (const key of ['wind', 'mist', 'rain', 'sun'] as const) this.now[key] = this.aim(key);
+      this.now.wet = climate === 'snow' || climate === 'indoors' ? 0 : this.now.rain > 0.3 ? 1 : 0;
+      return;
+    }
     if (this.awake === awake) return;
     this.awake = awake;
     this.turn(awake ? 'sun' : 'mist');
-    if (!awake) Object.assign(this.now, AIMS.mist, { wet: 0 });
+    if (!awake) {
+      for (const key of ['wind', 'mist', 'rain', 'sun'] as const) this.now[key] = this.aim(key);
+      this.now.wet = 0;
+    }
   }
   tick(dt: number): void {
     this.left -= dt;
@@ -48,8 +80,8 @@ export class Weather {
     }
     const k = 1 - Math.exp(-dt / 4);
     const { now } = this;
-    for (const key of ['wind', 'mist', 'rain', 'sun'] as const) now[key] += (AIMS[this.mood][key] - now[key]) * k;
-    now.wet = Math.min(1, Math.max(0, now.wet + (now.rain > 0.3 ? dt / 9 : -dt / 45)));
+    for (const key of ['wind', 'mist', 'rain', 'sun'] as const) now[key] += (this.aim(key) - now[key]) * k;
+    now.wet = Math.min(1, Math.max(0, now.wet + (now.rain > 0.3 && this.falls === 'rain' ? dt / 9 : -dt / 45)));
   }
   /** A rainbow stands while the stones are wet and the sun is back. */
   get bow(): number {

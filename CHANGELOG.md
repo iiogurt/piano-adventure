@@ -4,6 +4,24 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-24
+
+Every place alive: what the Sleeping Bridge learned, all the other places can do now.
+
+### Added
+
+- **All 22 places move**, and so do the brook and the great hall after the story has changed them. Leaves sway, clouds drift, falls run, and lamps, candles and the camp fire flicker.
+- **Water ripples and glitters**, and the brook runs downhill. The glass sea stays glass until its story sets it free.
+- **Bells, boats and a wind chime swing** in Belfry Wood and on Twin Peaks, more in the wind, and more when you play.
+- **Northern lights** over Right's Eyrie, brighter after every note.
+- **Weather that fits the place**: snow on Twin Peaks, a wind from the sea at the Glass Tide, soft light on the marsh, clear nights at the fair, and no rain indoors. Every place stays grey until its story turns.
+- `tools/life` makes the map of what moves in a painting.
+
+### Changed
+
+- A note you play spreads from where Ilo stands, and runs over water and lamps too.
+- The Later breathes as part of the painting.
+
 ## [0.20.0] - 2026-12-24
 
 One finished place: the Sleeping Bridge comes alive, Ilo and Kit get more to do, and the notes are printed on paper.

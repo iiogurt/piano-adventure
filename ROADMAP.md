@@ -120,7 +120,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner who has passed a song can win against her at the first or second try, and one who loses wants to play again. *Not done yet.*
 
-## 0.20 One finished place (this version)
+## 0.20 One finished place (done)
 
 - The Sleeping Bridge as a living painting, with weather.
 - More movements for Ilo and Kit: playing, resting, being glad.
@@ -128,14 +128,19 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks like the mockup while running at 60 frames a second on a real computer. *Not measured yet.*
 
+## 0.21 Every place alive (this version)
+
+- All places as living paintings, with water, lamps, swinging bells, snow and northern lights, and weather that fits each of them.
+
+**Check:** the player can tell the isles apart by their air alone, and the game stays smooth on a real computer. *Not measured yet.*
+
 ### Still open from this step
 
-- The same life for the other places.
 - A score recorded by players.
 - Balance courage, prices and rewards from real play.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 
-## 0.21 Beta
+## 0.22 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - A voice for Kit, and saves with backup.

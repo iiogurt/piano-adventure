@@ -270,7 +270,8 @@ Look A, Overgrown dawn, is chosen from the [mockups](mockups/README.md).
 - Notes use shape and position first, colour second.
 - Colour returns to the world as you play. That is the progress bar.
 - Music is printed on light paper, and a short phrase is drawn larger. Letters beside the notes follow the player's choice: with help, always or never.
-- A place can be a **living painting**: one still picture and a second one that says what is leaf, cloud, water, string and ground. The Sleeping Bridge is the first. Its weather follows the story, and turns by chance.
+- Every place is a **living painting**: one still picture and a second one that says what is leaf, cloud, water, lamp, string and ground. `src/content/life.ts` says how each place moves, and `tools/life/mask.py` makes the second picture.
+- **Weather belongs to the isle**: snow on Twin Peaks, wind at the Glass Tide, none indoors. It stays grey until the place's story turns, and then changes by chance.
 - Ilo plays whenever the player plays. The world answers a note, never the other way round.
 - Help on screen fades as you improve: lit keys, then finger numbers, then notation only.
 

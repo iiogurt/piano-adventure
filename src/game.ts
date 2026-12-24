@@ -3,6 +3,7 @@ import type { Score } from './audio/score';
 import { ARRIVE, OPENING, TALK, type Speaker, type Stage } from './content/story';
 import { LAMB, battleTask, finishTask, hands, JACQUES_LEFT, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task, LARK_BOOK, LARK_SONGS, type LarkSong } from './content/tasks';
 import { colour, FOES, HOME, quests, ribbons, opened, closed, SCENES, walls, type Actor, type Isle } from './content/world';
+import { LIVES } from './content/life';
 import { canFinish, FLOW, inFinale, intentOf, MOVES, phaseOf, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
 import { Roamer } from './core/roam';
@@ -163,7 +164,9 @@ export class Game implements Stage {
     view.bridged = !!f.gap;
     view.flows = !!scene.sea && !!f[scene.sea.after];
     view.late = !!scene.later && !!f[scene.later.after];
-    if (scene.life) view.weather.over(!!f[scene.life.awake]);
+    const life = LIVES[scene.id];
+    if (life) view.weather.over(!!f[life.awake], life.climate);
+    view.runs = !life?.runs || !!f[life.runs];
     view.hushed = this.hushed;
     this.score.awake = scene.isle === 'valley' ? (f.knack ? 3 : n('odile', 'stones', 'buns')) : scene.isle === 'palace' ? (f.finale ? 3 : n('line', 'free', 'rehearsed')) : scene.isle === 'tide' ? (f.flawless ? 3 : n('chords', 'waves', 'fair')) : scene.isle === 'peaks' ? (f.blank ? 3 : n('samefingers', 'gap', 'signs')) : scene.isle === 'wood' ? (f.quarrel ? 3 : n('lefty', 'letter', 'low')) : scene.isle === 'marsh' ? (f.mirror ? 3 : n('oar', 'aloud', 'hop')) : f.awake ? 3 : n('mill', 'lanterns', 'bird');
     view.marks = new Set([
@@ -214,7 +217,7 @@ export class Game implements Stage {
       this.listenIn = 0.4;
       const { rain, wind } = this.view.weather.now;
       const quiet = this.arcade.active || this.performer.active || this.rival.active || !this.view.outside;
-      this.audio.nature(quiet ? 0 : rain, quiet ? 0 : wind);
+      this.audio.nature(quiet || this.view.weather.falls === 'snow' ? 0 : rain, quiet ? 0 : wind);
     }
     if (this.arcade.active) return this.arcade.frame(dt);
     this.view.draw(dt);
@@ -879,6 +882,9 @@ export class Game implements Stage {
       this.sung[id] = 0;
       view.enter(SCENES[old.scene], 1);
       view.flows = !!SCENES[old.scene].sea;
+      view.runs = true;
+      const life = LIVES[old.scene];
+      if (life) view.weather.over(true, life.climate);
       view.late = false;
     }
     view.battle = { sprite: id === 'later' ? null : id, wobble: 0, glow: 0, calm: 0, guard: false, flow: 0, turn: 0, finale: false };

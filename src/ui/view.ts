@@ -1,6 +1,7 @@
 import { SCENES, type Actor, type SceneDef } from '../content/world';
 import { inside, type Poly, type Pt } from '../core/nav';
 import { Weather } from '../core/weather';
+import { LIVES } from '../content/life';
 import { Living } from './living';
 import type { ItemId } from '../core/rpg';
 import { GAITS } from '../content/gaits';
@@ -105,6 +106,8 @@ export class WorldView {
   millTurns = false;
   /** The bridge between the peaks has its middle back. */
   bridged = false;
+  /** Water in the painting moves, and is not glass. */
+  runs = true;
   /** The sea here is water again. */
   flows = false;
   /** Kit has lost its voice, and its light. */
@@ -145,7 +148,7 @@ export class WorldView {
         g.fillRect(0, 0, W, H);
         this.grey.set(s, c);
       }),
-      ...Object.values(SCENES).filter((s) => s.life).map(async (s) => this.life.set(s.art, await image(`./art/${s.life!.pic}.webp`))),
+      ...Object.values(SCENES).filter((s) => LIVES[s.id]).flatMap((s) => [s.art, ...(s.later ? [s.later.art] : [])]).map(async (s) => this.life.set(s, await image(`./art/${s}-life.webp`))),
       ...Object.keys(FACES).map(async (s) => this.faces.set(s, await image(`./art/portraits/${s}.webp`))),
       ...Object.keys(GAITS).map(async (s) => this.pics.set(`${s} walk`, await image(`./art/sprites/${s}-walk.webp`))),
       ...Object.keys(ILO_FILMS).map(async (s) => this.pics.set(`ilo ${s}`, await image(`./art/sprites/ilo-${s}.webp`))),
@@ -200,13 +203,21 @@ export class WorldView {
   /** Lets the painting live: weather, wind and light. */
   private breathe(dt: number): void {
     this.pulse = Math.max(0, this.pulse - dt * 0.55);
-    const life = this.life.get(this.painting);
-    if (!life || this.calm) {
+    const map = this.life.get(this.painting);
+    const life = LIVES[this.scene.id];
+    if (!map || !life || this.calm) {
       this.alive = false;
       return;
     }
     this.weather.tick(dt);
-    this.alive = this.living.paint(this.art.get(this.painting)!, life, this.t, this.shown, this.pulse, this.weather.now, this.weather.bow);
+    const breath = Math.sin(this.t * 0.9);
+    const rise = Math.sin(Math.PI * this.stir) ** 2;
+    this.alive = this.living.paint(this.art.get(this.painting)!, map, {
+      life, t: this.t, shown: this.shown, pulse: this.pulse, sky: this.weather.now, bow: this.weather.bow, runs: this.runs,
+      heart: this.battle ? this.scene.arena : [this.hero.x, this.hero.y],
+      // The Later is part of the painting.
+      sleeper: this.scene.id === 'hollow' ? [{ at: [1270, 270, 330, 190], up: 3 * breath + 8 * rise }, { at: [1555, 295, 170, 145], up: 2 * Math.sin(this.t * 0.9 - 0.7) + 20 * rise }] : undefined,
+    });
   }
   /** Ilo plays while the player plays, is glad when it went well, and passes the time when nothing happens. */
   private act(dt: number): void {
@@ -380,18 +391,24 @@ export class WorldView {
     const { g } = this;
     if (this.alive) {
       g.drawImage(this.living.canvas, 0, 0, W, H);
+      if (this.bridged && this.scene.id === 'span') this.planks();
+      if (this.flows && (!this.runs || this.scene.id === 'flats')) this.water();
+      this.gears();
       return;
     }
     g.drawImage(this.art.get(this.painting)!, 0, 0, W, H);
     if (this.bridged && this.scene.id === 'span') this.planks();
     if (this.flows) this.water();
-    if (this.millTurns && this.scene.id === 'village') for (const [x, y, r, dir] of [[776, 270, 33, 1], [748, 228, 26, -1], [703, 293, 34, -1]] as const) this.gear(x, y, r, dir);
+    this.gears();
     if (this.shown < 0.99) {
       g.globalAlpha = 1 - this.shown;
       g.drawImage(this.grey.get(this.painting)!, 0, 0);
       g.globalAlpha = 1;
     }
     if (this.scene.id === 'hollow') this.sleeper();
+  }
+  private gears(): void {
+    if (this.millTurns && this.scene.id === 'village') for (const [x, y, r, dir] of [[776, 270, 33, 1], [748, 228, 26, -1], [703, 293, 34, -1]] as const) this.gear(x, y, r, dir);
   }
   private gear(x: number, y: number, r: number, dir: number): void {
     const { g } = this;
@@ -403,6 +420,10 @@ export class WorldView {
     g.rotate(this.t * 0.6 * dir);
     g.translate(-x, -y);
     g.drawImage(this.art.get('village')!, 0, 0, W, H);
+    if (this.alive && this.shown < 0.99) {
+      g.globalAlpha *= 1 - this.shown;
+      g.drawImage(this.grey.get('village')!, 0, 0);
+    }
     g.restore();
   }
   /** The middle of the broken bridge, held up by two hands. */
@@ -661,6 +682,7 @@ export class WorldView {
     const { g } = this;
     const { rain, wind } = this.weather.now;
     if (!this.alive || (rain < 0.03 && !this.drops.length)) return;
+    if (this.weather.falls === 'snow') return;
     const lean = -0.1 - 0.16 * wind;
     if (rain >= 0.03) {
       for (let n = rain * dt * 700 * ((w * h) / (W * H)); n > Math.random(); n--) this.drops.push({ x: x + Math.random() * w * 1.2, y: y + Math.random() * h, age: 0, ring: Math.random() < 0.55 });
@@ -695,10 +717,11 @@ export class WorldView {
   private drift(dt: number, x: number, y: number, w: number, h: number): void {
     const { g } = this;
     const gust = this.alive ? this.weather.now.wind : 0.3;
-    const want = this.calm ? 0 : Math.round(34 + 40 * gust);
+    const snows = this.alive && this.weather.falls === 'snow' ? this.weather.now.rain : 0;
+    const want = this.calm ? 0 : Math.round(34 + 40 * gust + 210 * snows);
     const drifting = this.motes.filter((m) => m.kind === 'petal' || m.kind === 'dust').length;
-    if (drifting < want) {
-      const petal = Math.random() < 0.25 + 0.4 * this.shown;
+    for (let n = drifting; n < Math.min(want, drifting + 1 + Math.round(4 * snows)); n++) {
+      const petal = Math.random() < 0.7 * snows + 0.25 + 0.4 * this.shown;
       this.motes.push({ x: x + Math.random() * w * 1.1, y: y + Math.random() * h * 0.8, vx: petal ? -22 - Math.random() * 26 : -4, vy: petal ? 16 + Math.random() * 20 : -7, life: 5 + Math.random() * 5, age: 0, kind: petal ? 'petal' : 'dust', size: petal ? 5 + Math.random() * 4 : 1.5 + Math.random() * 2, hue: 8 + Math.random() * 10 });
     }
     this.motes = this.motes.filter((m) => (m.age += dt) < m.life);
