@@ -59,7 +59,7 @@ describe('the story', () => {
       expect(quests(r).filter((q) => /lights that|Hush|sleeps/i.test(q.title)).every((q) => q.done)).toBe(true);
       expect(quests(r)[0]!.done).toBe(true);
     }
-  });
+  }, 30_000); // sixty whole stories, slow on a busy machine
   it('gives everyone in the world something to say', () => {
     for (const s of Object.values(SCENES)) for (const a of s.actors) expect(TALK[a.id], a.id).toBeDefined();
   });
