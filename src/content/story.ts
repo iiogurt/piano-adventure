@@ -1,4 +1,5 @@
 import type { ItemId, Path, SceneId } from '../core/rpg';
+import type { FriendId } from '../core/rematch';
 import type { QuestTaskId } from './tasks';
 import { GAMES, PASS, type GameId, type LevelNo } from '../core/arcade';
 import { LETTER, type Isle } from './world';
@@ -20,6 +21,8 @@ export interface Stage {
   /** Somebody else plays Vesper's song, once, with a slip in it. Resolves when it is over. */
   slip(): Promise<void>;
   fight(foe: string): Promise<'calm' | 'rest' | 'left'>;
+  /** Lets the player choose how to meet a great one again. */
+  again(id: FriendId): Promise<void>;
   give(echoes: number, item?: ItemId): Promise<void>;
   lean(path: Path): void;
   shop(): Promise<void>;
@@ -411,7 +414,8 @@ export const TALK: Record<string, Scene> = {
 
   later: async (s) => {
     if (s.has('told')) {
-      const a = await s.ask('later', s.has('marsh') ? 'Mmm. North again, little tuner? I like the way the reeds tickle.' : 'I can smell the marsh from here. It smells of candles that went out. Shall I carry you?', 'Carry us to Lantern Marsh.', 'Not yet.');
+      const a = await s.ask('later', s.has('marsh') ? 'Mmm. North again, little tuner? I like the way the reeds tickle.' : 'I can smell the marsh from here. It smells of candles that went out. Shall I carry you?', 'Carry us to Lantern Marsh.', 'Not yet.', 'Sleep once more, and let me wake you.');
+      if (a === 2) return s.again('later');
       if (a === 1) return s.say('later', 'Then I will hum a little. Not tomorrow. Whenever you say.');
       const first = !s.has('marsh');
       s.set('marsh');
@@ -557,7 +561,8 @@ export const TALK: Record<string, Scene> = {
 
   mirror: async (s) => {
     if (s.has('mirror')) {
-      const a = await s.ask('mirror', 'I have been practising. I can show one person now, and mean it. Would you like to see?', 'Show me my first day.', 'Good night, mirror.');
+      const a = await s.ask('mirror', 'I have been practising. I can show one person now, and mean it. Would you like to see?', 'Show me my first day.', 'Good night, mirror.', 'Be horrid again, for one song.');
+      if (a === 2) return s.again('mirror');
       if (a === 1) return;
       s.hear('first');
       return s.say('mirror', 'There. Small, and brave, and entirely yours.');
@@ -706,6 +711,7 @@ export const TALK: Record<string, Scene> = {
   },
   bells: async (s) => {
     await s.say('kit', 'Bright, dark. Ask, answer. The two-headed one is up there on the branch, asleep. Both of it.');
+    if ((await s.ask('kit', 'Shall we wake it for another round?', 'Yes. Gently.', 'Let it sleep.')) === 0) await s.again('quarrel');
   },
 
   // ---- chapter four
@@ -845,7 +851,8 @@ export const TALK: Record<string, Scene> = {
     await s.say('kit', 'Look, the red jacket is already running! To the bridge, quick!');
   },
   ram: async (s) => {
-    const a = await s.ask('blank', 'I keep things now, under the snow, where it is quiet. People come and ask me for them.', 'Keep a song for me.', 'What do you remember best?', 'Sleep well.');
+    const a = await s.ask('blank', 'I keep things now, under the snow, where it is quiet. People come and ask me for them.', 'Keep a song for me.', 'What do you remember best?', 'Sleep well.', 'Hide a song from me again.');
+    if (a === 3) return s.again('blank');
     if (a === 0) await s.say('blank', 'Then play it once more, all the way through, before you go to sleep tonight. In the morning it will be yours. That part is my work.');
     if (a === 1) await s.say('blank', 'A fox who sneezed.');
   },
@@ -1022,7 +1029,8 @@ export const TALK: Record<string, Scene> = {
     await s.say('kit', 'Did you hear that? Under the rocks! Something went SPLASH! Quick, down to the harbour, Marlo has to hear it!');
   },
   moth: async (s) => {
-    const a = await s.ask('flawless', 'I sit up here in the evenings, and hold my wings in front of the lamp. It makes a very soft light. Ships like it.', 'Do you still count?', 'Will you help me practise?', 'Good light, old moth.');
+    const a = await s.ask('flawless', 'I sit up here in the evenings, and hold my wings in front of the lamp. It makes a very soft light. Ships like it.', 'Do you still count?', 'Will you help me practise?', 'Good light, old moth.', 'Count for me once more.');
+    if (a === 3) return s.again('flawless');
     if (a === 0) await s.say('flawless', 'Sometimes. This morning I counted the notes that were right. There were so many more of them. It took me until noon.');
     if (a === 1) await s.say('flawless', 'Gladly. Choose one place, only one, the place that stumbles. Play it three times, slowly. Then play the whole song, and whatever happens, I will not say a word until the end.');
   },

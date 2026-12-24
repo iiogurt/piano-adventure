@@ -153,9 +153,13 @@ const HOP = ['C1 C1 G5 G5 E3 E3 C1:2', 'C1 E3 G5 E3 C1 E3 G5:2'].map((p) => tune
 const hit = (id: string, title: string, bpm: number, phrases: string[], more: Partial<Task> = {}) => ({
   id, hit: true, task: task({ title, goal: 'A tune you know. Let the beat carry you.', bpm, skills: ['Pulse', 'Reading'], phrases: phrases.map((p) => tune(p)), ...more }),
 });
+const QUICK = 'G1:0.5 G1:0.5';
+const GALLOP = `G1 ${QUICK} G1 ${QUICK}`;
 const KING = "A1 B2 C'3 D'4 E'5 C'3 E'5:2";
 const BELL = "C'3 B2:0.5 C'3:0.5 A1 C'3 B2:0.5 C'3:0.5 A1";
 const SWAN = "E'5:2 A1:0.5 B2:0.5 C'3:0.5 D'4:0.5 E'5:1.5 C'3:0.5 E'5:1.5 C'3:0.5";
+/** The gallop at the end of the overture. The two quick notes always lead to a beat. */
+const TELL = [`r:3 ${QUICK} ${GALLOP} C'3 D'4 E'5 ${QUICK}`, `${GALLOP} C'3 E'5:0.5 E'5:0.5 D'4 B2 G1:3 ${QUICK}`, `${GALLOP} C'3 D'4 E'5 C'1:0.5 E'3:0.5`, "G'5:2.5 F'4:0.5 E'3:0.5 D'2:0.5 C'1 E'3 C'1:2"];
 const HITS = [
   hit('jingle', 'Jingle Bells, Pierpont', 104, ['E3 E3 E3:2 E3 E3 E3:2', 'E3 G5 C1:1.5 D2:0.5 E3:4', 'F4 F4 F4:1.5 F4:0.5 F4 E3 E3 E3:0.5 E3:0.5', 'G5 G5 F4 D2 C1:4'], { beat: 'march', chords: ['C C', 'C C', 'F C', 'G C'] }),
   hit('korobeiniki', 'Korobeiniki, the tune of the falling blocks', 132, ["E'5:2 B2 C'3 D'4:2 C'3 B2", "A1:2 A1 C'3 E'5:2 D'4 C'3", "B2:3 C'3 D'4:2 E'5:2", "C'3:2 A1:2 A1:4"], { beat: 'house', chords: ['E E', 'Am Am', 'E E', 'Am Am'] }),
@@ -213,6 +217,7 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   { id: 'vesper', needs: 'finale', task: task({ title: "Vesper's Song, both hands", goal: 'You have known this tune since the first morning.', bpm: 66, skills: ['Hands together', 'Reading'], phrases: VESPER_BOTH.map((p) => hands(p)) }) },
   { id: 'minuet', needs: 'minuet', task: task({ title: 'Minuet in G, Petzold', goal: 'Three light beats. The first one bows.', bpm: 84, meter: 3, skills: ['Reading', 'Pulse'], phrases: MINUET.map((p) => tune(p)) }) },
   { id: 'daisy', needs: 'daisy', task: task({ title: 'Daisy Bell, Dacre', goal: 'Three beats in a bar, and room for two on the bicycle.', bpm: 132, meter: 3, skills: ['Pulse', 'Reading'], phrases: DAISY.map((p) => tune(p)) }) },
+  { id: 'tell', needs: 'tell', task: task({ title: 'William Tell, Rossini', goal: 'Hold on to your hat. The horses are quick, and quite even.', bpm: 138, beat: 'march', skills: ['Pulse', 'Reading'], phrases: TELL.map((p) => tune(p)), chords: ['C C C', 'C G G', 'C C', 'G C'] }) },
   { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, beat: 'swing', skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
   { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, beat: 'pop', skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
 ];

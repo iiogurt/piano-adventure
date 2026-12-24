@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.16.0, prototype.** Six chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
+**Status: 0.17.0, prototype.** Six chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -51,6 +51,8 @@ The songbook opens with tunes most people know, from Beethoven's Fifth as rock a
 Behind the mill, **the Music Fair** trains one skill at a time: catch lanterns by reading their notes, repeat what a wooden bird sings, or drum in time with the mill. Speed never wins. The games get faster only while you play accurately.
 
 The five great creatures change halfway through a fight. They hide behind a guard, take away your right hand or the page, and at the end they want their whole song. Clean phrases in a row build **flow**, and three of them open a big finish.
+
+Once calmed, they are **old friends** and love to be met again: as it was, livelier, or by heart. Each way wins a seal, your best whole song is remembered, and it never costs any courage.
 
 **Five minutes with Kit** is a short practice for every day: a new warm-up, one phrase that went wrong before, and one song you love. Every day you play lights a fire. A missed day costs nothing.
 

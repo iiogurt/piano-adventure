@@ -1,3 +1,4 @@
+import { parseAgain, type FriendId, type Meeting } from './rematch';
 import type { SkillLevels } from './skills';
 
 export const ITEMS = {
@@ -27,12 +28,15 @@ export const ITEMS = {
   firefly: { name: 'Firefly in a jar', price: 0, won: true, text: 'Worn. Every move calms a little more.' },
   fairday: { name: 'Fairground coat', price: 0, won: true, text: 'Won with nine ribbons. A coat the colour of roses.' },
   flame: { name: 'Little flame', price: 0, won: true, text: 'Worn. Every encounter begins with one note of flow.' },
+  feather: { name: 'Two-coloured feather', price: 0, won: true, text: 'Worn. A big finish leaves you one note of flow.' },
+  tell: { name: 'William Tell, Rossini', price: 0, won: true, text: 'Won from old friends. A new song for your songbook.' },
+  sunrise: { name: 'Sunrise coat', price: 0, won: true, text: 'Won with all fifteen seals. A coat the colour of the first light.' },
   midnight: { name: 'Midnight coat', price: 35, text: 'A coat for concerts, dark blue, with room at the elbows.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly', 'flame'];
-export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight', 'fairday'];
-export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy'];
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly', 'flame', 'feather'];
+export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight', 'fairday', 'sunrise'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy', 'tell'];
 /** Prizes, which nobody can buy. */
 export const WON = (Object.keys(ITEMS) as ItemId[]).filter((id) => 'won' in ITEMS[id]);
 
@@ -58,11 +62,13 @@ export interface Rpg {
   coat: ItemId | null;
   flags: Record<string, true>;
   paths: Record<Path, number>;
+  /** Encounters with old friends. Missing in saves before 0.17. */
+  again: Partial<Record<FriendId, Meeting>>;
 }
 
 export const newRpg = (): Rpg => ({
   started: false, scene: 'village', x: 860, y: 780, echoes: 10, courage: 5, items: { tea: 1 }, charm: null, coat: null,
-  flags: {}, paths: { Listener: 0, Storyteller: 0, Builder: 0 },
+  flags: {}, paths: { Listener: 0, Storyteller: 0, Builder: 0 }, again: {},
 });
 
 /** How far down a path you are: gifts, plus a half when your own words leaned that way. */
@@ -108,6 +114,7 @@ export function parseRpg(raw: unknown): Rpg {
   if (COATS.includes(o.coat as ItemId) && r.items[o.coat as ItemId]) r.coat = o.coat as ItemId;
   for (const [k, v] of Object.entries(obj(o.flags))) if (v === true) r.flags[k] = true;
   for (const p of PATHS) r.paths[p] = Math.floor(num(obj(o.paths)[p], 0, 99, 0));
+  r.again = parseAgain(o.again);
   r.courage = num(o.courage, 1, maxCourage(r), maxCourage(r));
   return r;
 }

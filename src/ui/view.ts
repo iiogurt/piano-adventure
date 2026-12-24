@@ -19,7 +19,8 @@ const HOVER: Record<string, number> = { dozer: 1.6, murmur: 1.3, flit: 4.5, tang
 const HOP: Record<string, number> = { rush: 7, skip: 5 };
 /** How large a creature stands in an encounter, next to Ilo. */
 const GREAT: Record<string, number> = { quarrel: 1.12, blank: 1.02, flawless: 1.1 };
-const COAT_HUE: Partial<Record<ItemId, number>> = { ember: 12, plum: 292, leaf: 32, ice: 205, kelp: 130, midnight: 225, fairday: 338 };
+/** Hue in degrees, and how bright the cloth is. */
+const COAT_DYE: Partial<Record<ItemId, readonly [number, number]>> = { ember: [10, 1.7], plum: [292, 1.3], leaf: [26, 1.8], ice: [205, 1.6], kelp: [140, 1.3], midnight: [225, 0.95], fairday: [345, 2], sunrise: [35, 2.6] };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
   const i = new Image();
@@ -762,13 +763,14 @@ export class WorldView {
     g.drawImage(src, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height);
     const p = d.data;
-    const hue = COAT_HUE[coat]! / 60;
+    const [degrees, light] = COAT_DYE[coat]!;
+    const hue = degrees / 60;
     const f = 1 - Math.abs((hue % 2) - 1);
-    const [r1, g1, b1] = hue < 1 ? [1, f, 0] : [hue < 5 ? f : 1, 0, 1];
+    const [r1, g1, b1] = ([[1, f, 0], [f, 1, 0], [0, 1, f], [0, f, 1], [f, 0, 1], [1, 0, f]] as const)[Math.floor(hue) as 0]!;
     for (let i = 0; i < p.length; i += 4) {
       const [r, gr, b] = [p[i]!, p[i + 1]!, p[i + 2]!];
       if (!p[i + 3] || b <= r + 6 || gr <= r) continue;
-      const hi = Math.min(255, Math.max(gr, b) * 1.45);
+      const hi = Math.min(255, Math.max(gr, b) * light);
       const sat = (hi - r) / hi;
       const lo = hi * (1 - sat * 0.85);
       p[i] = lo + (hi - lo) * r1;

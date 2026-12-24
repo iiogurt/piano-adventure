@@ -39,9 +39,9 @@ export interface Foe {
   reward: number;
   calm: string;
 }
-export interface Fight { foe: Foe; unrest: number; courage: number; turn: number; revealed: boolean; /** How many phases have begun, 0 before the first change. */ phase: number; guarded: boolean; /** Clean phrases in a row, up to FLOW. */ flow: number; /** The torn page has already taken one for you. */ spared?: boolean }
+export interface Fight { foe: Foe; unrest: number; courage: number; turn: number; revealed: boolean; /** How many phases have begun, 0 before the first change. */ phase: number; guarded: boolean; /** Clean phrases in a row, up to FLOW. */ flow: number; /** The torn page has already taken one for you. */ spared?: boolean; /** The first move is made. */ moved?: boolean }
 
-export const startFight = (foe: Foe, r: Rpg): Fight => ({ foe, unrest: foe.unrest, courage: r.courage, turn: 0, revealed: false, phase: 0, guarded: false, flow: r.charm === 'flame' ? 1 : 0 });
+export const startFight = (foe: Foe, r: Rpg, courage = r.courage, turn = 0): Fight => ({ foe, unrest: foe.unrest, courage, turn, revealed: false, phase: 0, guarded: false, flow: r.charm === 'flame' ? 1 : 0 });
 /** So many clean phrases in a row open the big finish. */
 export const FLOW = 3;
 export const phaseOf = (f: Fight): Phase | undefined => f.foe.phases?.[f.phase - 1];
@@ -65,7 +65,7 @@ export function calmOf(move: MoveId, quality: number, f: Fight, skills: SkillLev
   if (f.foe.likes === move) c *= 1.6;
   if (r.charm && CHARM[r.charm] === move) c *= 1.3;
   if (r.charm === 'firefly') c *= 1.12;
-  if (r.charm === 'bow' && f.turn === 0) c *= 1.5;
+  if (r.charm === 'bow' && !f.moved) c *= 1.5;
   const path = move === 'listen' ? 'Listener' : move === 'melody' ? 'Storyteller' : move === 'chord' ? 'Builder' : null;
   if (path) c *= 1 + 0.15 * Math.min(3, pull(r, path));
   return Math.round(c);
@@ -91,6 +91,7 @@ export function takeTurn(f: Fight, move: MoveId, quality: number, skills: SkillL
   const next = f.foe.phases?.[f.phase];
   const floor = last ? (finish ? 0 : Math.min(f.unrest, Math.ceil(f.foe.unrest * 0.1))) : next ? Math.round(f.foe.unrest * next.at) : 0;
   const before = f.unrest;
+  f.moved = true;
   f.unrest = last && finish ? 0 : Math.max(floor, f.unrest - Math.round(much));
   let calm = before - f.unrest;
   let phase: Phase | null = null;
@@ -107,7 +108,7 @@ export function takeTurn(f: Fight, move: MoveId, quality: number, skills: SkillL
   }
   calm = before - f.unrest;
   // A slip lowers the flow. It never ends anything.
-  if (finish) f.flow = 0;
+  if (finish) f.flow = r.charm === 'feather' ? 1 : 0;
   else if (clean !== undefined) f.flow = clean ? Math.min(FLOW, f.flow + 1) : Math.max(0, f.flow - 1);
   if (move === 'listen') f.revealed = true;
   if (move === 'breathe') f.courage = Math.min(maxCourage(r), f.courage + (r.charm === 'scarf' ? 3 : 2));

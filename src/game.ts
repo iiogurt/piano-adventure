@@ -6,6 +6,7 @@ import { colour, FOES, HOME, quests, ribbons, SCENES, walls, type Actor, type Is
 import { canFinish, FLOW, inFinale, intentOf, MOVES, phaseOf, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
 import { Roamer } from './core/roam';
+import { due, FRIEND_IDS, friends, FRIENDS, isOpen, LIVELY, meet, meeting, PRIZES, seals, WAYS, type FriendId, type Way } from './core/rematch';
 import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, SHEETS, use, type ItemId, type Rpg, type SceneId, WON } from './core/rpg';
 import type { Step } from './core/phrase';
 import { STYLES, type BeatSetting } from './core/beats';
@@ -812,11 +813,21 @@ export class Game implements Stage {
   }
 
   // ---- encounters
-  async fight(id: string): Promise<'calm' | 'rest' | 'left'> {
+  async fight(id: string, way?: Way): Promise<'calm' | 'rest' | 'left'> {
     const { r, view } = this;
-    const foe = FOES[id]!;
-    const f = (this.fightNow = startFight(foe, r));
+    const old = way && FRIENDS[id as FriendId];
+    const foe = old ? { ...FOES[id]!, says: old.says, calm: old.calm } : FOES[id]!;
+    // Old friends cost no courage outside the encounter, and a livelier one begins with something else.
+    const f = (this.fightNow = old ? startFight(foe, r, maxCourage(r), way > 1 ? 1 + Math.floor(Math.random() * (foe.intents.length - 1)) : 0) : startFight(foe, r));
+    const lively = (t: Task): Task => (way && way > 1 && t.kind !== 'breathe' ? { ...t, title: `${t.title}, livelier`, bpm: Math.round(t.bpm * LIVELY) } : t);
     await this.fade(true);
+    if (old) {
+      // Only the picture travels. Ilo's place in the world stays what it was.
+      this.sung[id] = 0;
+      view.enter(SCENES[old.scene], 1);
+      view.flows = !!SCENES[old.scene].sea;
+      view.late = false;
+    }
     view.battle = { sprite: id === 'later' ? null : id, wobble: 0, glow: 0, calm: 0, guard: false, flow: 0, turn: 0, finale: false };
     this.score.calm = 0;
     this.score.to('battle');
@@ -869,13 +880,15 @@ export class Game implements Stage {
       }
       this.drawFight(news, []);
       $('battle').classList.add('playing');
-      const p = await this.perform(task, showAll);
+      if (way === 3 && ending && inFinale(f)) task = { ...task, title: `${task.title}, by heart`, goal: 'Look at it well. The page goes white.', memory: true };
+      const p = await this.perform(lively(id === 'blank' && song && move === 'melody' ? { ...task, dark: true } : task), showAll);
       $('battle').classList.remove('playing');
       if (!p) continue;
       showAll = false;
       if (song && move === 'melody' && (!ending || inFinale(f))) {
         if (!ending) this.sung[id] = part + 1;
         this.lastSong = p.take;
+        if (ending) this.share = p.score;
       }
       const had = f.flow;
       const liked = foe.likes === move;
@@ -887,7 +900,7 @@ export class Game implements Stage {
       view.battle.calm = this.score.calm = 1 - f.unrest / foe.unrest;
       view.battle.flow = f.flow;
       if (turn.opened) view.battle.guard = false;
-      view.colour = Math.max(view.colour, colour(r.scene, r) + (1 - colour(r.scene, r)) * view.battle.calm);
+      if (!old) view.colour = Math.max(view.colour, colour(r.scene, r) + (1 - colour(r.scene, r)) * view.battle.calm);
       this.drawFight(`${liked ? 'It loves that. ' : ''}${p.quality > 0.85 ? 'Beautifully played.' : p.quality > 0.6 ? 'Well played.' : 'You did it, and in time.'} ${turn.phase ? (ending ? `${turn.calm} calmer, and right through!` : 'Something in it changes.') : turn.calm ? `${turn.calm} calmer.` : 'It is calm enough. Now it wants the song.'}${turn.opened ? ' The way in is open!' : ''}${!ending && !turn.over && f.flow > had ? (f.flow === FLOW ? ' Three in a row! A big finish is ready.' : r.flags.flow ? ` Flow ${f.flow} of ${FLOW}.` : ' And at the first take! Three of those in a row open a big finish.') : ''}${move === 'listen' ? ` ${foe.likesText}` : ''}`, []);
       await this.pause(f.flow > had && !r.flags.flow ? 3600 : 1900);
       if (f.flow > had) r.flags.flow = true;
@@ -917,7 +930,7 @@ export class Game implements Stage {
       }
     }
     this.fightNow = null;
-    r.courage = out === 'rest' ? maxCourage(r) : Math.max(1, f.courage);
+    if (!old) r.courage = out === 'rest' ? maxCourage(r) : Math.max(1, f.courage);
     if (out === 'calm') {
       this.audio.swell(60);
       this.drawFight(foe.calm, [], f);
@@ -927,6 +940,11 @@ export class Game implements Stage {
     $('battle').hidden = true;
     view.battle = null;
     this.score.to(SCENES[r.scene].cue);
+    if (old) {
+      this.enter(r.scene, [view.hero.x, view.hero.y]);
+      await this.fade(false);
+      return out;
+    }
     if (out === 'rest') this.goHome();
     if (out === 'calm') r.flags[BOSS_SONG[id] ? `${id}Calm` : id] = true;
     this.refresh();
@@ -937,6 +955,63 @@ export class Game implements Stage {
       await this.give(foe.reward);
     }
     return out;
+  }
+  /** How much of the last whole song was right. */
+  private share = 0;
+  async again(id: FriendId): Promise<void> {
+    const { r } = this;
+    const { name } = FOES[id]!;
+    for (;;) {
+      const m = meeting(r, id);
+      const ways = ([1, 2, 3] as const).map((w): Option => ({ label: WAYS[w].name, note: isOpen(r, id, w) ? `${WAYS[w].text}${m.way >= w ? '. Done' : ''}` : `After ${WAYS[(w - 1) as Way].name.toLowerCase()}`, off: !isOpen(r, id, w) }));
+      const options = [...ways, { label: 'Back' }];
+      this.friendCard(name, `<p>${esc(BOSS_SONG[id]!.title)}. ${m.best ? `Your best whole song: ${m.best}%.` : 'You have not played it together again yet.'} An old friend costs you no courage, and you can stop at any time.</p>`, options);
+      const i = await this.choice.ask(options, true);
+      $('panel').hidden = true;
+      if (i < 0 || i > 2) return;
+      const way = (i + 1) as Way;
+      const end = await this.fight(id, way);
+      if (end === 'rest') await this.say('kit', 'That round goes to the old one. Look how pleased it is! Shall we ask for another? Nothing was lost, it was only a game.');
+      if (end !== 'calm') continue;
+      this.firm = true;
+      const won = meet(r, id, way, this.share);
+      const share = Math.round(this.share * 100);
+      await this.give(won.echoes);
+      await this.say('kit', `${won.first ? `A new seal, for "${WAYS[way].name}"! We have ${seals(r)} of ${FRIEND_IDS.length * 3}.` : 'Still got it.'} ${won.before && won.better ? `${share}% of the whole song. Last time your best was ${won.before}%. Your hands have been busy.` : won.better ? `${share}% of the whole song. I wrote it down, so we can beat it one day.` : `${share}% this time, and your best is still ${won.before}%. It is not going anywhere.`}`);
+      for (const item of due(r)) {
+        await this.give(0, item);
+        await this.say('kit', { feather: 'A feather! Bright on one side, dark on the other. Wear it, it is in your bag. After a big finish, one note stays with you.', tell: 'Sheet music, and it gallops! It is in your songbook. Hold on to your ears.', sunrise: 'All fifteen! They made you a coat, all five of them. It is the colour of the very first light. It is in your bag.' }[item as 'tell']);
+      }
+    }
+  }
+  /** The old friends, from wherever you are. */
+  async friends(): Promise<void> {
+    if (!this.inWorld) return;
+    await this.run(async () => {
+      this.firm = true;
+      for (;;) {
+        const met = friends(this.r);
+        if (!met.length) return;
+        const n = seals(this.r);
+        const next = PRIZES.find(([, item]) => !this.r.items[item]);
+        const options: Option[] = [...met.map((id) => {
+          const m = meeting(this.r, id);
+          return { label: FOES[id]!.name, note: `${m.way} of 3 seals${m.best ? `, best song ${m.best}%` : ''}` };
+        }), { label: 'Close' }];
+        this.friendCard('Old friends', `<p>The great ones love to be woken again. Think of one of them, and Kit hums you there and back.</p><p>${n} of ${FRIEND_IDS.length * 3} seals. ${next ? `Something is waiting for you at ${next[0]}.` : 'You have won everything they had to give.'}</p>`, options);
+        const i = await this.choice.ask(options, true);
+        $('panel').hidden = true;
+        const id = met[i];
+        if (!id) return;
+        await this.again(id);
+      }
+    });
+    $('panel').hidden = true;
+  }
+  private friendCard(title: string, text: string, options: Option[]): void {
+    $('talk').hidden = true;
+    $('panel').hidden = false;
+    $('panel').innerHTML = `<div class="card daily friends"><h1>${esc(title)}</h1>${text}<div class="answers">${this.choice.html(options)}</div></div>`;
   }
   /** Phrases already played to a creature that wants a whole song. */
   private sung: Record<string, number> = {};
@@ -997,7 +1072,7 @@ export class Game implements Stage {
     const { r } = this;
     const { skills } = this.save;
     let body = '';
-    if (this.tab === 'Quests') body = quests(r).map((q) => `<section class="quest ${q.done ? 'done' : ''}"><h3>${esc(q.title)}${q.done ? ', done' : ''}</h3><p>${esc(q.text)}</p></section>`).join('');
+    if (this.tab === 'Quests') body = (friends(r).length ? `<section class="quest"><h3>Old friends</h3><p>The great creatures you have calmed would love to play with you again, livelier or by heart. ${seals(r)} of ${FRIEND_IDS.length * 3} seals.</p><div class="row"><button data-friends="1">Meet an old friend</button></div></section>` : '') + quests(r).map((q) => `<section class="quest ${q.done ? 'done' : ''}"><h3>${esc(q.title)}${q.done ? ', done' : ''}</h3><p>${esc(q.text)}</p></section>`).join('');
     if (this.tab === 'Ilo') {
       const points = pathPoints(r, skills);
       body = `<div class="columns"><section class="stack"><h3>Level ${level(skills)}</h3><p>Strengths grow only from real playing, and never drop.</p><div>${SKILLS.map((s) => `<div class="skill"><span>${s}</span>${bar(skills[s], s)}</div>`).join('')}</div></section>
@@ -1026,6 +1101,10 @@ export class Game implements Stage {
     if (!b || !this.tab) return;
     const d = b.dataset;
     if (d.close) return this.toggleMenu();
+    if (d.friends) {
+      this.toggleMenu();
+      return void this.friends();
+    }
     if (d.tab) {
       this.setup.close();
       this.tab = d.tab as Tab;

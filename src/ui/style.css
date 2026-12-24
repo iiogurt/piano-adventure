@@ -141,6 +141,7 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .fires .lit { border-color: var(--hot); background: radial-gradient(circle at 50% 62%, #fff3c4 12%, #ffb347 42%, #d8541e 78%); box-shadow: 0 0 16px rgb(255 170 70 / .65); }
 .fires .ahead { opacity: .3; }
 .fires .today { outline: 2px solid var(--ink); outline-offset: 3px; }
+.friends .answers { display: grid; grid-template-columns: minmax(0, 460px); }
 .purse { font: 400 24px var(--display); color: var(--hot); }
 .quest { display: flex; flex-direction: column; gap: 4px; }
 .quest h3 { color: var(--hot); }

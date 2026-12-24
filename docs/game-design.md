@@ -193,6 +193,18 @@ No move can jump over a phase. A guard lets 40% through, so a player who cannot 
 
 **Flow** counts phrases passed at the first take, up to three. Each adds 10% to the next move, and three open the big finish: two phrases, 2.2 times the effect, straight through a guard. A phrase that needed more takes lowers flow by one. Breathing leaves it alone, so resting is never punished.
 
+#### Old friends
+
+A calmed boss can be met again, at its home or from the Quests page. The encounter has the same three phases, but starts with full courage and leaves the adventure untouched: no courage, colour or place changes.
+
+| Way | What is different | Echoes the first time |
+| --- | --- | --- |
+| As it was | Nothing | 15 |
+| Livelier | 1.2 times the tempo, and another first intent | 25 |
+| By heart | Livelier, and the whole song is played without the page | 40 |
+
+Each way opens the next and wins one seal, 15 in all. Playing a way again gives 6 echoes. The best share of the whole song is kept, and a worse one never replaces it. Prizes come at 3 seals (a feather: a big finish leaves one note of flow), 8 (William Tell) and 15 (the sunrise coat).
+
 ## Getting past "I don't feel like it"
 
 - **Just two minutes** is on the title screen. One tiny task, and stopping there is a full success.

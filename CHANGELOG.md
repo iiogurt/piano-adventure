@@ -4,6 +4,25 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-24
+
+Old friends: meet the great creatures again.
+
+### Added
+
+- **Old friends**: every great creature you have calmed can be played with again, with its changes, its music and its whole song. Ask it where it lives, or open Menu, Quests and choose Meet an old friend from anywhere.
+- **Three ways to meet**: As it was, Livelier (a fifth faster, and it begins with something else) and By heart (livelier, and the page goes white for the whole song). Each one opens the next and wins a seal.
+- **Your best whole song** is remembered for every old friend, so you can hear yourself improve.
+- **Prizes that cannot be bought**: a two-coloured feather for 3 seals, the song William Tell for 8 and the sunrise coat for all 15.
+
+### Changed
+
+- An old friend costs no courage outside the encounter. Losing or walking away changes nothing in your adventure.
+
+### Fixed
+
+- The glacier coat was purple and the kelp coat blue. They are now the blue and the green they promise to be, and the other coats are closer to their names too.
+
 ## [0.16.0] - 2026-12-24
 
 The creatures come alive: every one of them breathes, blinks and has a gesture of its own.

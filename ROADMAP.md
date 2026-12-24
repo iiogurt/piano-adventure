@@ -94,13 +94,19 @@ Prove that real playing can drive an encounter.
 
 **Check:** the player opens it on five days out of fourteen without being asked, and passes a phrase at the first take that slipped the week before. *Waiting for that play test.*
 
-## 0.16 Living creatures (this version)
+## 0.16 Living creatures (done)
 
 - Every creature breathes and has a gesture of its own, in the world and in encounters.
 
 **Check:** a player can tell from the movement alone which creature got through and which one is nearly calm. *Waiting for that play test.*
 
-## 0.17 One finished place
+## 0.17 Old friends (this version)
+
+- Every calmed great creature can be met again: as it was, livelier or by heart, with seals, prizes and a best whole song.
+
+**Check:** the player goes back to an old friend unasked, and a second meeting beats the first one's whole song. *Waiting for that play test.*
+
+## 0.18 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -109,7 +115,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.18 First Light Valley
+## 0.19 First Light Valley
 
 - The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
 - Camp, Songbook, voice for Kit, saves with backup.
@@ -117,7 +123,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
 
-## 0.19 Beta
+## 0.20 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - Accessibility: colour-safe notes, larger notation, one-handed route, captions.
