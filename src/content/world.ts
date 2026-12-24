@@ -27,7 +27,7 @@ export interface Actor {
   when?: (r: Rpg) => boolean;
 }
 export interface Exit { x: number; y: number; w: number; h: number; to: SceneId; at: Pt; label: string; needs?: string; blocked?: string }
-export type Isle = 'reach' | 'marsh' | 'wood' | 'peaks' | 'tide' | 'palace';
+export type Isle = 'valley' | 'reach' | 'marsh' | 'wood' | 'peaks' | 'tide' | 'palace';
 export interface SceneDef {
   id: SceneId;
   name: string;
@@ -56,13 +56,76 @@ export interface SceneDef {
 const has = (f: string) => (r: Rpg) => !!r.flags[f];
 const not = (f: string) => (r: Rpg) => !r.flags[f];
 
+/** Whoever has been up in the village may go anywhere in the valley. */
+const free = (s: SceneDef, r: Rpg): boolean => s.isle === 'valley' && !!r.flags.stairs;
+/** Whether the ground that opens later is open. */
+export const opened = (s: SceneDef, r: Rpg): boolean => !s.shut || !!r.flags[s.shut.until] || free(s, r);
 /** What is in the way right now. */
-export const walls = (s: SceneDef, r: Rpg): Poly[] => (s.shut && !r.flags[s.shut.until] ? [...s.blocks, s.shut.poly] : s.blocks);
+export const walls = (s: SceneDef, r: Rpg): Poly[] => (opened(s, r) ? s.blocks : [...s.blocks, s.shut!.poly]);
+/** Whether a road is still closed. */
+export const closed = (e: Exit, s: SceneDef, r: Rpg): boolean => !!e.needs && !r.flags[e.needs] && !free(s, r);
 
 export const SCENES: Record<SceneId, SceneDef> = {
+  meadow: {
+    id: 'meadow', isle: 'valley', name: 'First Light Valley', art: 'meadow', cue: 'valley', arena: [1040, 680],
+    floor: [[655, 545], [690, 490], [860, 465], [930, 455], [1010, 455], [1075, 480], [1090, 530], [1180, 580], [1270, 610], [1370, 650], [1500, 645], [1590, 600], [1690, 590], [1740, 545], [1850, 495], [1950, 445], [2064, 405], [2064, 495], [1980, 520], [1880, 555], [1770, 600], [1755, 680], [1690, 715], [1620, 740], [1570, 800], [1530, 880], [1500, 930], [1350, 920], [1300, 935], [1180, 900], [1060, 850], [920, 850], [850, 860], [800, 830], [760, 800], [660, 790], [600, 745], [470, 745], [440, 680], [470, 630], [540, 600], [600, 590]],
+    blocks: [],
+    fronts: [{ base: 655, polys: [[[1786, 648], [1790, 600], [1797, 550], [1806, 528], [1830, 522], [1850, 536], [1853, 590], [1852, 652], [1820, 660]]] }],
+    tall: (y) => 146 + (y - 480) * 0.16,
+    lights: [[680, 295], [938, 325], [1010, 222], [1066, 362], [1168, 354], [1270, 352], [1378, 340]],
+    actors: [
+      { id: 'odile', name: 'Odile', sprite: 'odile', at: [1180, 700], strolls: [[960, 590], [1330, 790], [980, 780]], verb: 'Talk', when: (r) => !r.flags.oops || !!r.flags.knack },
+      { id: 'oldpiano', name: 'Old piano', at: [520, 460], stand: [650, 620], verb: 'Play', reach: 120, area: [410, 310, 240, 240] },
+      { id: 'flower19', name: 'Silent flower', sprite: 'flower', at: [1420, 860], verb: 'Play to it', when: not('flower19') },
+      { id: 'flower19', name: 'Open flower', sprite: 'flowerOpen', at: [1420, 860], verb: 'Smell', when: has('flower19') },
+    ],
+    exits: [{ x: 1960, y: 395, w: 110, h: 135, to: 'brook', at: [150, 810], label: 'To the Brook', needs: 'odile', blocked: 'Somebody by the cottage is waving at us. With a trowel. I think we should say good morning first.' }],
+  },
+  brook: {
+    id: 'brook', isle: 'valley', name: 'The Brook of Lost Keys', art: 'brook', cue: 'valley', arena: [420, 790],
+    floor: [[0, 765], [150, 745], [330, 712], [400, 690], [425, 640], [400, 600], [440, 560], [520, 520], [430, 495], [400, 470], [500, 455], [530, 405], [610, 405], [700, 425], [735, 455], [690, 500], [660, 560], [640, 610], [660, 655], [850, 605], [1100, 548], [1400, 482], [1500, 478], [1620, 502], [1750, 458], [1860, 400], [1830, 330], [1900, 290], [2064, 240], [2064, 305], [1945, 332], [1965, 390], [1905, 440], [1980, 485], [1890, 535], [1770, 580], [1790, 680], [1730, 715], [1680, 640], [1655, 562], [1480, 612], [1200, 682], [950, 742], [770, 778], [820, 850], [780, 915], [620, 940], [520, 890], [300, 860], [0, 880]],
+    blocks: [],
+    shut: { until: 'stones', poly: [[900, 480], [1040, 450], [1140, 860], [950, 880]] },
+    later: { after: 'stones', art: 'brookset' },
+    fronts: [],
+    tall: (y) => 136 + (y - 400) * 0.1,
+    lights: [],
+    actors: [
+      { id: 'moss', name: 'Moss', sprite: 'moss', at: [540, 750], strolls: [[380, 780], [600, 480], [460, 850]], verb: 'Talk', size: 1.12 },
+      { id: 'slabs', name: 'The bridge', at: [830, 700], stand: [790, 700], verb: 'Look', reach: 80, area: [700, 580, 500, 200], when: not('stones') },
+      { id: 'spinet', name: "Moss's piano", at: [480, 280], stand: [570, 440], verb: 'Play', reach: 90, area: [415, 210, 140, 130] },
+      { id: 'oops', name: 'Oops', sprite: 'oops', at: [1760, 520], verb: 'Face it', size: 0.6, reach: 110, when: not('oops') },
+      { id: 'flower20', name: 'Silent flower', sprite: 'flower', at: [710, 870], verb: 'Play to it', when: not('flower20') },
+      { id: 'flower20', name: 'Open flower', sprite: 'flowerOpen', at: [710, 870], verb: 'Smell', when: has('flower20') },
+    ],
+    exits: [
+      { x: 0, y: 740, w: 70, h: 160, to: 'meadow', at: [1890, 520], label: 'To the meadow' },
+      { x: 1995, y: 220, w: 75, h: 100, to: 'camp', at: [150, 800], label: 'To the camp', needs: 'oops', blocked: 'There is a hedgehog on the path, Ilo. Rolled up. I do not like to step over anybody who is worrying.' },
+    ],
+  },
+  camp: {
+    id: 'camp', isle: 'valley', name: 'The Foot of the Stairs', art: 'camp', cue: 'valley', arena: [1060, 720],
+    floor: [[0, 795], [150, 765], [350, 705], [430, 655], [480, 595], [600, 575], [700, 605], [800, 600], [900, 590], [985, 530], [970, 465], [1060, 440], [1130, 475], [1260, 490], [1400, 490], [1480, 520], [1530, 570], [1575, 570], [1600, 515], [1700, 405], [1850, 270], [1960, 165], [2064, 135], [2064, 330], [1960, 385], [1850, 485], [1765, 575], [1740, 640], [1765, 690], [1870, 735], [1850, 785], [1650, 780], [1580, 850], [1480, 900], [1300, 920], [1080, 905], [900, 880], [760, 880], [650, 850], [580, 825], [540, 790], [420, 775], [300, 800], [180, 850], [0, 865]],
+    blocks: [],
+    fronts: [],
+    tall: (y) => 152 + (y - 450) * 0.13,
+    lights: [[780, 475], [1558, 440], [1800, 560], [1132, 165], [1426, 270], [1548, 220]],
+    actors: [
+      { id: 'odile', name: 'Odile', sprite: 'odile', at: [980, 690], strolls: [[860, 660], [1120, 780], [1260, 650]], verb: 'Talk', when: (r) => !!r.flags.oops && !r.flags.knack },
+      { id: 'wagon', name: 'Piano on wheels', at: [1230, 330], stand: [1170, 510], verb: 'Play', reach: 120, area: [1140, 210, 200, 240] },
+      { id: 'fire', name: 'Campfire', at: [780, 480], stand: [770, 625], verb: 'Rest', reach: 90, area: [690, 400, 190, 130] },
+      { id: 'knack', name: 'The Knack', sprite: 'knack', at: [1640, 640], verb: 'Face it', size: 0.95, reach: 130, when: not('knack') },
+      { id: 'flower21', name: 'Silent flower', sprite: 'flower', at: [1000, 860], verb: 'Play to it', when: not('flower21') },
+      { id: 'flower21', name: 'Open flower', sprite: 'flowerOpen', at: [1000, 860], verb: 'Smell', when: has('flower21') },
+    ],
+    exits: [
+      { x: 0, y: 760, w: 70, h: 140, to: 'brook', at: [1900, 330], label: 'To the Brook' },
+      { x: 1920, y: 120, w: 150, h: 140, to: 'village', at: [610, 800], label: "Up to Millwright's Reach", needs: 'knack', blocked: 'That bird has spread its tail over the whole staircase. It says these stairs are only for the talented.' },
+    ],
+  },
   village: {
     id: 'village', isle: 'reach', name: "Millwright's Reach", art: 'village', cue: 'village', arena: [1000, 700],
-    floor: [[560, 735], [600, 690], [735, 660], [720, 575], [640, 520], [760, 455], [860, 430], [990, 400], [1010, 330], [1085, 345], [1085, 420], [1250, 510], [1420, 590], [1530, 560], [1650, 490], [1760, 460], [1900, 410], [2064, 350], [2064, 430], [1960, 455], [1880, 490], [1790, 530], [1740, 590], [1630, 650], [1450, 705], [1500, 765], [1620, 830], [1660, 890], [1560, 925], [1480, 965], [1400, 985], [1280, 975], [1130, 920], [1080, 870], [990, 850], [950, 885], [820, 865], [640, 880], [560, 870], [520, 800]],
+    floor: [[560, 735], [600, 690], [735, 660], [720, 575], [640, 520], [760, 455], [860, 430], [990, 400], [1010, 330], [1085, 345], [1085, 420], [1250, 510], [1420, 590], [1530, 560], [1650, 490], [1760, 460], [1900, 410], [2064, 350], [2064, 430], [1960, 455], [1880, 490], [1790, 530], [1740, 590], [1630, 650], [1450, 705], [1500, 765], [1620, 830], [1660, 890], [1560, 925], [1480, 965], [1400, 985], [1280, 975], [1130, 920], [1080, 870], [990, 850], [950, 885], [820, 865], [640, 880], [560, 902], [500, 928], [445, 918], [450, 862], [500, 832], [520, 800]],
     blocks: [[[1255, 850], [1262, 790], [1300, 755], [1420, 755], [1462, 800], [1462, 870], [1400, 912], [1290, 905]]],
     fronts: [{
       base: 850,
@@ -84,6 +147,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
       { id: 'flower1', name: 'Open flower', sprite: 'flowerOpen', at: [640, 840], verb: 'Smell', when: has('flower1') },
     ],
     exits: [
+      { x: 435, y: 845, w: 65, h: 95, to: 'camp', at: [1430, 730], label: 'Down to First Light Valley' },
       { x: 1945, y: 300, w: 130, h: 180, to: 'bridge', at: [150, 390], label: 'To the Sleeping Bridge', needs: 'mill', blocked: 'Oma Brill asked for help first. The mill is just over there.' },
       { x: 990, y: 320, w: 110, h: 50, to: 'fair', at: [260, 1060], label: 'To the music fair', needs: 'mill', blocked: 'There is a meadow behind the mill, with stalls on it. All dark. I think they are waiting for the wheel to turn.' },
     ],
@@ -449,6 +513,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
 };
 /** Where Kit carries you when it was enough for one go. */
 export const HOME: Record<Isle, { scene: SceneId; at: Pt; name: string }> = {
+  valley: { scene: 'meadow', at: [700, 640], name: 'the old piano' },
   reach: { scene: 'village', at: [1540, 900], name: 'the well' },
   marsh: { scene: 'landing', at: [880, 620], name: 'the landing' },
   wood: { scene: 'grove', at: [900, 700], name: 'the clearing' },
@@ -458,6 +523,25 @@ export const HOME: Record<Isle, { scene: SceneId; at: Pt; name: string }> = {
 };
 
 export const FOES: Record<string, Foe> = {
+  oops: {
+    id: 'oops', name: 'Oops', says: 'What if I press the wrong one?', unrest: 45, reward: 12, likes: 'melody', likesText: 'It has never heard a wrong note turn into the next right one. Any little tune will show it.',
+    calm: 'It uncurls, puts one paw on a key of its own back, and hits exactly the wrong one. Nothing happens. It does it again, for fun.',
+    intents: [
+      { text: 'It curls up tight. "Do not look. I might do it wrong."', hit: 'You begin to wonder about your own fingers.', answer: 'melody', answered: 'You simply play. One ear comes out.' },
+      { text: 'It trembles, and all its keys rattle.', hit: 'The rattle goes right through your hands.', answer: 'steady', answered: 'Your even beat holds the rattling still.' },
+      { text: 'It holds its breath, just in case.', hit: 'You hold yours, too.', answer: 'breathe', answered: 'You breathe out. After a while, so does it.' },
+    ],
+  },
+  knack: {
+    id: 'knack', name: 'The Knack', says: 'You either have it, or you do not.', unrest: 66, reward: 30, likes: 'melody', likesText: 'All those medals, and not one of them is for practising. It has never heard anybody learn a song from the beginning.',
+    calm: 'The great tail folds up. "You could not do that this morning," it says. "I was watching."',
+    phases: [{ at: 0.5, beat: 'soft', turn: 'It spreads its tail over the whole staircase. "A line or two, anybody can do that. But a SONG?"', intent: { text: 'It waits for one whole song, and it is quite sure that there will be none.', hit: '"I thought so," it says, and polishes a medal.', answer: 'melody', answered: 'It forgets to look bored.' } }],
+    intents: [
+      { text: 'It says: "The gifted ones never had to practise."', hit: 'You look at your hands. They look like hands.', answer: 'melody', answered: 'You practise right in front of it. It cannot look away.' },
+      { text: 'It rattles its medals to put you off.', hit: 'You lose count.', answer: 'steady', answered: 'You count on. The medals begin to swing in time.' },
+      { text: 'It turns its back on you, very slowly.', hit: 'It is hard to play to a back.', answer: 'hush', answered: 'You play so softly that it has to turn round to hear.' },
+    ],
+  },
   dozer: {
     id: 'dozer', name: 'Dozer', says: 'Five more minutes...', unrest: 60, reward: 15, likes: 'melody', likesText: 'It has forgotten how a tune goes. Any melody wakes it.',
     calm: 'The little ghost blinks, stretches, and hums your tune all the way home.',
@@ -707,7 +791,19 @@ export function quests(r: Rpg): Quest[] {
         : !f.clench ? 'Free the road to the east. Something is holding it shut.'
           : !f.awake ? 'Wake The Later on the Hollow Stage.'
             : !f.told ? 'Go home and tell Oma Brill.' : 'The mill turns. The isle is awake.';
-  const list: Quest[] = [{ title: 'The mill that lost its beat', text: main, done: !!f.told }];
+  const valley: Quest = {
+    title: 'The first note', done: !!f.knack,
+    text: !f.odile ? 'Say good morning to the woman by the cottage.'
+      : !f.stones ? 'Follow the path east to the brook. Somebody there is muttering at a bridge.'
+        : !f.fingers && !f.oops ? 'Talk to Moss once more. He has five stones left over.'
+          : !f.oops ? 'Cross the bridge. Something small is worrying on the path.'
+            : !f.buns ? 'Go on to the camp, and play your first song on the piano on wheels.'
+              : !f.knack ? 'Face the proud bird at the foot of the stairs.' : 'You played one key, and then a whole song. The valley is awake.',
+  };
+  const list: Quest[] = f.born && !f.met && !f.toMill ? [valley] : [{ title: 'The mill that lost its beat', text: main, done: !!f.told }];
+  if (list[0] !== valley && (f.odile || f.stairs && f['seen camp'])) list.push(valley);
+  const dawn = count('flower19', 'flower20', 'flower21');
+  if (dawn) list.push({ title: 'Flowers of the valley', text: `${dawn} of 3 have opened. One grows in each place.`, done: dawn === 3 });
   if (f.birdAsked) list.push({ title: 'The bird that forgot', text: f.bird ? 'The wooden bird sings again.' : 'Help Pim find the song of the wooden bird, by ear.', done: !!f.bird });
   if (f.mill) {
     const n = ribbons(r);
@@ -787,6 +883,12 @@ export function colour(scene: SceneId, r: Rpg): number {
   const f = r.flags;
   const on = (...keys: string[]) => keys.filter((k) => f[k]).length / keys.length;
   if (scene === 'fair') return 0.7 + 0.3 * on('bird', 'awake');
+  if (SCENES[scene].isle === 'valley') {
+    if (f.knack) return 1;
+    if (scene === 'meadow') return 0.5 + 0.3 * on('odile') + 0.2 * on('hum', 'flower19');
+    if (scene === 'brook') return 0.4 + 0.4 * on('stones', 'fingers') + 0.2 * on('oops', 'flower20');
+    return 0.45 + 0.35 * on('buns') + 0.1 * on('flower21');
+  }
   if (SCENES[scene].isle === 'marsh') {
     if (f.mirror) return 1;
     if (scene === 'landing') return 0.35 + 0.35 * on('oar') + 0.3 * on('hop', 'flower4');

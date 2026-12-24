@@ -37,6 +37,29 @@ const { sin, cos } = Math;
 const breath = (b: Beat, speed = 1.5) => sin(b.t * speed);
 
 export const RIGS: Record<string, Rig> = {
+  // Straight as a ruler, and nods at every note.
+  odile: {
+    act: { lasts: 2.6, every: 7 },
+    body: (b) => ({ lean: 7 * b.drift(0.45), stretch: 0.011 * breath(b, 1.3) - 0.01 * b.music }),
+    parts: [
+      { at: [32, 100, 38, 60], joint: [70, 90], move: (b) => ({ turn: 0.05 * sin(b.t * 1.3) }) },
+      { at: [90, 45, 48, 58], joint: [90, 88], move: (b) => ({ turn: 0.07 * b.drift(0.45, 1) - 0.04 * b.near, y: 7 * b.pulses(3) + 5 * b.music }) },
+      { at: [40, 235, 30, 62], joint: [32, 175], move: (b) => ({ turn: 0.04 * b.drift(0.7, 2) - 0.09 * b.act }) },
+      { at: [148, 220, 20, 48], joint: [138, 175], move: (b) => ({ turn: 0.05 * b.drift(0.6, 3) }) },
+      { at: [80, 335, 90, 45], move: (b) => ({ ripple: 3.5 + 2 * b.act }) },
+    ],
+  },
+  // Slow as his stones. Looks down at his hands, and is surprised by them.
+  moss: {
+    act: { lasts: 3.4, every: 9 },
+    body: (b) => ({ lean: 6 * b.drift(0.35), stretch: 0.013 * breath(b, 1) - 0.01 * b.music }),
+    parts: [
+      { at: [105, 50, 48, 66], joint: [105, 98], move: (b) => ({ turn: 0.06 * b.drift(0.35, 1) + 0.1 * b.act - 0.04 * b.near, y: 5 * b.act + 4 * b.music }) },
+      { at: [38, 240, 34, 62], joint: [25, 180], move: (b) => ({ turn: 0.03 * b.drift(0.6, 2) - 0.12 * b.act }) },
+      { at: [172, 205, 24, 60], joint: [160, 145], move: (b) => ({ turn: 0.03 * b.drift(0.5, 3) + 0.08 * b.act }) },
+      { at: [105, 300, 60, 34], move: () => ({ ripple: 2 }) },
+    ],
+  },
   // Counts everything, with her head and the ladle.
   brill: {
     act: { lasts: 2.8, every: 7 },
@@ -271,6 +294,10 @@ const upright = (far: number): Rig['body'] => (b) => ({ lean: far * b.drift(0.4)
 
 /** The large faces beside the words. They breathe, blink, nod and speak. */
 export const FACES: Record<string, Rig & { /** Width on the screen, and where it stands. */ wide: number; shift?: [number, number] }> = {
+  odile: { wide: 235, act: { lasts: 1.8, every: 5 }, body: upright(4), eyes: [[194, 111, 9, 5], [233, 105, 7, 5]], parts: [
+    { at: [60, 200, 66, 100], joint: [120, 180], move: (b) => ({ turn: 0.02 * sin(b.t * 1.2) }) }, face([180, 85, 95, 115], [175, 185], 0.9), talking([213, 150, 26, 15], 2.8)] },
+  moss: { wide: 300, act: { lasts: 2.6, every: 7 }, body: upright(5), eyes: [[232, 88, 11, 5], [272, 85, 9, 5]], parts: [
+    face([230, 95, 100, 125], [235, 200], 0.9), talking([255, 150, 42, 34], 3.6)] },
   brill: { wide: 270, act: { lasts: 1.6, every: 5 }, body: upright(4), eyes: [[91, 47, 8, 4], [116, 42, 9, 4.5]], parts: [
     face([112, 45, 66, 82], [110, 100]), talking([105, 73, 20, 14], 2.2), { at: [146, 270, 26, 42], joint: [146, 228], move: (b) => ({ turn: 0.06 * sin(b.t * 2) }) }] },
   barto: { wide: 290, act: { lasts: 1.8, every: 5 }, body: upright(6), eyes: [[222, 242, 9, 5], [253, 234, 7, 6]], parts: [

@@ -3,12 +3,13 @@
 | Item | Source | Rights |
 | --- | --- | --- |
 | Scenes and characters in `public/art`, and `docs/mockups` | Generated with Muse Image 2 and video models through Suno, December 2026 | Check the plan's terms for commercial use before release. Treat as concept art, to be replaced or painted over |
-| Belfry Wood, Twin Peaks, The Glass Tide and Vesper's Palace: their places, people, creatures and ending pictures | Drawn with Nano Banana 3 through Magnific, December 2026 | As above |
+| First Light Valley, Belfry Wood, Twin Peaks, The Glass Tide and Vesper's Palace: their places, people, creatures and ending pictures | Drawn with Nano Banana 3 through Magnific, December 2026 | As above |
 | Walking villagers, `public/art/sprites/*-walk.webp` | Drawn with Nano Banana 3 and animated with Seedance 2.0 Mini through Magnific, December 2026 | As above |
 | Moving creatures, `public/art/sprites/*-moves.webp` | Animated from the drawings above with Kling 2.5 through Magnific, December 2026 | As above |
 | Ode to Joy | Ludwig van Beethoven, Symphony No. 9 | Public domain |
 | Largo | Antonín Dvořák, Symphony No. 9 | Public domain |
 | Twinkle, Twinkle, Little Star (Ah! vous dirai-je, maman), Au clair de la lune, Lightly Row, When the Saints Go Marching In, Frère Jacques | Traditional | Public domain |
+| Hot Cross Buns, Mary Had a Little Lamb | Traditional English, and American, 1830 | Public domain |
 | Scarborough Fair | Traditional English song | Public domain |
 | Amazing Grace | New Britain, American hymn tune, 1829 | Public domain |
 | Minuet in G | Christian Petzold, from the Notebook for Anna Magdalena Bach, 1725 | Public domain |

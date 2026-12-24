@@ -7,7 +7,7 @@ import { newSkills } from '../src/core/skills';
 
 describe('old friends', () => {
   it('are exactly the great ones, each at home where it was calmed', () => {
-    expect([...FRIEND_IDS].sort()).toEqual(Object.values(FOES).filter((f) => f.phases).map((f) => f.id).sort());
+    expect([...FRIEND_IDS].sort()).toEqual(Object.values(FOES).filter((f) => f.phases && f.id !== 'knack').map((f) => f.id).sort());
     for (const id of FRIEND_IDS) expect(SCENES[FRIENDS[id].scene], id).toBeDefined();
   });
   it('can be met only after they are calm, one way after the other', () => {

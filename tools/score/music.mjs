@@ -90,6 +90,14 @@ const peaksUnder = [
   'B3:1.5 D4:.5 G4:2', 'D4:1 F#4:1 A4:1 F#4:1', 'G4:1 E4:1 C4:2', 'D4:2 B3:2',
   'C4:1 E4:1 G4:1 E4:1', 'A4:1 F#4:1 D4:2', 'B3:1.5 D4:.5 E4:2', 'G4:2 A4:2',
 ];
+/** Early light: a tune that a beginner could almost whistle along. */
+const valley = [
+  'C5:1 F5:1 A5:2', 'G5:1.5 F5:.5 D5:2', 'D5:1 F5:1 A5:1 F5:1', 'G5:3 r:1',
+  'C5:1 F5:1 A5:1 C6:1', 'A5:2 F5:2', 'G5:1 F5:1 D5:1 F5:1', 'G5:3 r:1',
+  'A5:1.5 G5:.5 F5:2', 'D5:1 F5:1 A5:2', 'A5:1 G5:1 F5:1 C5:1', 'E5:2 G5:2',
+  'F5:1 D5:1 Bb4:2', 'C5:1 F5:1 A5:2', 'Bb5:1 A5:1 G5:1 D5:1', 'F5:4',
+];
+const valleyUnder = ['A4:4', 'F4:2 A4:2', 'F4:4', 'E4:2 G4:2', 'A4:4', 'F4:4', 'Bb4:2 G4:2', 'F4:2 G4:2', 'F4:4', 'F4:2 D4:2', 'A4:4', 'G4:4', 'D4:2 F4:2', 'A4:2 F4:2', 'G4:2 Bb4:2', 'A4:4'];
 const eyrie = ['r:2 B4:1 G5:1', 'E5:3 r:1', 'D5:2 B4:2', 'C5:3 r:1', 'r:2 B4:1 B5:1', 'G5:3 E5:1', 'C5:2 E5:2', 'F#5:3 r:1'];
 
 /** A sea that has forgotten how to move, and remembers it bar by bar. */
@@ -155,6 +163,13 @@ export const CUES = {
     base: [pad('choir', 44, 50, 67), pad('slow', 44, 50, 67), bass('cello', 50), roll('harp', '0 . 2 . 3 . 5 .', 42, 57), hits('celesta', '. . . 4 . . . .', 32)],
     tune: [line('oboe', light, 52), bass('bass', 48, -12)],
     full: [line('strings', light, 58), line('flute', light, 42, 12), pad('horn', 40, 50, 64), roll('celesta', '. 1 . 3 . 4 . 5', 32, 69)],
+  },
+  valley: {
+    bpm: 66,
+    chords: 'Fadd9 Dm7 Bbmaj7 C F/A Dm7 Gm7 Csus4 Dm7 Bbmaj7 F/C C Bbmaj7 F/A Gm7 Fadd9',
+    base: [pad('slow', 48, 53, 72), pad('warm', 44, 50, 68), bass('cello', 54), roll('harp', '0 . 2 . 3 . 2 .', 50, 53), hits('celesta', '. . . . 4 . . .', 34)],
+    tune: [line('flute', valley.map((b, i) => (i < 8 ? b : 'r:4')), 60), line('clarinet', valley.map((b, i) => (i >= 8 ? b : 'r:4')), 64), line('horn', valleyUnder, 44), bass('bass', 48, -12)],
+    full: [line('strings', valley, 64), line('slow', valleyUnder, 54), pad('choir', 44, 53, 72), roll('pizz', '0 . 2 . 1 . 2 .', 48, 53)],
   },
   village: {
     bpm: 72,

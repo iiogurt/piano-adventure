@@ -55,25 +55,26 @@ They are what stops real people from practising. You never destroy them. You wak
 | **The Rush**, a flock of birds | "Faster! They are bored!" | Holding an even beat while they push | Sets your tempo |
 | **The Clench**, a knot of roots | "Hold on tight." | Releasing pressure after each note | Warns you about tension |
 | **The Flawless**, a paper moth | "Start again from the beginning." | Playing on after a mistake | Marks the bars worth practising |
+| **The Knack**, a peacock with medals | "You either have it, or you do not." | Learning a whole song in front of it, from the first note | Takes lessons on Tuesdays |
 | **The Mirror**, your own shape | "Others are so much better." | Hearing your first week beside today | Keeps your recordings |
 | **The Quarrel**, an owl with two heads | "Both hands! At once! Perfectly!" | One hand at a time: one asks, one answers | Rings the hours in turn |
 | **The Blank**, a ram made of snow | "What comes next?" | Playing what your hands know, without looking for it | Keeps songs for you while you sleep |
 
 ### Seven chapters
 
-1. **First Light Valley.** Ilo strikes one key of a ruined piano. A flower opens and Kit is born. The Hush notices.
+1. **First Light Valley.** Ilo strikes one key of a ruined piano, and Kit is born from the note. Odile shows how to sit, and Moss learns that black keys come in twos and threes. The Knack guards the stairs with medals it made itself, because it is afraid to be asked to play. It ends as the first pupil in years.
 2. **Millwright's Reach.** The mills have lost their beat. The Later sleeps on the great wheel.
-3. **Lantern Marsh.** The lanterns burn on music, and people have become too shy to be heard. Tarn teaches the long line, Wren learns to play aloud, and The Mirror learns to compare you only with yourself. (In the prototype this is chapter two, because First Light Valley is not built yet.)
-4. **Belfry Wood.** Each bell holds a line of a letter by Vesper, written for two hands. The great bells interrupt each other, until The Quarrel learns to take turns. (Chapter three in the prototype.)
-5. **Twin Peaks.** The twins Left and Right held up a bridge by playing together every morning, until somebody called one of them "only the accompaniment". You lay the middle of the bridge again with two hands. Midpoint: Kit goes silent, the keys stay dark, and you learn to go on without help. The Blank forgets everything, except what hands know. (Chapter four in the prototype.)
-6. **The Glass Tide.** The sea stopped to think in the middle of a wave, because it was only ever played to perfectly, and in the end not at all. Harmony makes it water again. The Flawless, once the counter of Vesper's wrong notes, tears holes into the page while you play. You play on, and it hears an ending for the first time. (Chapter five in the prototype.)
-7. **Vesper's Palace.** No final fight. You play a whole piece, with your mistakes, for someone who is afraid of them. Then Vesper plays a wrong note, laughs, and the two of you finish the song together. On the way, Maren teaches a line that goes somewhere, and Juno takes the page away. Ditto, Wag and Hem are what stands between a player and an audience: copying others, being judged, and stage fright. (Chapter six in the prototype.)
+3. **Lantern Marsh.** The lanterns burn on music, and people have become too shy to be heard. Tarn teaches the long line, Wren learns to play aloud, and The Mirror learns to compare you only with yourself.
+4. **Belfry Wood.** Each bell holds a line of a letter by Vesper, written for two hands. The great bells interrupt each other, until The Quarrel learns to take turns.
+5. **Twin Peaks.** The twins Left and Right held up a bridge by playing together every morning, until somebody called one of them "only the accompaniment". You lay the middle of the bridge again with two hands. Midpoint: Kit goes silent, the keys stay dark, and you learn to go on without help. The Blank forgets everything, except what hands know.
+6. **The Glass Tide.** The sea stopped to think in the middle of a wave, because it was only ever played to perfectly, and in the end not at all. Harmony makes it water again. The Flawless, once the counter of Vesper's wrong notes, tears holes into the page while you play. You play on, and it hears an ending for the first time.
+7. **Vesper's Palace.** No final fight. You play a whole piece, with your mistakes, for someone who is afraid of them. Then Vesper plays a wrong note, laughs, and the two of you finish the song together. On the way, Maren teaches a line that goes somewhere, and Juno takes the page away. Ditto, Wag and Hem are what stands between a player and an audience: copying others, being judged, and stage fright.
 
 ## What you learn
 
 | Isle | Skills | First songs |
 | --- | --- | --- |
-| 1 First Light Valley | Sitting, relaxed hand, finding keys, finger numbers, five-note position | Hot Cross Buns, original tunes |
+| 1 First Light Valley | Sitting, relaxed hand, finding keys, finger numbers, five-note position | Hot Cross Buns, Mary Had a Little Lamb |
 | 2 Millwright's Reach | Steady beat, note lengths, rests, counting | Ode to Joy, right hand |
 | 3 Lantern Marsh | Soft and loud, legato and staccato, playing by ear | Au clair de la lune, call and answer |
 | 4 Belfry Wood | Left hand, treble and bass clef, both hands in turn, a held low note under a tune | Frère Jacques, Largo, Ode to Joy in turn |

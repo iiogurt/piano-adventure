@@ -10,7 +10,7 @@ import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const SPRITES = ['ilo', 'kit', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless', 'maren', 'juno', 'vesper', 'ditto', 'wag', 'hem'] as const;
+const SPRITES = ['ilo', 'kit', 'odile', 'moss', 'oops', 'knack', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless', 'maren', 'juno', 'vesper', 'ditto', 'wag', 'hem'] as const;
 /** Drawn facing left. Everyone else faces right. */
 const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram', 'brittle', 'smudge', 'redo', 'flawless', 'moth', 'ditto', 'wag', 'hem'];
 /** Hovering creatures: how fast they bob. */

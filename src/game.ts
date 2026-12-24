@@ -1,8 +1,8 @@
 import type { AudioEngine } from './audio/engine';
 import type { Score } from './audio/score';
 import { ARRIVE, OPENING, TALK, type Speaker, type Stage } from './content/story';
-import { battleTask, finishTask, hands, JACQUES_LEFT, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task } from './content/tasks';
-import { colour, FOES, HOME, quests, ribbons, SCENES, walls, type Actor, type Isle } from './content/world';
+import { LAMB, battleTask, finishTask, hands, JACQUES_LEFT, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task } from './content/tasks';
+import { colour, FOES, HOME, quests, ribbons, opened, closed, SCENES, walls, type Actor, type Isle } from './content/world';
 import { canFinish, FLOW, inFinale, intentOf, MOVES, phaseOf, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
 import { Roamer } from './core/roam';
@@ -26,7 +26,7 @@ import { Performer, type Played } from './ui/perform';
 import type { Setup } from './ui/setup';
 import type { WorldView } from './ui/view';
 
-const NAMES: Record<Speaker, string> = { kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tarn: 'Tarn', wren: 'Wren', tib: 'Tib', mirror: 'The Mirror', hollis: 'Hollis', quill: 'Quill', fenn: 'Fenn', quarrel: 'The Quarrel', lin: 'Left', rin: 'Right', nima: 'Nima', blank: 'The Blank', marlo: 'Marlo', nerea: 'Nerea', perrin: 'Perrin', flawless: 'The Flawless', maren: 'Maren', juno: 'Juno', vesper: 'Vesper', tale: '' };
+const NAMES: Record<Speaker, string> = { odile: 'Odile', moss: 'Moss', knack: 'The Knack', kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tarn: 'Tarn', wren: 'Wren', tib: 'Tib', mirror: 'The Mirror', hollis: 'Hollis', quill: 'Quill', fenn: 'Fenn', quarrel: 'The Quarrel', lin: 'Left', rin: 'Right', nima: 'Nima', blank: 'The Blank', marlo: 'Marlo', nerea: 'Nerea', perrin: 'Perrin', flawless: 'The Flawless', maren: 'Maren', juno: 'Juno', vesper: 'Vesper', tale: '' };
 const $ = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Practice', 'Sound', 'Instrument'] as const;
@@ -35,6 +35,7 @@ type Tab = (typeof TABS)[number];
 const LEFT = Symbol('left');
 /** Both want one whole song, so Melody carries on where it stopped. */
 const BOSS_SONG: Record<string, { title: string; goal: string; phrases: Step[][]; meter?: number }> = {
+  knack: { title: 'Mary Had a Little Lamb', goal: 'Five fingers, one whole song.', phrases: LAMB },
   later: { title: 'Ode to Joy', goal: 'The song it has been waiting for.', phrases: ODE.map((p) => tune(p)) },
   mirror: { title: 'Moonlight and its echo', goal: 'Say it out loud. Then answer yourself, softly.', phrases: MOONLIGHT },
   quarrel: { title: 'Frère Jacques', goal: 'The right hand asks. The left hand answers.', phrases: JACQUES },
@@ -149,16 +150,17 @@ export class Game implements Stage {
     view.millTurns = !!r.flags.mill;
     const f = r.flags;
     const n = (...keys: string[]) => keys.filter((k) => f[k]).length;
-    if (scene.shut && this.opened !== !!f[scene.shut.until]) {
-      this.opened = !!f[scene.shut.until];
+    if (this.opened !== opened(scene, r)) {
+      this.opened = opened(scene, r);
       this.ground = new Ground(scene.floor, walls(scene, r));
     }
     view.bridged = !!f.gap;
     view.flows = !!scene.sea && !!f[scene.sea.after];
     view.late = !!scene.later && !!f[scene.later.after];
     view.hushed = this.hushed;
-    this.score.awake = scene.isle === 'palace' ? (f.finale ? 3 : n('line', 'free', 'rehearsed')) : scene.isle === 'tide' ? (f.flawless ? 3 : n('chords', 'waves', 'fair')) : scene.isle === 'peaks' ? (f.blank ? 3 : n('samefingers', 'gap', 'signs')) : scene.isle === 'wood' ? (f.quarrel ? 3 : n('lefty', 'letter', 'low')) : scene.isle === 'marsh' ? (f.mirror ? 3 : n('oar', 'aloud', 'hop')) : f.awake ? 3 : n('mill', 'lanterns', 'bird');
+    this.score.awake = scene.isle === 'valley' ? (f.knack ? 3 : n('odile', 'stones', 'buns')) : scene.isle === 'palace' ? (f.finale ? 3 : n('line', 'free', 'rehearsed')) : scene.isle === 'tide' ? (f.flawless ? 3 : n('chords', 'waves', 'fair')) : scene.isle === 'peaks' ? (f.blank ? 3 : n('samefingers', 'gap', 'signs')) : scene.isle === 'wood' ? (f.quarrel ? 3 : n('lefty', 'letter', 'low')) : scene.isle === 'marsh' ? (f.mirror ? 3 : n('oar', 'aloud', 'hop')) : f.awake ? 3 : n('mill', 'lanterns', 'bird');
     view.marks = new Set([
+      ...(!f.odile ? ['odile'] : []), ...(!f.stones || !f.fingers ? ['moss'] : []), ...(!f.buns ? ['wagon'] : []), ...(f.buns && !f.knack ? ['knack'] : []), ...(!f.hum ? ['oldpiano'] : []),
       ...(!f.met || (f.mill && !f.toldEast) || (f.awake && !f.told) ? ['brill'] : []),
       ...(f.met && !f.mill ? ['piano'] : []), ...(!f.bird ? ['pim'] : []), ...(!f.lanterns ? ['senn'] : []),
       ...(!f.awake || (f.told && !f.marsh) ? ['later'] : []), ...(!f.lantern1 ? ['lanternStall'] : []), ...(!f.duel1 ? ['duelStall'] : []), ...(!f.drum1 ? ['drumStall'] : []),
@@ -296,12 +298,17 @@ export class Game implements Stage {
     kit.y += dy * part;
     kit.stride = (kit.stride + strides(KIT, this.view.kitTall(), dx * part, dy * part)) % 1;
   }
+  /** How far away somebody is. Below 1 they can be talked to. */
+  private reach(a: Actor): number {
+    const { hero } = this.view;
+    const [x, y] = a.stand ?? a.at;
+    return Math.hypot(hero.x - x, (hero.y - y) * 1.3) / (a.reach ?? 125);
+  }
   /** Notices what is close: someone to talk to, a creature in the way, or a road out. */
   private look(): void {
     const { view, r } = this;
     const { hero } = view;
-    const reach = (a: Actor) => Math.hypot(hero.x - (a.stand ?? a.at)[0], (hero.y - (a.stand ?? a.at)[1]) * 1.3) / (a.reach ?? 125);
-    const near = view.actors.filter((a) => reach(a) < 1).sort((a, b) => reach(a) - reach(b))[0] ?? null;
+    const near = view.actors.filter((a) => this.reach(a) < 1).sort((a, b) => this.reach(a) - this.reach(b))[0] ?? null;
     if (near !== view.near) {
       view.near = near;
       $('act').hidden = !near;
@@ -311,7 +318,7 @@ export class Game implements Stage {
     if (near?.bumps) return this.interact();
     const exit = SCENES[r.scene].exits.find((e) => hero.x >= e.x && hero.x <= e.x + e.w && hero.y >= e.y && hero.y <= e.y + e.h);
     if (!exit) return;
-    if (exit.needs && !r.flags[exit.needs]) {
+    if (closed(exit, SCENES[r.scene], r)) {
       this.stepBack([exit.x + exit.w / 2, exit.y + exit.h / 2]);
       void this.run((s) => s.say('kit', exit.blocked!));
     } else void this.travel(exit.to, exit.at);
@@ -371,7 +378,10 @@ export class Game implements Stage {
     const { goal } = this;
     this.stop();
     this.look();
-    if (goal && this.view.near === goal) this.interact();
+    // Whoever was clicked is meant, even when something else stands a little closer.
+    if (!goal || !this.inWorld || !this.view.actors.includes(goal) || this.reach(goal) >= 1) return;
+    this.view.near = goal;
+    this.interact();
   }
   interact(): void {
     const a = this.view.near;
@@ -422,7 +432,7 @@ export class Game implements Stage {
   }
   set(flag: string): void {
     this.r.flags[flag] = true;
-    if (['toldEast', 'told', 'toldMarsh', 'toldWood', 'toldPeaks', 'toldTide', 'finale'].includes(flag)) this.firm = true; // a gift follows
+    if (['knack', 'toldEast', 'told', 'toldMarsh', 'toldWood', 'toldPeaks', 'toldTide', 'finale'].includes(flag)) this.firm = true; // a gift follows
     this.refresh();
     this.saveNow();
   }
@@ -472,7 +482,7 @@ export class Game implements Stage {
     const el = $('talk');
     el.hidden = false;
     el.dataset.who = who;
-    el.innerHTML = `${who === 'tale' || who === 'later' || who === 'mirror' || who === 'quarrel' || who === 'blank' || who === 'flawless' ? '' : `<canvas class="portrait" data-who="${who}" aria-hidden="true"></canvas>`}<div class="words">${NAMES[who] ? `<h2>${NAMES[who]}</h2>` : ''}<p>${esc(text)}</p><div class="answers">${this.choice.html(options)}</div><button class="leave" data-pick="-1">${this.firm ? 'Skip' : 'Leave'} <kbd>Esc</kbd></button></div>`;
+    el.innerHTML = `${who === 'tale' || who === 'knack' || who === 'later' || who === 'mirror' || who === 'quarrel' || who === 'blank' || who === 'flawless' ? '' : `<canvas class="portrait" data-who="${who}" aria-hidden="true"></canvas>`}<div class="words">${NAMES[who] ? `<h2>${NAMES[who]}</h2>` : ''}<p>${esc(text)}</p><div class="answers">${this.choice.html(options)}</div><button class="leave" data-pick="-1">${this.firm ? 'Skip' : 'Leave'} <kbd>Esc</kbd></button></div>`;
     $('live').textContent = `${NAMES[who]}: ${text}`;
     this.voice(who);
     this.view.puppets.say(text);
@@ -480,7 +490,7 @@ export class Game implements Stage {
   /** Everyone speaks with an instrument instead of a recorded voice. */
   private voice(who: Speaker): void {
     if (who === 'tale' || (who === 'kit' && this.hushed)) return;
-    const [ins, root, gap] = ({ kit: ['harp', 72, 0.09], ilo: ['piano', 60, 0.12], brill: ['clarinet', 55, 0.15], barto: ['bassoon', 45, 0.11], pim: ['flute', 76, 0.09], senn: ['flute', 62, 0.2], later: ['strings', 36, 0.4], tarn: ['bassoon', 41, 0.17], wren: ['celesta', 67, 0.16], tib: ['clarinet', 70, 0.08], mirror: ['celesta', 79, 0.28], hollis: ['bassoon', 48, 0.13], quill: ['clarinet', 64, 0.08], fenn: ['harp', 43, 0.21], quarrel: ['bassoon', 50, 0.07], lin: ['bassoon', 43, 0.16], rin: ['clarinet', 67, 0.12], nima: ['flute', 74, 0.08], blank: ['strings', 48, 0.35], marlo: ['bassoon', 46, 0.12], nerea: ['clarinet', 57, 0.17], perrin: ['flute', 69, 0.08], flawless: ['celesta', 74, 0.22], maren: ['clarinet', 55, 0.16], juno: ['flute', 72, 0.09], vesper: ['piano', 57, 0.19] } as const)[who];
+    const [ins, root, gap] = ({ odile: ['clarinet', 58, 0.14], moss: ['bassoon', 40, 0.21], knack: ['celesta', 76, 0.1], kit: ['harp', 72, 0.09], ilo: ['piano', 60, 0.12], brill: ['clarinet', 55, 0.15], barto: ['bassoon', 45, 0.11], pim: ['flute', 76, 0.09], senn: ['flute', 62, 0.2], later: ['strings', 36, 0.4], tarn: ['bassoon', 41, 0.17], wren: ['celesta', 67, 0.16], tib: ['clarinet', 70, 0.08], mirror: ['celesta', 79, 0.28], hollis: ['bassoon', 48, 0.13], quill: ['clarinet', 64, 0.08], fenn: ['harp', 43, 0.21], quarrel: ['bassoon', 50, 0.07], lin: ['bassoon', 43, 0.16], rin: ['clarinet', 67, 0.12], nima: ['flute', 74, 0.08], blank: ['strings', 48, 0.35], marlo: ['bassoon', 46, 0.12], nerea: ['clarinet', 57, 0.17], perrin: ['flute', 69, 0.08], flawless: ['celesta', 74, 0.22], maren: ['clarinet', 55, 0.16], juno: ['flute', 72, 0.09], vesper: ['piano', 57, 0.19] } as const)[who];
     const scale = [0, 2, 4, 7, 9, 12];
     const t = this.audio.ctx.currentTime;
     for (let i = 0; i < 4; i++) this.audio.play(ins, root + scale[Math.floor(Math.random() * scale.length)]!, t + i * gap, gap * 1.4, 0.4);
@@ -507,9 +517,11 @@ export class Game implements Stage {
   /** Skills grow from real playing, wherever it happens. */
   private practised(skills: Skill[], evidence: (s: Skill) => number | null): void {
     const before = level(this.save.skills);
+    // The valley is for finding the keys. The lights on them should last until the first real songs.
+    const weight = SCENES[this.r.scene].isle === 'valley' ? 0.4 : 1;
     for (const s of skills) {
       const e = evidence(s);
-      if (e !== null) this.save.skills = grow(this.save.skills, s, e);
+      if (e !== null) this.save.skills = grow(this.save.skills, s, e, weight);
     }
     this.store();
     if (level(this.save.skills) > before) {
@@ -561,9 +573,9 @@ export class Game implements Stage {
     if (!p) return null;
     this.lastTake = p.take;
     // Kept for much later, when somebody asks how it all began.
-    if (!this.save.first.length && task.kind !== 'breathe') this.save.first = p.early.flatMap(({ ms, input: i }): [number, number, number][] =>
+    if (!this.save.first.length && task.kind !== 'breathe' && task.kind !== 'guide') this.save.first = p.early.flatMap(({ ms, input: i }): [number, number, number][] =>
       i.type === 'noteOn' || i.type === 'noteOff' ? [[Math.round(ms - p.early[0]!.ms), i.note, i.type === 'noteOn' ? i.velocity : 0]] : []).slice(0, 600);
-    this.practised(task.skills, (s) => (s === 'Pulse' ? p.even ?? 0.5 : s === 'Ease' ? p.ease ?? (task.kind === 'breathe' ? 0.8 : null) : p.quality));
+    this.practised(task.skills, (s) => (s === 'Pulse' ? p.even ?? 0.5 : s === 'Ease' ? p.ease ?? (task.kind === 'breathe' || task.kind === 'guide' ? 0.8 : null) : p.quality));
     return p;
   }
   async give(echoes: number, item?: ItemId): Promise<void> {
@@ -864,6 +876,7 @@ export class Game implements Stage {
       }
       const mastered = this.songs().filter((s) => (s.hit || s.own) && this.save.stars[s.id]).map((s) => s.task);
       const ending = move === 'melody' && finish;
+      const first = SCENES[r.scene].isle === 'valley';
       const rule = phaseOf(f)?.rule;
       const part = (this.sung[id] ?? 0) % (song?.phrases.length ?? 1);
       const beat = phaseOf(f)?.beat;
@@ -873,9 +886,9 @@ export class Game implements Stage {
         const lines = rule === 'left' ? JACQUES_LEFT : song.phrases;
         task = ending ? { ...base(), title: song.title, goal: 'The whole song, to its very end.', phrases: song.phrases, finish: 'song' }
           : { ...base(), title: `${song.title}, phrase ${part + 1} of ${lines.length}`, goal: rule === 'left' ? 'The left hand sings alone. It can.' : rule === 'memory' ? 'Look at it well. The page goes white.' : song.goal, phrases: [lines[part]!], ...(rule === 'memory' && { memory: true }) };
-      } else if (ending) task = finishTask(f.turn, this.save.skills, mastered);
+      } else if (ending) task = finishTask(f.turn, this.save.skills, mastered, first);
       else {
-        task = battleTask(move, f.turn, this.save.skills, { songs: mastered, clair: this.owns('clair'), saints: this.owns('saints'), row: this.owns('row'), smooth: this.has('oar'), short: this.has('hop'), left: this.has('lefty'), turns: this.has('letter'), under: this.has('flower9') || this.has('quarrel'), together: this.has('samefingers'), four: this.has('changes'), waves: this.has('waves'), float: this.has('fair'), heart: this.has('byheart') });
+        task = battleTask(move, f.turn, this.save.skills, { first, songs: mastered, clair: this.owns('clair'), saints: this.owns('saints'), row: this.owns('row'), smooth: this.has('oar'), short: this.has('hop'), left: this.has('lefty'), turns: this.has('letter'), under: this.has('flower9') || this.has('quarrel'), together: this.has('samefingers'), four: this.has('changes'), waves: this.has('waves'), float: this.has('fair'), heart: this.has('byheart') });
         if (beat && beat !== 'waltz' && !task.beat) task = { ...task, beat };
       }
       this.drawFight(news, []);

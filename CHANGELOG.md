@@ -4,6 +4,30 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-24
+
+First Light Valley: a gentle first chapter for people who have never sat at a piano.
+
+### Added
+
+- **First Light Valley**, the new chapter one, with three places: the meadow with the old piano, the Brook of Lost Keys and the camp at the foot of the stairs. New games begin here, with a single key.
+- **Lessons that show and ask**, one small step at a time and without a clock: how to sit, how to hold the hand, how to find your way by the groups of black keys, C and F, and finger numbers one to five. A wrong key is named, and you hear which way to go. The keyboard on screen is as long as yours.
+- **First songs**: Hot Cross Buns with three keys, and Mary Had a Little Lamb with five. Both stay in the songbook.
+- **People and creatures**: Odile, who taught the piano for forty years, and Moss, who builds bridges out of piano keys. Oops is afraid of the wrong key, and The Knack believes that you either have it or you do not.
+- Three silent flowers, warm fingers at the campfire, a tune left behind in the old piano, and new music for the valley.
+- **I know the basics**: whoever can already play goes straight up to the village.
+
+### Changed
+
+- The village is now chapter two, and the other chapters have moved up by one.
+- Older adventures go on where they were. The way down to the valley starts at the lower left of the village, and nothing in it is shut for them.
+- In the valley skills grow more slowly, so the lights on the keys stay on until the first longer songs.
+
+### Fixed
+
+- Clicking on somebody who stands right beside something else did nothing when the other thing was a little closer.
+- Breathing and free playing could begin with the score of the piece before them.
+
 ## [0.17.0] - 2026-12-24
 
 Old friends: meet the great creatures again.

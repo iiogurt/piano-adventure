@@ -100,13 +100,20 @@ Prove that real playing can drive an encounter.
 
 **Check:** a player can tell from the movement alone which creature got through and which one is nearly calm. *Waiting for that play test.*
 
-## 0.17 Old friends (this version)
+## 0.17 Old friends (done)
 
 - Every calmed great creature can be met again: as it was, livelier or by heart, with seals, prizes and a best whole song.
 
 **Check:** the player goes back to an old friend unasked, and a second meeting beats the first one's whole song. *Waiting for that play test.*
 
-## 0.18 One finished place
+## 0.18 First Light Valley (this version)
+
+- The first isle of the story: posture, finding keys, finger numbers, first songs and a first Resistance.
+- A short way past it for people who can already play.
+
+**Check:** five complete beginners, with no help, play a five-note tune with a relaxed hand and come back the next day. *Not done yet.*
+
+## 0.19 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -115,17 +122,10 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.19 First Light Valley
-
-- The whole first isle: posture, finding keys, finger numbers, first songs, first Resistance.
-- Camp, Songbook, voice for Kit, saves with backup.
-- Tests with five complete beginners.
-
-**Check:** a beginner with no help plays a five-note tune with a relaxed hand, and comes back the next day.
-
 ## 0.20 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
+- A voice for Kit, and saves with backup.
 - Accessibility: colour-safe notes, larger notation, one-handed route, captions.
 - Review of the teaching by piano teachers. Languages beyond English.
 

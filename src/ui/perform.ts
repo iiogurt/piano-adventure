@@ -1,6 +1,7 @@
 import { Band } from '../audio/band';
 import type { AudioEngine } from '../audio/engine';
 import type { Task } from '../content/tasks';
+import { Finder, type Answer, type Card } from '../core/find';
 import { BEAT_IDS, beatName, fitting, LAYERS_OF_BEAT, type BeatChoice, type BeatId } from '../core/beats';
 import { harmonise, readChords, type Chord } from '../core/harmony';
 import { lowsOf, fitToKeys, PhraseFollower, type Heard, type Step } from '../core/phrase';
@@ -40,7 +41,7 @@ interface Hooks {
   keep: () => void;
 }
 /** Hear it, find the notes, play it in time. A song ends with all its phrases in one go. */
-type Stage = 'hear' | 'learn' | 'play' | 'result' | 'breathe' | 'free';
+type Stage = 'hear' | 'learn' | 'play' | 'result' | 'breathe' | 'free' | 'guide';
 const SPEEDS = [0.5, 0.65, 0.8, 1];
 const WHOLE = -1;
 /** What may be tried while making something up, every two bars. */
@@ -96,6 +97,11 @@ export class Performer {
   private showAll = false;
   private breath: { from: number; note: number } | null = null;
   private band: Band;
+  /** For a guide: which card, what is being looked for, and whether it was found. */
+  private card = 0;
+  private finder!: Finder;
+  private foundIt = false;
+  private slips = 0;
   /** Phrases passed since the game was opened. They need no more searching for notes. */
   private known = new Set<string>();
   /** Found with many misses, so it was asked for twice. */
@@ -186,6 +192,7 @@ export class Performer {
     this.best = null;
     this.tries = 0;
     this.taken.clear();
+    this.verdict = null;
     this.audio.duck(0, 0.35);
     this.root.hidden = false;
     const done = new Promise<Played | null>((r) => (this.finish = r));
@@ -205,6 +212,13 @@ export class Performer {
       this.stage = 'free';
       this.speech = task.opening ?? 'All glowing keys fit together.';
       this.render();
+      return done;
+    }
+    if (task.kind === 'guide') {
+      this.steps = [];
+      this.stage = 'guide';
+      this.slips = 0;
+      this.showCard(0);
       return done;
     }
     const flat = fitToKeys(task.phrases.flat(), p.low, p.high);
@@ -493,6 +507,10 @@ export class Performer {
       return;
     }
     if (this.stage === 'free') return this.invent(i, now);
+    if (this.stage === 'guide') {
+      this.seek(i, now);
+      return this.paint();
+    }
     const rested = now - this.lastKey > 700;
     if (i.type === 'noteOn') this.lastKey = now;
     // Whoever knows the phrase need not listen to the end, and a new try starts with the first note.
@@ -552,6 +570,12 @@ export class Performer {
     }
     if (a === 'stop') return this.end(this.show ? this.best : null);
     if (a === 'enough' && this.stage === 'free') return this.close();
+    if (this.stage === 'guide') {
+      if (this.foundIt && a !== 'back') return this.turnCard();
+      if (a === 'back' && this.card > 0) return this.showCard(this.card - 1);
+      if (a === 'hint') this.finder.misses = Math.max(2, this.finder.misses);
+      return this.paint();
+    }
     if (this.stage === 'breathe' || this.stage === 'free' || (this.stage === 'result' && this.passed)) return;
     if (a === 'metronome') return this.nextBeat();
     if (this.show && a !== 'loop') return;
@@ -609,6 +633,69 @@ export class Performer {
   private close(): void {
     if (this.tries < ENOUGH) return;
     this.end({ quality: 0.8, score: 1, stars: 3, even: null });
+  }
+
+  // ---- being shown something
+  private get cards(): Card[] {
+    return this.task.cards!;
+  }
+  private showCard(n: number): void {
+    this.hush(true);
+    this.card = n;
+    this.foundIt = false;
+    this.since = performance.now();
+    const p = profileById(this.hooks.save().profileId);
+    this.finder = new Finder(this.cards[n]!.want, p.low, p.high, anyOctave(p));
+    this.speech = '';
+    this.render();
+    this.hooks.say(this.cards[n]!.say);
+  }
+  private seek(i: GameInput, now: number): void {
+    this.take.push({ ms: now, input: i });
+    // The last note of the card before does not count for this one.
+    if (this.foundIt || now - this.since < 350 || (i.type !== 'noteOn' && i.type !== 'noteOff')) return;
+    const { finder } = this;
+    const a: Answer = i.type === 'noteOn' ? finder.noteOn(i.note, now) : finder.noteOff(i.note, now);
+    this.speech = finder.speech;
+    if (a === 'yes' || a === 'done') {
+      this.hooks.sing();
+      if (i.type === 'noteOn') this.audio.bell(i.note, 0.12);
+    }
+    if (a === 'no') this.hooks.say(this.speech);
+    if (a !== 'done') return;
+    this.foundIt = true;
+    this.slips += finder.misses;
+    this.speech = this.cards[this.card]!.done;
+    this.hooks.say(this.speech);
+    this.timers.push(setTimeout(() => this.turnCard(), 2100));
+    this.controls();
+  }
+  private turnCard(): void {
+    if (this.card + 1 < this.cards.length) return this.showCard(this.card + 1);
+    this.end({ quality: Math.max(0.6, 1 - this.slips * 0.04), score: 1, stars: 3, even: null });
+  }
+  private paintCard(): void {
+    const set = (id: string, html: string) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+    const card = this.cards[this.card]!;
+    const { finder } = this;
+    const { want } = card;
+    const p = profileById(this.hooks.save().profileId);
+    set('p-speech', esc(card.say));
+    set('p-note', esc(this.speech));
+    const near = 'run' in want;
+    set('p-staff', card.art ? `<img class="lesson" src="./art/${card.art}.jpg" alt="${card.art === 'sit' ? 'Ilo sits upright on the front half of the stool, both feet flat on the floor, elbows level with the keys' : 'A round, relaxed hand on the keys, seen from the side'}">`
+      : 'hold' in want ? `<div class="breath ${finder.speech.startsWith('Keep') && !this.foundIt ? 'out' : ''}"><i></i></div>`
+      : 'any' in want ? '' : `<div class="echoes ${near ? '' : 'few'}" role="img" aria-label="${finder.count} of ${finder.need} found">${Array.from({ length: finder.need }, (_, k) => `<i class="${k < finder.count ? 'on' : k === finder.count ? 'now' : ''}">${near && card.labels ? card.labels[this.order(want.run).indexOf(want.run[k]!)] : ''}</i>`).join('')}</div>`);
+    const labels = new Map<number, string>();
+    if (near && card.labels) this.order(want.run).forEach((n, k) => labels.set(n, card.labels![k]!));
+    if ('key' in want) finder.found.forEach((n) => labels.set(n, want.key === 0 ? 'C' : 'F'));
+    const [low, high] = near ? [Math.min(...want.run), Math.max(Math.min(...want.run) + 12, ...want.run)] : [p.low, p.high];
+    set('p-keys', drawKeys(low, high, !this.foundIt && (finder.shows || this.showAll) ? finder.answers : [], this.hooks.held, new Set(), this.hooks.held, { labels, done: near ? new Set() : finder.found }));
+  }
+  /** The keys of a run from left to right: one for each finger. A run with gaps still has all five. */
+  private order(run: number[]): number[] {
+    const low = Math.min(...run);
+    return [0, 2, 4, 5, 7].map((k) => low + k);
   }
 
   private breathe(i: GameInput, now: number): void {
@@ -697,16 +784,17 @@ export class Performer {
 
   private render(): void {
     const t = this.task;
-    const own = this.stage === 'breathe' || this.stage === 'free';
+    const guide = this.stage === 'guide';
+    const own = this.stage === 'breathe' || this.stage === 'free' || guide;
     const dots = this.all.length > 1 && !own;
     const done = this.got;
     const steps: [Stage, string][] = [['hear', 'Hear it'], ['learn', 'Find the notes'], ['play', 'Play it in time']];
     const here = this.stage === 'result' ? 2 : steps.findIndex(([s]) => s === this.stage);
     this.root.innerHTML = `<div class="sheet" data-stage="${this.stage}"><div class="row between"><div><h2>${esc(t.title)}${dots && this.phrase !== WHOLE ? `, phrase ${this.phrase + 1}` : ''}</h2>${own || t.recital || this.show ? `<p>${this.show ? 'The show, with the whole band.' : esc(t.goal)}</p>` : `<ol class="stages">${steps.map(([, name], i) => `<li class="${i === here ? 'at' : i < here ? 'done' : ''}" ${i === here ? 'aria-current="step"' : ''}>${name}</li>`).join('')}</ol>`}</div>
       <div>${t.duet && !own ? '<small>Low notes: Vesper</small>' : ''}${this.verdict && !t.recital ? this.score(this.verdict) : this.stage === 'play' || this.stage === 'hear' ? `<div class="count" id="p-count" aria-hidden="true">${'<i></i>'.repeat(this.meter)}</div>` : ''}
-      ${dots ? `<div class="progress" role="img" aria-label="${done} of ${this.all.length} phrases passed">${this.all.map((_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div></div>
-      <p class="kitsay"><b>${t.dark ? 'Ilo' : 'Kit'}</b> <span id="p-speech"></span><i id="p-hand" hidden></i></p>
-      <div class="hud"><div id="p-staff"></div><div id="p-keys"></div></div>
+      ${dots ? `<div class="progress" role="img" aria-label="${done} of ${this.all.length} phrases passed">${this.all.map((_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>` : guide && this.cards.length > 1 ? `<div class="progress" role="img" aria-label="Part ${this.card + 1} of ${this.cards.length}">${this.cards.map((_, i) => `<i class="${i <= this.card ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div></div>
+      <p class="kitsay"><b>${t.voice ?? (t.dark ? 'Ilo' : 'Kit')}</b> <span id="p-speech"></span><i id="p-hand" hidden></i></p>${guide ? '<p class="note" id="p-note"></p>' : ''}
+      <div class="hud ${guide && ('group' in this.finder.want || 'key' in this.finder.want) ? 'wide' : ''}"><div id="p-staff"></div><div id="p-keys"></div></div>
       <div class="row" id="p-controls"></div></div>`;
     this.controls();
     this.paint();
@@ -724,6 +812,7 @@ export class Performer {
     const speed = intro ? '' : `<span class="row" role="group" aria-label="Speed">${SPEEDS.map((s) => `<button data-act="speed${s}" aria-pressed="${Math.abs(s - this.speed) < 0.02}">${Math.round(s * 100)}%</button>`).join('')}<small>${this.bpm} beats a minute</small></span>`;
     const list = this.offer ? [b('show', 'Play the show', true), b('go', 'Go on')]
       : this.show && stage === 'play' ? [b('loop', 'Start again')]
+      : stage === 'guide' ? [...(this.foundIt ? [b('next', 'Go on', true)] : 'group' in this.finder.want || 'key' in this.finder.want ? [b('hint', 'Show me')] : []), ...(this.card > 0 ? [b('back', 'Back')] : [])]
       : stage === 'breathe' || (stage === 'result' && this.passed) ? []
       : stage === 'free' ? (this.tries >= ENOUGH ? [b('enough', 'That was my song', true)] : [])
       : this.task.recital ? [b('loop', stage === 'result' ? 'Begin again' : 'Start again', stage === 'result')]
@@ -731,8 +820,8 @@ export class Performer {
         : stage === 'learn' ? [b('time', 'Play it in time', true), b('play', 'Hear it')]
           : stage === 'play' ? [b('loop', 'Start again'), b('play', 'Hear it'), ...(this.phrase === WHOLE ? [] : [b('learn', 'Find the notes')])]
             : [b('loop', 'Try again', true), b('play', 'Hear it'), this.phrase === WHOLE ? b('weak', `Practise phrase ${this.weakest() + 1}`) : b('learn', 'Find the notes')];
-    const drums = list.length && stage !== 'free' && !this.offer ? `<button data-act="metronome" title="Another beat">Beat: ${beatName(this.beat)}</button>` : '';
-    el.innerHTML = `${list.join('')}${list.length && stage !== 'free' && !this.task.recital && !this.offer && !this.show ? speed : ''}${drums}${this.offer ? '' : b('stop', this.show ? 'Go on' : 'Leave')}`;
+    const drums = list.length && stage !== 'free' && stage !== 'guide' && !this.offer ? `<button data-act="metronome" title="Another beat">Beat: ${beatName(this.beat)}</button>` : '';
+    el.innerHTML = `${list.join('')}${list.length && stage !== 'free' && stage !== 'guide' && !this.task.recital && !this.offer && !this.show ? speed : ''}${drums}${this.offer ? '' : b('stop', this.show ? 'Go on' : 'Leave')}`;
   }
   /** Whether the wanted key lights up. Help fades as reading grows: later on, only after a miss. */
   private get helps(): boolean {
@@ -744,6 +833,7 @@ export class Performer {
       || (task.kind === 'read' && !quiet && this.hooks.save().skills.Reading < 0.5);
   }
   private paint(index = this.stage === 'learn' ? this.follow.index : this.waiting ? this.firstStep : -1, page = this.phrase === WHOLE ? 0 : this.phrase, marks: Mark[] | undefined = this.task.recital ? undefined : this.verdict?.marks): void {
+    if (this.stage === 'guide') return this.paintCard();
     const set = (id: string, html: string) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     const { task, stage } = this;
     const breathe = stage === 'breathe';

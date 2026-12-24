@@ -157,14 +157,17 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
 }
 
 /** Draws the part of the keyboard in use, with the wanted and held keys marked. Keys for the `left` hand have their own colour. */
-export function drawKeys(low: number, high: number, wanted: number[], held: Set<number>, left = new Set<number>(), right?: Set<number>): string {
+export interface KeyNotes { /** Written on the keys instead of the names of the Cs. */ labels: Map<number, string>; /** Found already. */ done: Set<number> }
+export function drawKeys(low: number, high: number, wanted: number[], held: Set<number>, left = new Set<number>(), right?: Set<number>, notes?: KeyNotes): string {
   while (BLACK.has(low % 12)) low--;
   while (BLACK.has(high % 12)) high++;
   const whites: number[] = [];
   for (let n = low; n <= high; n++) if (!BLACK.has(n % 12)) whites.push(n);
   const kw = 1000 / whites.length;
-  const cls = (n: number) => (held.has(n) ? (right?.has(n) ? ' held right' : ' held') : wanted.includes(n) ? ` wanted${left.has(n) ? ' left' : ''}` : '');
-  const w = whites.map((n, i) => `<rect class="white${cls(n)}" x="${i * kw + 1}" y="0" width="${kw - 2}" height="150" rx="6"/>${n % 12 === 0 ? `<text class="keyname" x="${(i + 0.5) * kw}" y="138">C${n / 12 - 1}</text>` : ''}`);
+  const cls = (n: number) => (held.has(n) ? (right?.has(n) ? ' held right' : ' held') : wanted.includes(n) ? ` wanted${left.has(n) ? ' left' : ''}` : notes?.done.has(n) ? ' found' : '');
+  const size = Math.min(notes ? 30 : 20, kw * (notes ? 0.9 : 0.62));
+  const name = (n: number) => (notes ? notes.labels.get(n) : n % 12 === 0 ? `C${n / 12 - 1}` : undefined);
+  const w = whites.map((n, i) => `<rect class="white${cls(n)}" x="${i * kw + 1}" y="0" width="${kw - 2}" height="150" rx="6"/>${name(n) ? `<text class="keyname" style="font-size:${size}px" x="${(i + 0.5) * kw}" y="138">${name(n)}</text>` : ''}`);
   const b = whites.flatMap((n, i) =>
     BLACK.has((n + 1) % 12) && n < high ? [`<rect class="black${cls(n + 1)}" x="${(i + 1) * kw - kw * 0.29}" y="0" width="${kw * 0.58}" height="92" rx="4"/>`] : []);
   return `<svg viewBox="0 0 1000 150" aria-hidden="true">${w.join('')}${b.join('')}</svg>`;

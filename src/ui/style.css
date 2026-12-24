@@ -92,6 +92,12 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 .echoes i.on { background: var(--warm); border-color: var(--warm); }
 .echoes i.right { background: #9be29a; border-color: #9be29a; } .echoes i.off { background: #ffb35c; border-color: #ffb35c; } .echoes i.missed { border-color: #ff8a80; border-style: dashed; }
 .echoes i.now { border-color: var(--hot); box-shadow: 0 0 0 9px rgb(255 200 97 / .25); }
+.echoes i { display: grid; place-items: center; font: 700 20px var(--body); }
+.echoes.few { height: 74px; }
+.lesson { display: block; max-width: 100%; height: min(33vh, 330px); margin: 0 auto 10px; border-radius: 10px; }
+.hud.wide { display: flex; flex-direction: column; align-items: stretch; gap: 6px; } .hud.wide #p-keys svg { width: 100%; max-height: none; }
+.note { font-size: 21px; min-height: 1.4em; color: var(--hot); }
+.white.found { fill: #ffe2a0; } .black.found { fill: #d08a2c; }
 .breath i { width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(#ffe7a8, #ff9a50); transition: transform .6s; }
 .breath.out i { transform: scale(2.2); transition: transform 4s linear; }
 
@@ -219,3 +225,4 @@ input[type='number'] { width: 100px; }
 .file:hover { border-color: var(--hot); }
 .file:focus-within { outline: 3px solid var(--hot); outline-offset: 3px; }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+@media (max-height: 640px) { .lesson { height: 28vh; } }

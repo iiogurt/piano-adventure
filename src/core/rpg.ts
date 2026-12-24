@@ -47,7 +47,7 @@ export const PATH_GIFT: Record<Path, string> = {
   Storyteller: 'Melodies calm more, and friends pay you better.',
   Builder: 'One more courage, and chords calm more.',
 };
-export const SCENE_IDS = ['village', 'fair', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown', 'ledge', 'span', 'eyrie', 'quay', 'flats', 'light', 'court', 'garden', 'hall'] as const;
+export const SCENE_IDS = ['meadow', 'brook', 'camp', 'village', 'fair', 'bridge', 'hollow', 'landing', 'reeds', 'mere', 'grove', 'ropes', 'crown', 'ledge', 'span', 'eyrie', 'quay', 'flats', 'light', 'court', 'garden', 'hall'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 
 export interface Rpg {
@@ -67,7 +67,7 @@ export interface Rpg {
 }
 
 export const newRpg = (): Rpg => ({
-  started: false, scene: 'village', x: 860, y: 780, echoes: 10, courage: 5, items: { tea: 1 }, charm: null, coat: null,
+  started: false, scene: 'meadow', x: 700, y: 640, echoes: 10, courage: 5, items: { tea: 1 }, charm: null, coat: null,
   flags: {}, paths: { Listener: 0, Storyteller: 0, Builder: 0 }, again: {},
 });
 
@@ -100,7 +100,7 @@ export function parseRpg(raw: unknown): Rpg {
   const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
   const obj = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
   r.started = o.started === true;
-  if (SCENE_IDS.includes(o.scene as SceneId)) {
+  if (r.started && SCENE_IDS.includes(o.scene as SceneId)) {
     r.scene = o.scene as SceneId;
     r.x = num(o.x, 0, 2064, r.x);
     r.y = num(o.y, 0, 1168, r.y);
@@ -113,6 +113,8 @@ export function parseRpg(raw: unknown): Rpg {
   if (CHARMS.includes(o.charm as ItemId) && r.items[o.charm as ItemId]) r.charm = o.charm as ItemId;
   if (COATS.includes(o.coat as ItemId) && r.items[o.coat as ItemId]) r.coat = o.coat as ItemId;
   for (const [k, v] of Object.entries(obj(o.flags))) if (v === true) r.flags[k] = true;
+  // Adventures from before 0.18 began in the village. For them the valley is a place to visit, and nothing in it is shut.
+  if (r.started && !r.flags.born) r.flags.stairs = true;
   for (const p of PATHS) r.paths[p] = Math.floor(num(obj(o.paths)[p], 0, 99, 0));
   r.again = parseAgain(o.again);
   r.courage = num(o.courage, 1, maxCourage(r), maxCourage(r));

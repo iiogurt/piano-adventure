@@ -8,7 +8,11 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.17.0, prototype.** Six chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
+**Status: 0.18.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
+
+| First Light Valley | Finding the keys | The Knack |
+| --- | --- | --- |
+| ![First Light Valley](docs/screenshots/valley.jpg) | ![Looking for every C](docs/screenshots/lesson.jpg) | ![Facing The Knack](docs/screenshots/knack.jpg) |
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -35,6 +39,8 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | ![The Court of Covered Pianos](docs/screenshots/palace.jpg) | ![Free play by the pond](docs/screenshots/free.jpg) | ![Playing for everybody](docs/screenshots/concert.jpg) |
 
 ## How playing works
+
+Never sat at a piano? The first chapter shows how to sit, how to find the keys and which finger goes where, one small step at a time and without a clock. If you can play a little already, tell Kit so, and go straight to the village.
 
 ![Playing in time](docs/screenshots/practice.jpg)
 

@@ -7,7 +7,7 @@ import { Choice } from '../src/ui/choice';
 import { CUES as MUSIC } from '../tools/score/music.mjs';
 import { CUES, mix } from '../src/audio/score';
 import { ARRIVE, OPENING, TALK, type Stage } from '../src/content/story';
-import { FOES, HOME, quests, SCENES, walls, colour } from '../src/content/world';
+import { closed, FOES, HOME, quests, SCENES, walls, colour } from '../src/content/world';
 import { calmOf, canFinish, FLOW, inFinale, intentOf, startFight, takeTurn } from '../src/core/battle';
 import { Ground, type Pt } from '../src/core/nav';
 import { buy, level, maxCourage, newRpg, parseRpg, type Rpg, type SceneId } from '../src/core/rpg';
@@ -41,7 +41,10 @@ describe('the story', () => {
       let visits = 0;
       while (!r.flags.finale && visits++ < 15000) {
         // Only visit people who can be reached through roads that are open.
-        const open: SceneId[] = ['village', ...(r.flags.mill ? ['bridge' as const, 'fair' as const] : []), ...(r.flags.mill && r.flags.lanterns && r.flags.clench ? ['hollow' as const] : []),
+        const f = r.flags;
+        const up = !!(f.knack || f.stairs);
+        if (up) await ARRIVE.village!(s);
+        const open: SceneId[] = ['meadow', ...(f.odile || up ? ['brook' as const] : []), ...((f.stones && f.oops) || up ? ['camp' as const] : []), ...(up ? ['village' as const] : []), ...(r.flags.mill ? ['bridge' as const, 'fair' as const] : []), ...(r.flags.mill && r.flags.lanterns && r.flags.clench ? ['hollow' as const] : []),
           ...(r.flags.marsh ? ['landing' as const] : []), ...(r.flags.marsh && r.flags.oar ? ['reeds' as const] : []), ...(r.flags.marsh && r.flags.oar && r.flags.aloud && r.flags.murmur ? ['mere' as const] : []),
           ...(r.flags.wood ? ['grove' as const] : []), ...(r.flags.wood && r.flags.lefty ? ['ropes' as const] : []), ...(r.flags.wood && r.flags.letter && r.flags.skip ? ['crown' as const] : []),
           ...(r.flags.peaks ? ['ledge' as const] : []), ...(r.flags.peaks && r.flags.samefingers ? ['span' as const] : []), ...(r.flags.peaks && r.flags.gap ? ['eyrie' as const] : []),
@@ -61,6 +64,25 @@ describe('the story', () => {
       expect(quests(r)[0]!.done).toBe(true);
     }
   }, 30_000); // sixty whole stories, slow on a busy machine
+  it('lets nobody get stuck in the valley, and leaves it open for older adventures', () => {
+    const brook = SCENES.brook;
+    const over = (r: Rpg) => new Ground(brook.floor, walls(brook, r)).path([150, 810], [2030, 275]).length > 0;
+    const r = newRpg();
+    r.flags.born = true;
+    expect(over(r)).toBe(false);
+    expect(SCENES.meadow.exits.every((e) => closed(e, SCENES.meadow, r))).toBe(true);
+    expect(quests(r)).toHaveLength(1);
+    r.flags.stones = true;
+    expect(over(r)).toBe(true);
+    // Played before there was a valley: everything in it is open, and the mill stays the first quest.
+    const old = parseRpg({ started: true, scene: 'bridge', x: 700, y: 700, flags: { met: true } });
+    expect(old).toMatchObject({ scene: 'bridge', flags: { met: true, stairs: true } });
+    expect(over(old)).toBe(true);
+    for (const id of ['meadow', 'brook', 'camp'] as const) expect(SCENES[id].exits.some((e) => closed(e, SCENES[id], old))).toBe(false);
+    expect(quests(old)[0]!.title).toMatch(/mill/);
+    // A new one keeps its doors, also after loading it again.
+    expect(parseRpg(JSON.parse(JSON.stringify({ ...r, started: true }))).flags).toEqual({ born: true, stones: true });
+  });
   it('gives everyone in the world something to say', () => {
     for (const s of Object.values(SCENES)) for (const a of s.actors) expect(TALK[a.id], a.id).toBeDefined();
   });
@@ -68,7 +90,7 @@ describe('the story', () => {
     const r = newRpg();
     for (const id of Object.keys(SCENES) as SceneId[]) {
       let before = colour(id, r);
-      for (const f of ['mill', 'bird', 'flower1', 'awake', 'oar', 'hop', 'flower4', 'murmur', 'answer', 'aloud', 'mirror', 'lefty', 'low', 'letter', 'skip', 'flower9', 'quarrel', 'samefingers', 'gap', 'shift', 'signs', 'flower12', 'blank', 'chords', 'changes', 'redo', 'shell', 'waves', 'fair', 'holes', 'flawless', 'line', 'ditto', 'byheart', 'free', 'wag', 'rehearsed', 'hem', 'concert', 'finale']) {
+      for (const f of ['odile', 'hum', 'flower19', 'stones', 'fingers', 'oops', 'flower20', 'buns', 'flower21', 'knack', 'mill', 'bird', 'flower1', 'awake', 'oar', 'hop', 'flower4', 'murmur', 'answer', 'aloud', 'mirror', 'lefty', 'low', 'letter', 'skip', 'flower9', 'quarrel', 'samefingers', 'gap', 'shift', 'signs', 'flower12', 'blank', 'chords', 'changes', 'redo', 'shell', 'waves', 'fair', 'holes', 'flawless', 'line', 'ditto', 'byheart', 'free', 'wag', 'rehearsed', 'hem', 'concert', 'finale']) {
         r.flags[f] = true;
         expect(colour(id, r)).toBeGreaterThanOrEqual(before);
         before = colour(id, r);
@@ -83,7 +105,7 @@ describe('the ground', () => {
   it('has a way from every road in to everyone and to every road out', () => {
     for (const s of Object.values(SCENES)) {
       const g = new Ground(s.floor, s.blocks);
-      const ins: Pt[] = [...Object.values(SCENES).flatMap((o) => o.exits.filter((e) => e.to === s.id).map((e) => e.at)), ...(s.id === 'village' ? [[860, 780] as Pt] : []), ...Object.values(HOME).flatMap((h) => (h.scene === s.id ? [h.at] : []))];
+      const ins: Pt[] = [...Object.values(SCENES).flatMap((o) => o.exits.filter((e) => e.to === s.id).map((e) => e.at)), ...(s.id === 'meadow' ? [[newRpg().x, newRpg().y] as Pt] : []), ...Object.values(HOME).flatMap((h) => (h.scene === s.id ? [h.at] : []))];
       const goals: [string, Pt, number][] = [
         ...s.actors.map((a) => [a.id, a.stand ?? a.at, (a.reach ?? 125) * 0.8] as [string, Pt, number]),
         ...s.exits.map((e) => [e.label, [e.x + e.w / 2, e.y + e.h / 2], 60] as [string, Pt, number]),
@@ -184,8 +206,8 @@ describe('encounters', () => {
 describe('the great ones', () => {
   const skills = newSkills();
   const great = Object.values(FOES).filter((f) => f.phases);
-  it('are five, and each goes through every phase, even against the strongest player', () => {
-    expect(great.map((f) => f.id).sort()).toEqual(['blank', 'flawless', 'later', 'mirror', 'quarrel']);
+  it('are five and a small first one, and each goes through every phase, even against the strongest player', () => {
+    expect(great.map((f) => f.id).sort()).toEqual(['blank', 'flawless', 'knack', 'later', 'mirror', 'quarrel']);
     const strong = Object.fromEntries(Object.keys(skills).map((k) => [k, 1])) as typeof skills;
     for (const foe of great) {
       const r = newRpg();
@@ -265,7 +287,7 @@ describe('trade and saves', () => {
   it('reads damaged and older saves', () => {
     expect(parseSave('{"version":1,"skills":{"Pulse":0.4}}').rpg).toEqual(newRpg());
     const r = parseRpg({ scene: 'nowhere', echoes: -5, courage: 99, charm: 'gloves', items: { gloves: 1, junk: 3 }, flags: { mill: true, x: 1 }, paths: { Builder: 1 } });
-    expect(r.scene).toBe('village');
+    expect(r.scene).toBe('meadow');
     expect(r.echoes).toBe(0);
     expect(r.courage).toBe(maxCourage(r));
     expect(r.charm).toBe('gloves');

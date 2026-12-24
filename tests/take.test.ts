@@ -24,7 +24,7 @@ const ode = tune('E3 E3 F4 G5 G5 F4 E3 D2');
 describe('playing in time', () => {
   it('gives every piece in the game full marks when it is played as written', () => {
     for (const t of [...SONGBOOK.map((s) => s.task), ...Object.values(QUEST_TASKS)]) {
-      if (t.kind === 'breathe') continue;
+      if (t.kind === 'breathe' || t.kind === 'guide') continue;
       const steps = t.phrases.flat();
       const pedals = onsets(steps).map((b, i) => (steps[i]?.pedal ? b * BEAT + 300 : -1)).filter((x) => x >= 0);
       const v = judge(steps, BEAT, played(steps), { ...o, pedals });
@@ -46,7 +46,7 @@ describe('playing in time', () => {
   });
   it('can be passed on every kind of keyboard, however short', () => {
     for (const [low, high] of [[21, 108], [36, 96], [36, 84], [48, 72], [60, 76]] as const) for (const t of [...SONGBOOK.map((s) => s.task), ...Object.values(QUEST_TASKS)]) {
-      if (t.kind === 'breathe') continue;
+      if (t.kind === 'breathe' || t.kind === 'guide') continue;
       for (const p of t.phrases) {
         const fit = fitToKeys(p, low, high);
         // One finger can press a key once, even when both hands want it.
