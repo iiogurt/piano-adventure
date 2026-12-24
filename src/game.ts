@@ -10,7 +10,7 @@ import { due, FRIEND_IDS, friends, FRIENDS, isOpen, LIVELY, meet, meeting, PRIZE
 import { buy, CHARMS, COATS, isKept, ITEMS, level, maxCourage, newRpg, PATH_GIFT, PATHS, pathPoints, SHEETS, use, type ItemId, type Rpg, type SceneId, WON } from './core/rpg';
 import type { Step } from './core/phrase';
 import { STYLES, type BeatSetting } from './core/beats';
-import type { Save } from './core/save';
+import type { Names, Save } from './core/save';
 import { calendar, dayOf, doneToday, EMBER, light, PARTS, remember, shapeOf, stubborn, WARM_UP, warmUp } from './core/daily';
 import { grow, SKILLS, type Skill } from './core/skills';
 import type { GameId, LevelNo } from './core/arcade';
@@ -75,6 +75,7 @@ export class Game implements Stage {
   private firm = false;
   /** Whether the ground was open when it was last laid out. */
   private opened = false;
+  private listenIn = 0;
   private hurryUp: (() => void) | null = null;
   private lastTake: Played['take'] = [];
   private lastSong: Played['take'] = [];
@@ -88,6 +89,7 @@ export class Game implements Stage {
     this.performer = new Performer($('perform'), audio, {
       save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t), keep: () => this.store(),
       tried: (task, steps, passed) => {
+        if (passed) view.cheer();
         remember(this.save.daily, { key: shapeOf(steps), title: task.title, bpm: task.bpm, meter: task.meter ?? 4, skills: task.skills, steps }, passed, dayOf(new Date()));
         this.store();
       },
@@ -161,6 +163,7 @@ export class Game implements Stage {
     view.bridged = !!f.gap;
     view.flows = !!scene.sea && !!f[scene.sea.after];
     view.late = !!scene.later && !!f[scene.later.after];
+    if (scene.life) view.weather.over(!!f[scene.life.awake]);
     view.hushed = this.hushed;
     this.score.awake = scene.isle === 'valley' ? (f.knack ? 3 : n('odile', 'stones', 'buns')) : scene.isle === 'palace' ? (f.finale ? 3 : n('line', 'free', 'rehearsed')) : scene.isle === 'tide' ? (f.flawless ? 3 : n('chords', 'waves', 'fair')) : scene.isle === 'peaks' ? (f.blank ? 3 : n('samefingers', 'gap', 'signs')) : scene.isle === 'wood' ? (f.quarrel ? 3 : n('lefty', 'letter', 'low')) : scene.isle === 'marsh' ? (f.mirror ? 3 : n('oar', 'aloud', 'hop')) : f.awake ? 3 : n('mill', 'lanterns', 'bird');
     view.marks = new Set([
@@ -203,8 +206,16 @@ export class Game implements Stage {
     }
     for (const f of [this.view.hero, this.view.kit]) f.rest = f.moving ? 0 : Math.min(1, f.rest + dt / 0.16);
     if (this.playing && !this.tab && !this.view.battle && !this.view.calm) this.stroll(dt);
+    this.view.waiting = this.playing && this.inWorld;
     this.view.covered = this.performer.active || this.rival.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
     if (!this.playing) return;
+    // Wind and rain are heard on the way, and hold their breath while somebody plays.
+    if ((this.listenIn -= dt) <= 0) {
+      this.listenIn = 0.4;
+      const { rain, wind } = this.view.weather.now;
+      const quiet = this.arcade.active || this.performer.active || this.rival.active || !this.view.outside;
+      this.audio.nature(quiet ? 0 : rain, quiet ? 0 : wind);
+    }
     if (this.arcade.active) return this.arcade.frame(dt);
     this.view.draw(dt);
     this.rival.frame();
@@ -426,7 +437,7 @@ export class Game implements Stage {
   }
   /** Notes played while walking: the world hears them, wherever you are. */
   freeNote(note: number): void {
-    this.view.puppets.hear();
+    this.view.hear();
     const { hero } = this.view;
     this.view.burst(hero.x, hero.y - SCENES[this.r.scene].tall(hero.y), 'note');
     if (note % 12 === 0 || note % 12 === 7) this.view.burst(hero.x, hero.y, 'spark', 3);
@@ -1132,6 +1143,7 @@ export class Game implements Stage {
     if (this.tab === 'Songbook') body = `<p>Sit down at any piano to play these, or to bring a song of your own.</p><div class="grid">${this.songs().map((s) => `<div class="choice still"><span>${s.open ? esc(s.task.title) : 'A song you have not met yet'}</span><small>${s.open ? this.songNote(s) : 'Keep exploring'}</small>${s.own ? `<button data-forget="${esc(s.id)}">Remove</button>` : ''}</div>`).join('')}</div>`;
     if (this.tab === 'Practice') body = `<p>You hear every piece first. Then you find the notes, and then you play it in time, starting whenever you like. The way goes on when enough of it was right: the notes, the beat, and what the page asks for, such as soft or smooth. A slower speed is always allowed.</p>
       <h3>How much is enough?</h3><div class="grid">${Object.entries(STANDARDS).map(([id, s]) => `<button class="choice" data-standard="${id}" aria-pressed="${id === this.save.standard}"><span>${s.name}</span><small>${s.text}</small></button>`).join('')}</div>
+      <h3>Letters beside the notes</h3><div class="grid">${([['help', 'When I need help', 'Together with the key that lights up'], ['all', 'Always', 'On every note, except where you read at sight'], ['never', 'Never', 'Only the notes']] as const).map(([id, name, text]) => `<button class="choice" data-names="${id}" aria-pressed="${this.save.names === id}"><span>${name}</span><small>${text}</small></button>`).join('')}</div>
       <h3>While you play</h3><div class="grid">${([['auto', 'Drums that fit', 'Every piece brings its own beat. It starts with your first note, and grows with every phrase'], ['clicks', 'Plain clicks', 'One on every beat'], ['off', 'Nothing', 'Only you and the piano']] as const).map(([id, name, text]) => `<button class="choice" data-beat="${id}" aria-pressed="${this.save.beat === id}"><span>${name}</span><small>${text}</small></button>`).join('')}<button class="choice" data-along="band" aria-pressed="${this.save.band}"><span>Whole band while learning, ${this.save.band ? 'on' : 'off'}</span><small>Bass and chords that play along. You never play these yourself. Otherwise they wait for the show</small></button></div>`;
     if (this.tab === 'Sound') body = this.setup.soundHtml();
     if (this.tab === 'Instrument') body = this.setup.html();
@@ -1163,6 +1175,7 @@ export class Game implements Stage {
       this.save.beat = d.beat as BeatSetting;
       this.save.beats = {}; // a choice for the whole game goes for every piece
     }
+    else if (d.names) this.save.names = d.names as Names;
     else if (d.standard) this.save.standard = d.standard as StandardId;
     else if (d.forget) {
       if (!b.dataset.sure) {

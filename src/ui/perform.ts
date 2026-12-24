@@ -823,6 +823,11 @@ export class Performer {
     const drums = list.length && stage !== 'free' && stage !== 'guide' && !this.offer ? `<button data-act="metronome" title="Another beat">Beat: ${beatName(this.beat)}</button>` : '';
     el.innerHTML = `${list.join('')}${list.length && stage !== 'free' && stage !== 'guide' && !this.task.recital && !this.offer && !this.show ? speed : ''}${drums}${this.offer ? '' : b('stop', this.show ? 'Go on' : 'Leave')}`;
   }
+  /** Which notes on the page carry their letter. A page for sight reading keeps them to itself. */
+  private letters(hint: boolean): 'none' | 'now' | 'all' {
+    const { names } = this.hooks.save();
+    return names === 'never' || this.task.dark ? 'none' : names === 'all' && !this.task.sight ? 'all' : hint ? 'now' : 'none';
+  }
   /** Whether the wanted key lights up. Help fades as reading grows: later on, only after a miss. */
   private get helps(): boolean {
     const { task, stage } = this;
@@ -856,7 +861,7 @@ export class Performer {
     if (breathe) set('p-staff', `<div class="breath ${this.breath ? 'out' : ''}"><i></i></div>`);
     else if (free) set('p-staff', `<div class="breath ${this.waiting ? '' : 'out'}"><i></i></div>`);
     else if (task.kind === 'ear' || (task.memory && stage === 'play')) set('p-staff', `<div class="echoes" role="img" aria-label="Note ${i + 1} of ${steps.length}">${steps.map((_, k) => `<i class="${some && some[k] !== 'wait' ? { good: 'right', early: 'off', late: 'off', missed: 'missed', wait: '' }[some[k]!] : k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</div>`);
-    else set('p-staff', drawStaff(task.dark && !hint ? shown.map(({ fingers: _, lowFinger: __, ...s }) => s) : shown, i, `${esc(task.title)}, note ${i + 1} of ${steps.length}`, { meter: this.meter, flats: task.flats, ...(some && { marks: some }), words: stage === 'result' }));
+    else set('p-staff', drawStaff(task.dark && !hint ? shown.map(({ fingers: _, lowFinger: __, ...s }) => s) : shown, i, `${esc(task.title)}, note ${i + 1} of ${steps.length}`, { meter: this.meter, flats: task.flats, names: stage === 'result' ? 'none' : this.letters(hint), ...(some && { marks: some }), words: stage === 'result' }));
     // The same stretch of keys for the whole piece, so nothing jumps while playing.
     const every = this.steps.flatMap((s) => s.notes);
     const low = Math.min(...every) - (Math.min(...every) % 12);

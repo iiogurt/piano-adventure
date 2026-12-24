@@ -103,7 +103,7 @@ export class Setup {
   }
   change(t: EventTarget | null): void {
     if (t instanceof HTMLInputElement && t.dataset.sound) {
-      this.save.sound[t.dataset.sound as 'room' | 'music'] = Number(t.value);
+      this.save.sound[t.dataset.sound as 'room' | 'music' | 'nature'] = Number(t.value);
       this.audio.apply(this.save.sound);
     } else if (t instanceof HTMLInputElement && t.dataset.feature) this.save.features[t.dataset.feature as Feature] = t.checked;
     else if (t instanceof HTMLSelectElement && t.id === 'knobs') this.save.knobMode = this.mapper.knobMode = t.value as KnobMode;
@@ -124,10 +124,10 @@ export class Setup {
   }
   soundHtml(): string {
     const { sound } = this.save;
-    const slider = (id: 'room' | 'music', name: string, low: string, high: string) => `<label class="tick"><span>${name}<br><small>${low} to ${high}</small></span><input type="range" min="0" max="1" step="0.05" data-sound="${id}" value="${sound[id]}"></label>`;
+    const slider = (id: 'room' | 'music' | 'nature', name: string, low: string, high: string) => `<label class="tick"><span>${name}<br><small>${low} to ${high}</small></span><input type="range" min="0" max="1" step="0.05" data-sound="${id}" value="${sound[id]}"></label>`;
     return `<p>How should your piano sound? Pick one to hear it, or simply play while this page is open.</p>
     <div class="grid">${Object.entries(PIANOS).map(([id, p]) => `<button class="choice" data-piano="${id}" aria-pressed="${id === sound.piano}"><span>${p.name}</span><small>${p.text}</small></button>`).join('')}</div>
-    <div class="columns"><section class="stack"><h3>Around it</h3>${slider('room', 'Room', 'small and close', 'a great hall')}${slider('music', 'Background music', 'silent', 'full')}</section></div>`;
+    <div class="columns"><section class="stack"><h3>Around it</h3>${slider('room', 'Room', 'small and close', 'a great hall')}${slider('music', 'Background music', 'silent', 'full')}${slider('nature', 'Wind and rain', 'silent', 'full')}</section></div>`;
   }
   html(): string {
     const { save, teaching } = this;

@@ -180,6 +180,7 @@ export class AudioEngine {
     b.shimmer.gain.setTargetAtTime(v.shimmer ?? 0, t, 0.03);
     this.wet.gain.setTargetAtTime(sound.room, t, 0.05);
     this.musicLevel.gain.setTargetAtTime(sound.music * 1.3, t, 0.05);
+    this.outsideLevel = sound.nature;
   }
   /** 1 is full score, 0 leaves the player alone with the piano. */
   duck(level: number, seconds = 0.5): void {
@@ -359,6 +360,41 @@ export class AudioEngine {
     plan();
     this.clickTimer = setInterval(plan, 40);
   }
+
+  private outside: { rain: GainNode; wind: GainNode } | null = null;
+  /** Rain and wind, from 0 to 1. Soft noise without any pitch, and silence while somebody plays. */
+  nature(rain: number, wind: number): void {
+    if (!this.outside) {
+      if (rain + wind < 0.01) return;
+      const { ctx } = this;
+      // Long enough that nobody hears it come round.
+      const b = ctx.createBuffer(2, ctx.sampleRate * 7, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = b.getChannelData(c);
+        let low = 0;
+        for (let i = 0; i < d.length; i++) d[i] = (low += 0.22 * (Math.random() * 2 - 1 - low)) * 2.2;
+      }
+      const loop = (low: number, high: number) => {
+        const s = ctx.createBufferSource();
+        s.buffer = b;
+        s.loop = true;
+        const [lo, hi, g] = [ctx.createBiquadFilter(), ctx.createBiquadFilter(), ctx.createGain()];
+        lo.type = 'highpass';
+        lo.frequency.value = low;
+        hi.type = 'lowpass';
+        hi.frequency.value = high;
+        g.gain.value = 0;
+        s.connect(lo).connect(hi).connect(g).connect(this.tone);
+        s.start(0, Math.random() * 6);
+        return g;
+      };
+      this.outside = { rain: loop(700, 5200), wind: loop(90, 420) };
+    }
+    const t = this.ctx.currentTime;
+    this.outside.rain.gain.setTargetAtTime(0.11 * rain * this.outsideLevel, t, 0.5);
+    this.outside.wind.gain.setTargetAtTime(0.16 * wind * this.outsideLevel, t, 0.9);
+  }
+  private outsideLevel = 0.5;
 
   private hit(to: AudioNode, level: number, cutoff: number, length: number, t = this.ctx.currentTime): void {
     const s = this.ctx.createBufferSource();

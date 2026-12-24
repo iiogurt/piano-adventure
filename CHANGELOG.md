@@ -4,6 +4,23 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-24
+
+One finished place: the Sleeping Bridge comes alive, Ilo and Kit get more to do, and the notes are printed on paper.
+
+### Added
+
+- **The Sleeping Bridge moves.** Leaves sway, clouds drift, the falls run, and the golden strings in the sky swing when you play a note.
+- **Weather on the bridge**: sun, a breeze, mist and rain with rings on the stones, and now and then a rainbow. While the lanterns are dark, the bridge stays grey.
+- **Wind and rain to hear**, without any pitch, and silent while you learn a piece. Their volume is in Menu, Sound.
+- **Ilo plays when you play**, with both hands, everywhere in the game. Ilo is glad when you pass, and passes the time when nothing happens. Kit sways along and stretches.
+- **Letters beside the notes**, in Menu, Practice: when you need help, always, or never. Pages for reading at sight keep them to themselves.
+
+### Changed
+
+- Music is dark ink on light paper, and short phrases are drawn larger. The keyboard on screen is taller, and the key to play carries its letter.
+- In a fight, everybody moves up while the page is open, so it no longer hides them.
+
 ## [0.19.0] - 2026-12-24
 
 A rival: Lark, who plays everything too fast, and turns up in every chapter.

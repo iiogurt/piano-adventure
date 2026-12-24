@@ -5,7 +5,7 @@
 | Scenes and characters in `public/art`, and `docs/mockups` | Generated with Muse Image 2 and video models through Suno, December 2026 | Check the plan's terms for commercial use before release. Treat as concept art, to be replaced or painted over |
 | First Light Valley, Belfry Wood, Twin Peaks, The Glass Tide, Vesper's Palace and Lark: their places, people, creatures and ending pictures | Drawn with Nano Banana 3 through Magnific, December 2026 | As above |
 | Walking villagers, `public/art/sprites/*-walk.webp` | Drawn with Nano Banana 3 and animated with Seedance 2.0 Mini through Magnific, December 2026 | As above |
-| Moving creatures, `public/art/sprites/*-moves.webp` | Animated from the drawings above with Kling 2.5 through Magnific, December 2026 | As above |
+| Moving creatures, and Ilo and Kit playing, resting and cheering, `public/art/sprites/*-moves.webp`, `ilo-*.webp`, `kit-*.webp` | Animated from the drawings above with Kling 2.5 through Magnific, December 2026 | As above |
 | Ode to Joy | Ludwig van Beethoven, Symphony No. 9 | Public domain |
 | Largo | Antonín Dvořák, Symphony No. 9 | Public domain |
 | Twinkle, Twinkle, Little Star (Ah! vous dirai-je, maman), Au clair de la lune, Lightly Row, When the Saints Go Marching In, Frère Jacques | Traditional | Public domain |

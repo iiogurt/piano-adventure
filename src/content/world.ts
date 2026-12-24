@@ -43,6 +43,8 @@ export interface SceneDef {
   sea?: { after: string; poly: Poly };
   /** The same place in another light, once a flag is set. */
   later?: { after: string; art: string };
+  /** The picture that says what moves in the painting, and the flag after which the sun comes out there. */
+  life?: { pic: string; awake: string };
   /** Painted things that hide a figure standing behind them, traced closely, each in as many parts as it takes. */
   fronts: { polys: Poly[]; base: number }[];
   /** Height of an adult at a given y. */
@@ -172,7 +174,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     exits: [{ x: 0, y: 1000, w: 90, h: 168, to: 'village', at: [1030, 430], label: "To Millwright's Reach" }],
   },
   bridge: {
-    id: 'bridge', isle: 'reach', name: 'The Sleeping Bridge', art: 'bridge', cue: 'bridge', arena: [1040, 745],
+    id: 'bridge', isle: 'reach', name: 'The Sleeping Bridge', art: 'bridge', life: { pic: 'bridge-life', awake: 'lanterns' }, cue: 'bridge', arena: [1040, 745],
     floor: [[0, 325], [180, 322], [350, 360], [560, 405], [622, 440], [660, 465], [740, 475], [900, 480], [1000, 458], [1030, 490], [1010, 565], [960, 600], [1030, 655], [1160, 672], [1275, 645], [1300, 580], [1240, 510], [1225, 445], [1330, 420], [1440, 440], [1510, 510], [1490, 570], [1540, 635], [1700, 650], [1790, 685], [1900, 675], [2064, 690], [2064, 890], [1985, 900], [1890, 800], [1850, 765], [1720, 735], [1560, 730], [1450, 700], [1360, 750], [1260, 800], [1240, 880], [960, 880], [780, 845], [600, 795], [440, 705], [620, 625], [760, 600], [760, 562], [650, 540], [600, 500], [340, 485], [170, 450], [0, 408]],
     blocks: [],
     fronts: [

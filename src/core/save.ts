@@ -9,6 +9,8 @@ import { newRpg, parseRpg, type Rpg } from './rpg';
 import { newSkills, SKILLS, type SkillLevels } from './skills';
 import { DEFAULT_TOUCH, type TouchRange } from './touch';
 
+export const NAMES = ['help', 'all', 'never'] as const;
+export type Names = (typeof NAMES)[number];
 export const MAX_ZOOM = 1.7;
 export interface Save {
   version: 1;
@@ -31,6 +33,8 @@ export interface Save {
   beat: BeatSetting;
   /** What the player chose instead for single pieces, by title. */
   beats: Record<string, BeatChoice>;
+  /** Which notes on the page carry their letter. `help` shows it together with the lit key. */
+  names: Names;
   /** The whole band while learning too. Otherwise it waits for the show. */
   band: boolean;
   /** Songs the player brought along. */
@@ -53,7 +57,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 
 export function newSave(): Save {
   const p = profileById('computer');
-  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', beat: 'auto', beats: {}, band: false, own: [], first: [], daily: newDaily(), rpg: newRpg() };
+  return { version: 1, profileId: p.id, features: { ...p.features }, learned: {}, knobMode: 'absolute', touch: { ...DEFAULT_TOUCH }, sound: { ...DEFAULT_SOUND }, zoom: 1.05, skills: newSkills(), finished: {}, stars: {}, standard: 'normal', beat: 'auto', beats: {}, names: 'help', band: false, own: [], first: [], daily: newDaily(), rpg: newRpg() };
 }
 
 /** Reads a save defensively: a damaged field falls back to its default, the rest is kept. */
@@ -80,9 +84,10 @@ export function parseSave(text: string | null): Save {
     if (softMax < loudMin) save.touch = { softMax, loudMin };
   }
   if (isObj(raw.sound)) {
-    const { piano, room, music } = raw.sound;
-    save.sound = { piano: typeof piano === 'string' && Object.hasOwn(PIANOS, piano) ? (piano as PianoId) : DEFAULT_SOUND.piano, room: num(room, 0, 1, DEFAULT_SOUND.room), music: num(music, 0, 1, DEFAULT_SOUND.music) };
+    const { piano, room, music, nature } = raw.sound;
+    save.sound = { piano: typeof piano === 'string' && Object.hasOwn(PIANOS, piano) ? (piano as PianoId) : DEFAULT_SOUND.piano, room: num(room, 0, 1, DEFAULT_SOUND.room), music: num(music, 0, 1, DEFAULT_SOUND.music), nature: num(nature, 0, 1, DEFAULT_SOUND.nature) };
   }
+  if (NAMES.includes(raw.names as Names)) save.names = raw.names as Names;
   save.zoom = num(raw.zoom, 1, MAX_ZOOM, save.zoom);
   if (isObj(raw.skills)) for (const s of SKILLS) save.skills[s] = num(raw.skills[s], 0, 1, 0);
   if (isObj(raw.finished)) for (const [k, v] of Object.entries(raw.finished)) save.finished[k] = num(v, 0, 1e6, 0);

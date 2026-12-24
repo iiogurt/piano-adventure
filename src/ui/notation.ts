@@ -8,6 +8,10 @@ const BLACK = new Set([1, 3, 6, 8, 10]);
 /** Diatonic steps above the bottom line of the treble staff (E4). */
 export const staffStep = (midi: number, flats = false): number => (flats ? FLAT : LETTER)[midi % 12]! + 7 * Math.floor(midi / 12) - E4;
 
+const SHARPS = ['C', 'C\u266F', 'D', 'D\u266F', 'E', 'F', 'F\u266F', 'G', 'G\u266F', 'A', 'A\u266F', 'B'];
+const FLATS = ['C', 'D\u266D', 'D', 'E\u266D', 'E', 'F', 'G\u266D', 'G', 'A\u266D', 'A', 'B\u266D', 'B'];
+export const letterOf = (midi: number, flats = false): string => (flats ? FLATS : SHARPS)[midi % 12]!;
+
 /** From the bottom line of the treble staff (E4) down to the bottom line of the bass staff (G2). */
 const TO_BASS = 12;
 const SP = 15;
@@ -16,9 +20,8 @@ const SP = 15;
  * Draws the music. One hand gets one staff, treble or bass. Two hands get both, joined.
  * The current step glows, played steps change colour.
  */
-export function drawStaff(steps: Step[], index: number, label: string, { meter = 4, marks, words = false, flats = false }: { meter?: number; /** How each step went, for playing in time. */ marks?: Mark[]; /** Says early, late or missed under the note. */ words?: boolean; /** Black keys are written as flats. */ flats?: boolean } = {}): string {
+export function drawStaff(steps: Step[], index: number, label: string, { meter = 4, marks, words = false, flats = false, names = 'none' }: { /** Which notes carry their letter. */ names?: 'none' | 'now' | 'all'; meter?: number; /** How each step went, for playing in time. */ marks?: Mark[]; /** Says early, late or missed under the note. */ words?: boolean; /** Black keys are written as flats. */ flats?: boolean } = {}): string {
   const sp = SP;
-  const w = 1000;
   const taught = steps.some((s) => s.hand);
   const low = steps.some((s) => s.hand === 'left' || s.hand === 'both');
   const high = !taught || steps.some((s) => s.hand !== 'left');
@@ -27,17 +30,11 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
   const shift = taught ? 0 : lowest < 57 ? 12 * Math.ceil((60 - lowest) / 12) : lowest > 79 ? -12 * Math.floor((lowest - 60) / 12) : 0;
   const top = 50;
   /** Chords in the left hand reach higher, so the staffs move apart. */
-  const room = steps.some((s) => lowsOf(s).length > 1) ? 22 : 0;
+  const extra = names === 'none' ? 0 : 20;
+  const room = (steps.some((s) => lowsOf(s).length > 1) ? 22 : 0) + extra;
   const under = high && low ? 168 + room : top; // top line of the lower staff
   const staffs = [...(high ? [{ top, bass: false }] : []), ...(low ? [{ top: under, bass: true }] : [])];
   const out: string[] = [];
-  for (const s of staffs) {
-    for (let i = 0; i < 5; i++) out.push(`<path class="line" d="M0 ${s.top + i * sp}H${w}"/>`);
-    out.push(s.bass ? `<text class="clef" x="6" y="${s.top + 3.6 * sp}">&#119074;</text>` : `<text class="clef" x="6" y="${s.top + 4 * sp}">&#119070;</text>`);
-    out.push(`<text class="meter" x="76" y="${s.top + 2 * sp - 2}">${meter}</text><text class="meter" x="76" y="${s.top + 4 * sp - 2}">4</text>`);
-  }
-  if (shift) out.push(`<text class="finger" x="26" y="${shift > 0 ? top + 4 * sp + 40 : top - 26}">${Math.abs(shift) > 12 ? 15 : 8}</text>`);
-  if (staffs.length > 1) out.push(`<path class="bar" d="M1 ${top}V${under + 4 * sp}"/>`);
   let beats = 0;
   const width = (b: number) => b ** 0.62;
   let units = 0;
@@ -46,6 +43,15 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
     beats += s.beats;
     if (beats % meter === 0 && i < steps.length - 1) units += 0.45;
   });
+  /** A short phrase is drawn larger instead of leaving the page half empty. */
+  const w = Math.round(Math.min(1000, Math.max(staffs.length > 1 ? 900 : 560, 125 + units * 74)));
+  for (const s of staffs) {
+    for (let i = 0; i < 5; i++) out.push(`<path class="line" d="M0 ${s.top + i * sp}H${w}"/>`);
+    out.push(s.bass ? `<text class="clef" x="6" y="${s.top + 3.6 * sp}">&#119074;</text>` : `<text class="clef" x="6" y="${s.top + 4 * sp}">&#119070;</text>`);
+    out.push(`<text class="meter" x="76" y="${s.top + 2 * sp - 2}">${meter}</text><text class="meter" x="76" y="${s.top + 4 * sp - 2}">4</text>`);
+  }
+  if (shift) out.push(`<text class="finger" x="26" y="${shift > 0 ? top + 4 * sp + 40 : top - 26}">${Math.abs(shift) > 12 ? 15 : 8}</text>`);
+  if (staffs.length > 1) out.push(`<path class="bar" d="M1 ${top}V${under + 4 * sp}"/>`);
   const u = (w - 125) / units;
   let x = 112;
   beats = 0;
@@ -83,9 +89,14 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
       if (long === 0.5) out.push(`<path class="stem" d="M${sx} ${tip}q2 ${up ? 9 : -9} 11 ${up ? 15 : -15}q5 ${up ? 6 : -6} 1 ${up ? 14 : -14}"/>`);
     }
     if (s.join === 'short') out.push(`<circle class="full" cx="${cx}" cy="${up ? y(lo) + sp * 0.95 : y(hi) - sp * 0.95}" r="3.2"/>`);
+    const row = bottom + extra + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1);
+    if (names === 'all' || (names === 'now' && i === index)) {
+      const says = notes.map((n) => letterOf(n, flats)).join(' ');
+      out.push(`<text class="letter" x="${cx}" y="${up ? y(lo) + sp * (s.join === 'short' ? 2.3 : 1.75) : y(hi) - sp * (s.join === 'short' ? 1.5 : 0.95)}">${says}</text>`);
+    }
     const mark = words ? marks?.[i] : undefined;
-    if (mark && mark !== 'good' && mark !== 'wait') out.push(`<text class="finger" x="${cx}" y="${bottom + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1)}">${mark}</text>`);
-    else if (finger) out.push(`<text class="finger" x="${cx}" y="${bottom + sp * (steps.some((o) => o.join === 'short') ? 3.6 : 3.1)}">${finger}</text>`);
+    if (mark && mark !== 'good' && mark !== 'wait') out.push(`<text class="finger" x="${cx}" y="${row}">${mark}</text>`);
+    else if (finger) out.push(`<text class="finger" x="${cx}" y="${row}">${finger}</text>`);
   };
   /** A staff that waits for a whole bar shows a rest, as printed music does. */
   let bar = { from: x, used: new Set<boolean>() };
@@ -94,7 +105,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
   };
   /** Where the pedal went down, drawn as a line that closes at the next change. */
   let foot: number | null = null;
-  const floor = staffs.at(-1)!.top + 4 * sp + sp * 4.1;
+  const floor = staffs.at(-1)!.top + 4 * sp + extra + sp * 4.1;
   const pedal = (a: number, b: number) => `<path class="pedal" d="M${a} ${floor - 8}V${floor}H${b}V${floor - 8}"/>`;
   steps.forEach((s, i) => {
     const cx = x + u * 0.28;
@@ -153,7 +164,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
     }
   });
   if (foot !== null) out.push(pedal(foot, x - u * 0.1));
-  return `<svg class="${staffs.length > 1 ? 'grand' : ''}" viewBox="0 0 ${w} ${(staffs.length > 1 ? 290 + room : 172) + (foot !== null ? 10 : 0)}" role="img" aria-label="${label}">${out.join('')}<path id="p-head" class="head" d="M0 ${top - 14}V${staffs.at(-1)!.top + 4 * sp + 14}" visibility="hidden"/></svg>`;
+  return `<svg class="paper${staffs.length > 1 ? ' grand' : ''}" viewBox="-20 0 ${w + 40} ${(staffs.length > 1 ? 290 + room + extra : 172 + extra) + (foot !== null ? 10 : 0)}" role="img" aria-label="${label}">${out.join('')}<path id="p-head" class="head" d="M0 ${top - 14}V${staffs.at(-1)!.top + 4 * sp + 14}" visibility="hidden"/></svg>`;
 }
 
 /** Draws the part of the keyboard in use, with the wanted and held keys marked. Keys for the `left` hand have their own colour. */
@@ -165,10 +176,12 @@ export function drawKeys(low: number, high: number, wanted: number[], held: Set<
   for (let n = low; n <= high; n++) if (!BLACK.has(n % 12)) whites.push(n);
   const kw = 1000 / whites.length;
   const cls = (n: number) => (held.has(n) ? (right?.has(n) ? ' held right' : ' held') : wanted.includes(n) ? ` wanted${left.has(n) ? ' left' : ''}` : notes?.done.has(n) ? ' found' : '');
-  const size = Math.min(notes ? 30 : 20, kw * (notes ? 0.9 : 0.62));
-  const name = (n: number) => (notes ? notes.labels.get(n) : n % 12 === 0 ? `C${n / 12 - 1}` : undefined);
-  const w = whites.map((n, i) => `<rect class="white${cls(n)}" x="${i * kw + 1}" y="0" width="${kw - 2}" height="150" rx="6"/>${name(n) ? `<text class="keyname" style="font-size:${size}px" x="${(i + 0.5) * kw}" y="138">${name(n)}</text>` : ''}`);
+  /** Few keys are drawn longer, as they would look from nearer. */
+  const tall = notes || whites.length > 11 ? 150 : 225;
+  const size = (n: number) => Math.min(notes ? 30 : wanted.includes(n) ? 42 : 24, kw * (notes ? 0.9 : 0.62));
+  const name = (n: number) => (notes ? notes.labels.get(n) : wanted.includes(n) ? letterOf(n) : n % 12 === 0 ? `C${n / 12 - 1}` : undefined);
+  const w = whites.map((n, i) => `<rect class="white${cls(n)}" x="${i * kw + 1}" y="0" width="${kw - 2}" height="${tall}" rx="6"/>${name(n) ? `<text class="keyname" style="font-size:${size(n)}px" x="${(i + 0.5) * kw}" y="${tall - 13}">${name(n)}</text>` : ''}`);
   const b = whites.flatMap((n, i) =>
-    BLACK.has((n + 1) % 12) && n < high ? [`<rect class="black${cls(n + 1)}" x="${(i + 1) * kw - kw * 0.29}" y="0" width="${kw * 0.58}" height="92" rx="4"/>`] : []);
-  return `<svg viewBox="0 0 1000 150" aria-hidden="true">${w.join('')}${b.join('')}</svg>`;
+    BLACK.has((n + 1) % 12) && n < high ? [`<rect class="black${cls(n + 1)}" x="${(i + 1) * kw - kw * 0.29}" y="0" width="${kw * 0.58}" height="${tall * 0.61}" rx="4"/>`] : []);
+  return `<svg viewBox="0 0 1000 ${tall}" aria-hidden="true">${w.join('')}${b.join('')}</svg>`;
 }

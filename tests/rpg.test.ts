@@ -398,7 +398,7 @@ describe('the score', () => {
     expect(mix('battle', 0, 0.9, 0)[2]).toBeGreaterThan(0);
   });
   it('keeps the chosen sound, and repairs a damaged one', () => {
-    expect(parseSave('{"sound":{"piano":"felt","room":0.2,"music":0}}').sound).toEqual({ piano: 'felt', room: 0.2, music: 0 });
+    expect(parseSave('{"sound":{"piano":"felt","room":0.2,"music":0}}').sound).toEqual({ piano: 'felt', room: 0.2, music: 0, nature: 0.5 });
     expect(parseSave('{"sound":{"piano":"toString","room":9,"music":"loud"}}').sound).toEqual({ ...DEFAULT_SOUND, room: 1 });
     expect(parseSave('{}').sound).toEqual(DEFAULT_SOUND);
   });

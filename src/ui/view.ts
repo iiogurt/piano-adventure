@@ -1,12 +1,16 @@
-import type { Actor, SceneDef } from '../content/world';
-import type { Poly, Pt } from '../core/nav';
+import { SCENES, type Actor, type SceneDef } from '../content/world';
+import { inside, type Poly, type Pt } from '../core/nav';
+import { Weather } from '../core/weather';
+import { Living } from './living';
 import type { ItemId } from '../core/rpg';
 import { GAITS } from '../content/gaits';
 import { FACES } from '../content/rigs';
 import { MOVES } from '../content/moves';
 import { Mover } from '../core/moves';
+import { ILO_FILMS, KIT_FILMS } from '../content/films';
+import { Player, type Deed } from '../core/film';
 import { Puppets } from './puppet';
-import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
+import { GROUND, ILO, KIT, rowOf, turn, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
@@ -76,6 +80,27 @@ export class WorldView {
   coat: ItemId | null = null;
   /** 0 is silent and grey, 1 is fully awake. */
   colour = 1;
+  /** The sky over a place that has one. */
+  weather = new Weather(true);
+  private living = new Living(W, H);
+  /** The small pictures that say what moves in a painting. */
+  private life = new Map<string, HTMLImageElement>();
+  /** The living picture is ready for this frame. */
+  private alive = false;
+  /** Falls from 1 to 0 after a note, while its light runs through the strings. */
+  private pulse = 0;
+  /** What Ilo and Kit do while they stand. */
+  private deeds = { ilo: new Player(ILO_FILMS), kit: new Player(KIT_FILMS) };
+  /** Seconds since the last note, and since Ilo last had anything to do. */
+  private silent = 99;
+  private idle = 0;
+  private cheers = 0;
+  private turnIn = 0;
+  /** Where Ilo looked before starting to play. */
+  private before: Dir | null = null;
+  /** Nothing is going on, so Ilo and Kit may pass the time. */
+  waiting = false;
+  private drops: { x: number; y: number; age: number; ring: boolean }[] = [];
   private shown = 1;
   millTurns = false;
   /** The bridge between the peaks has its middle back. */
@@ -120,8 +145,11 @@ export class WorldView {
         g.fillRect(0, 0, W, H);
         this.grey.set(s, c);
       }),
+      ...Object.values(SCENES).filter((s) => s.life).map(async (s) => this.life.set(s.art, await image(`./art/${s.life!.pic}.webp`))),
       ...Object.keys(FACES).map(async (s) => this.faces.set(s, await image(`./art/portraits/${s}.webp`))),
       ...Object.keys(GAITS).map(async (s) => this.pics.set(`${s} walk`, await image(`./art/sprites/${s}-walk.webp`))),
+      ...Object.keys(ILO_FILMS).map(async (s) => this.pics.set(`ilo ${s}`, await image(`./art/sprites/ilo-${s}.webp`))),
+      ...Object.keys(KIT_FILMS).map(async (s) => this.pics.set(`kit ${s}`, await image(`./art/sprites/kit-${s}.webp`))),
       ...SPRITES.map(async (s) => this.pics.set(s, await image(`./art/sprites/${s}.webp`))),
     ]);
   }
@@ -156,6 +184,8 @@ export class WorldView {
     this.puppets.tick(dt);
     this.stir = Math.max(0, this.stir - dt * 0.5);
     this.animate(dt);
+    this.breathe(dt);
+    this.act(dt);
     const dpr = canvas.width / innerWidth;
     if (this.battle) this.drawBattle(dpr, dt);
     else this.drawWorld(dpr, dt);
@@ -167,6 +197,80 @@ export class WorldView {
     g.fillRect(0, 0, canvas.width, canvas.height);
   }
 
+  /** Lets the painting live: weather, wind and light. */
+  private breathe(dt: number): void {
+    this.pulse = Math.max(0, this.pulse - dt * 0.55);
+    const life = this.life.get(this.painting);
+    if (!life || this.calm) {
+      this.alive = false;
+      return;
+    }
+    this.weather.tick(dt);
+    this.alive = this.living.paint(this.art.get(this.painting)!, life, dt, this.t, this.shown, this.pulse, this.weather.now, this.weather.bow);
+  }
+  /** Ilo plays while the player plays, is glad when it went well, and passes the time when nothing happens. */
+  private act(dt: number): void {
+    const { hero, kit, battle } = this;
+    this.silent += dt;
+    this.cheers = Math.max(0, this.cheers - dt);
+    this.idle = this.waiting && !hero.moving && !battle && this.silent > 3 ? this.idle + dt : 0;
+    if (this.calm) return;
+    const plays = this.silent < 2.4;
+    let ilo: Deed | null = this.cheers > 0 ? 'cheer' : plays ? 'play' : this.idle > 9 ? 'rest' : null;
+    let fox: Deed | null = this.hushed ? null : plays || this.cheers > 0 ? 'sway' : this.idle > 15 ? 'rest' : null;
+    if (this.idle > 21) this.idle = 0;
+    if (!battle) {
+      if (hero.moving) this.deeds.ilo.stop();
+      if (kit.moving) this.deeds.kit.stop();
+      // The films show them from the front, a little to one side. First they turn that way.
+      this.turnIn -= dt;
+      const step = this.turnIn <= 0;
+      if (step) this.turnIn = 0.07;
+      // Whoever listens must not hide the hands, so Ilo plays towards the open side.
+      const beside = this.actors.find((a) => a.sprite && Math.abs(a.at[0] - hero.x) < 170 && Math.abs(a.at[1] - hero.y) < 90);
+      if (hero.moving) this.before = null;
+      else if (!ilo && !this.deeds.ilo.shown && this.before !== null) {
+        if (step) hero.dir = turn(hero.dir, this.before);
+        if (hero.dir === this.before) this.before = null;
+      }
+      const ready = (f: Figure): boolean => {
+        const side: Dir = f === hero && beside ? (beside.at[0] > hero.x ? 7 : 1) : f.dir > 4 ? 7 : 1;
+        if (f === hero && f.dir !== side) this.before ??= f.dir;
+        if (f.dir === side) return !f.moving;
+        if (step && !f.moving) f.dir = turn(f.dir, side);
+        return false;
+      };
+      if (ilo && !ready(hero)) ilo = null;
+      if (fox && !ready(kit)) fox = null;
+    }
+    this.deeds.ilo.tick(dt, ilo);
+    this.deeds.kit.tick(dt, fox);
+  }
+  /** Draws what a figure does, over the standing drawing until it has taken over. */
+  private doing(who: 'ilo' | 'kit', gait: Gait, x: number, y: number, h: number, flip: boolean): void {
+    const s = this.deeds[who].shown;
+    if (!s) return;
+    const { g } = this;
+    const { film } = s;
+    const name = `${who} ${this.deeds[who].deed!}`;
+    const pic = who === 'ilo' && this.coat ? this.dyed(this.coat, name) : this.pics.get(name)!;
+    const k = h / gait.tall;
+    const cell = (i: number) => g.drawImage(pic, (i % film.cols) * film.w, Math.floor(i / film.cols) * film.h, film.w, film.h, -film.x, -film.foot, film.w, film.h);
+    g.save();
+    g.translate(x, y);
+    g.scale(flip ? -k : k, k);
+    g.globalAlpha *= this.deeds[who].mix;
+    cell(s.from);
+    if (s.mix > 0.02) {
+      g.globalAlpha *= s.mix;
+      cell(s.to);
+    }
+    g.restore();
+  }
+  /** Whether this place has weather, and a picture that can show it. */
+  get outside(): boolean {
+    return this.alive;
+  }
   /** The creature opposite does what only it does. */
   gesture(): void {
     const id = this.battle?.sprite;
@@ -274,6 +378,10 @@ export class WorldView {
   }
   private backdrop(): void {
     const { g } = this;
+    if (this.alive) {
+      g.drawImage(this.living.canvas, 0, 0, W, H);
+      return;
+    }
     g.drawImage(this.art.get(this.painting)!, 0, 0, W, H);
     if (this.bridged && this.scene.id === 'span') this.planks();
     if (this.flows) this.water();
@@ -396,7 +504,8 @@ export class WorldView {
     ];
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
     this.lights();
-    this.weather(dt, this.cam.x - vw, this.cam.y - vh, vw * 2, vh * 2);
+    this.rain(dt, this.cam.x - vw, this.cam.y - vh, vw * 2, vh * 2);
+    this.drift(dt, this.cam.x - vw, this.cam.y - vh, vw * 2, vh * 2);
     for (const a of this.actors) {
       let top = a.at[1] - (a.sprite ? this.height(a) + (a.float ? 40 : 0) : 60) - 16;
       // A name must not cover Ilo standing right behind.
@@ -459,7 +568,8 @@ export class WorldView {
   }
   private ilo(x: number, y: number, h: number, f: Figure): void {
     this.shadow(x, y, h * 0.27);
-    this.walker(this.coat ? this.dyed(this.coat) : this.pics.get('ilo')!, ILO, x, y, h, f);
+    if (this.deeds.ilo.mix < 1) this.walker(this.coat ? this.dyed(this.coat) : this.pics.get('ilo')!, ILO, x, y, h, f);
+    this.doing('ilo', ILO, x, y, h, f.dir > 4);
   }
   private fox(x: number, y: number, h: number, f: Figure, glow = 0.3): void {
     const { g } = this;
@@ -475,7 +585,8 @@ export class WorldView {
     g.restore();
     g.save();
     if (this.hushed) g.filter = 'saturate(.35) brightness(.8)';
-    this.walker(this.pics.get('kit')!, KIT, x, y, h, f);
+    if (this.deeds.kit.mix < 1) this.walker(this.pics.get('kit')!, KIT, x, y, h, f);
+    this.doing('kit', KIT, x, y, h, f.dir > 4);
     g.restore();
   }
   private actor(a: Actor): void {
@@ -545,9 +656,46 @@ export class WorldView {
     g.fillText('\u266A', x, y + lift);
   }
 
-  private weather(dt: number, x: number, y: number, w: number, h: number): void {
+  /** Falling drops, and the small rings they leave on the stones. */
+  private rain(dt: number, x: number, y: number, w: number, h: number): void {
     const { g } = this;
-    const want = this.calm ? 0 : 46;
+    const { rain, wind } = this.weather.now;
+    if (!this.alive || (rain < 0.03 && !this.drops.length)) return;
+    const lean = -0.1 - 0.16 * wind;
+    if (rain >= 0.03) {
+      for (let n = rain * dt * 700 * ((w * h) / (W * H)); n > Math.random(); n--) this.drops.push({ x: x + Math.random() * w * 1.2, y: y + Math.random() * h, age: 0, ring: Math.random() < 0.55 });
+      if (this.drops.length > 600) this.drops.splice(0, this.drops.length - 600);
+    }
+    this.drops = this.drops.filter((d) => (d.age += dt) < (d.ring ? 0.62 : 0.26));
+    g.save();
+    g.lineCap = 'round';
+    for (const d of this.drops) {
+      if (d.age < 0.26) {
+        // Each one ends exactly where its ring opens.
+        const up = (0.26 - d.age) * 1500;
+        g.globalAlpha = 0.34;
+        g.strokeStyle = '#dcebf2';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(d.x - up * lean, d.y - up);
+        g.lineTo(d.x - (up + 46) * lean, d.y - up - 46);
+        g.stroke();
+      } else if (inside(this.scene.floor, d.x, d.y)) {
+        const k = (d.age - 0.26) / 0.36;
+        g.globalAlpha = 0.5 * (1 - k);
+        g.strokeStyle = '#e8f4f8';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.ellipse(d.x, d.y, 2 + 11 * k, (2 + 11 * k) * GROUND * 0.7, 0, 0, 7);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+  private drift(dt: number, x: number, y: number, w: number, h: number): void {
+    const { g } = this;
+    const gust = this.alive ? this.weather.now.wind : 0.3;
+    const want = this.calm ? 0 : Math.round(34 + 40 * gust);
     const drifting = this.motes.filter((m) => m.kind === 'petal' || m.kind === 'dust').length;
     if (drifting < want) {
       const petal = Math.random() < 0.25 + 0.4 * this.shown;
@@ -555,7 +703,7 @@ export class WorldView {
     }
     this.motes = this.motes.filter((m) => (m.age += dt) < m.life);
     for (const m of this.motes) {
-      m.x += (m.vx + Math.sin(this.t * 1.3 + m.size * 9) * 14) * dt;
+      m.x += (m.vx * (m.kind === 'petal' ? 0.4 + 2 * gust : 1) + Math.sin(this.t * 1.3 + m.size * 9) * 14) * dt;
       m.y += m.vy * dt;
       const a = Math.min(1, m.age * 2, (m.life - m.age) * 0.9);
       if (m.kind === 'note') {
@@ -646,6 +794,8 @@ export class WorldView {
     const { g } = this;
     const b = this.battle!;
     b.wobble = Math.max(0, b.wobble - dt * 1.6);
+    // Everybody moves up a little while the page with the notes is open.
+    this.lift += (this.covered - this.lift) * (1 - Math.exp(-dt * 3.2));
     b.glow = Math.max(0, b.glow - dt * 0.9);
     b.turn = Math.max(0, b.turn - dt * 0.55);
     this.shield += ((b.guard ? 1 : 0) - this.shield) * Math.min(1, dt * 5);
@@ -717,11 +867,23 @@ export class WorldView {
       g.globalCompositeOperation = 'source-over';
     }
     this.lights();
-    this.weather(dt, left, fy - vh / 2, vw, vh);
+    this.rain(dt, left, fy - vh / 2, vw, vh);
+    this.drift(dt, left, fy - vh / 2, vw, vh);
+  }
+  /** Something went well. */
+  cheer(): void {
+    this.cheers = 1.2;
+    this.silent = 99;
+  }
+  /** Somebody played a note. */
+  hear(): void {
+    this.silent = this.cheers = 0;
+    this.puppets.hear();
+    this.pulse = 1;
   }
   /** Notes float from Ilo during an encounter or a piece. */
   sing(): void {
-    this.puppets.hear();
+    this.hear();
     if (!this.battle) return this.burst(this.hero.x, this.hero.y - this.scene.tall(this.hero.y), 'note');
     const { vw, vh, fx, fy } = this.stage();
     this.burst(fx - vw * (0.22 + Math.random() * 0.1), fy - vh * 0.12, 'note');
@@ -734,7 +896,7 @@ export class WorldView {
     const [ax, ay] = this.scene.arena;
     const fx = Math.min(W - vw / 2 - 14, Math.max(vw / 2 + 14, giant ? 1240 : ax));
     // Both sides stand a little below the middle of the picture, on the line of the arena.
-    const fy = giant ? vh / 2 + 70 : Math.min(H - vh / 2 - 4, Math.max(vh / 2 + 4, ay - vh * (innerWidth < 760 ? 0 : 0.08)));
+    const fy = giant ? vh / 2 + 70 : Math.min(H - vh / 2 - 4, Math.max(vh / 2 + 4, ay - vh * (innerWidth < 760 ? 0 : 0.08) + vh * 0.3 * this.lift));
     return { s, vw, vh, fx, fy };
   }
 
@@ -754,10 +916,10 @@ export class WorldView {
     return c;
   }
   /** Repaints the teal of the coat and leaves skin, brass and leather alone. */
-  private dyed(coat: ItemId): HTMLCanvasElement {
-    const done = this.coats.get(coat);
+  private dyed(coat: ItemId, name = 'ilo'): HTMLCanvasElement {
+    const done = this.coats.get(`${coat} ${name}`);
     if (done) return done;
-    const src = this.pics.get('ilo') as HTMLImageElement;
+    const src = this.pics.get(name) as HTMLImageElement;
     const c = sheet(src.width, src.height);
     const g = c.getContext('2d', { willReadFrequently: true })!;
     g.drawImage(src, 0, 0);
@@ -778,7 +940,7 @@ export class WorldView {
       p[i + 2] = lo + (hi - lo) * b1;
     }
     g.putImageData(d, 0, 0);
-    this.coats.set(coat, c);
+    this.coats.set(`${coat} ${name}`, c);
     return c;
   }
 }

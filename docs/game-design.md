@@ -257,6 +257,7 @@ No paid boosts, lives, energy or random rewards.
 - **One theme, seven clothes.** Vesper's theme is hidden in each isle. By the end you can play it yourself.
 - **Instruments by isle**: 1 solo piano and harp, 2 wood, clocks and plucked strings, 3 breath and glass, 4 bells and choir, 5 string quartet, 6 marimba and synthesiser, 7 full orchestra.
 - **Piano**: a sampled concert grand with several strengths, release sounds and pedal resonance.
+- **Weather has no pitch**, and falls silent while a piece is learned.
 - **Mistakes in tune.** Wrong notes sound as they are, so the ear learns, but the orchestra never flinches.
 - **Delay** from key to sound is measured on real machines, with a goal under 15 ms.
 - **Music sources**: original themes and public domain pieces only.
@@ -268,6 +269,9 @@ Look A, Overgrown dawn, is chosen from the [mockups](mockups/README.md).
 - Notation and keys sit in the lower third, readable from about 1 metre.
 - Notes use shape and position first, colour second.
 - Colour returns to the world as you play. That is the progress bar.
+- Music is printed on light paper, and a short phrase is drawn larger. Letters beside the notes follow the player's choice: with help, always or never.
+- A place can be a **living painting**: one still picture and a second one that says what is leaf, cloud, water, string and ground. The Sleeping Bridge is the first. Its weather follows the story, and turns by chance.
+- Ilo plays whenever the player plays. The world answers a note, never the other way round.
 - Help on screen fades as you improve: lit keys, then finger numbers, then notation only.
 
 ## Controllers

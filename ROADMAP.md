@@ -113,21 +113,27 @@ Prove that real playing can drive an encounter.
 
 **Check:** five complete beginners, with no help, play a five-note tune with a relaxed hand and come back the next day. *Not done yet.*
 
-## 0.19 A rival (this version)
+## 0.19 A rival (done)
 
 - Lark, who comes back in every chapter, and duels that trade a song line by line over one groove.
 - A story of her own, from racing to playing together.
 
 **Check:** a beginner who has passed a song can win against her at the first or second try, and one who loses wants to play again. *Not done yet.*
 
-## 0.20 One finished place
+## 0.20 One finished place (this version)
 
-- The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
+- The Sleeping Bridge as a living painting, with weather.
+- More movements for Ilo and Kit: playing, resting, being glad.
+- Notes on paper and larger keys, readable from the piano bench.
+
+**Check:** it looks like the mockup while running at 60 frames a second on a real computer. *Not measured yet.*
+
+### Still open from this step
+
+- The same life for the other places.
+- A score recorded by players.
 - Balance courage, prices and rewards from real play.
-- Final notation and key display, readable from the piano bench.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
-
-**Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
 ## 0.21 Beta
 
