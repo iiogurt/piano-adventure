@@ -16,6 +16,10 @@ A rival: Lark, who plays everything too fast, and turns up in every chapter.
 - **New songs**: Yankee Doodle, Lightly Row for two hands, Aura Lee, Silent Night, and Auld Lang Syne as a duet with Lark on the low notes. Each stays in the songbook.
 - Prizes: La Cucaracha for three duels won, and a crimson coat at the end of her story.
 
+### Fixed
+
+- Without a MIDI keyboard, the letters of the computer keyboard did not play in the games at the Music Fair.
+
 ## [0.18.0] - 2026-12-24
 
 First Light Valley: a gentle first chapter for people who have never sat at a piano.

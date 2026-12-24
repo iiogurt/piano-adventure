@@ -211,7 +211,7 @@ $('world').addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('pointerdown', () => game.hurry());
 // Letters are piano keys only while there is something to play. Elsewhere they walk.
-connectComputerKeyboard(onMidi, () => game.performer.active || setup.listening || game.importer.recording);
+connectComputerKeyboard(onMidi, () => game.performer.active || game.arcade.active || game.rival.active || setup.listening || game.importer.recording);
 
 void connectMidi(onMidi, (names) => {
   setup.ports = names;
