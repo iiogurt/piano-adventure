@@ -1,10 +1,11 @@
 import type { ItemId, Path, SceneId } from '../core/rpg';
 import type { FriendId } from '../core/rematch';
-import type { QuestTaskId } from './tasks';
+import type { LarkSong, QuestTaskId } from './tasks';
+import { LARK, type LarkPlace } from './lark';
 import { GAMES, PASS, type GameId, type LevelNo } from '../core/arcade';
 import { LETTER, type Isle } from './world';
 
-export type Speaker = 'odile' | 'moss' | 'knack' | 'kit' | 'ilo' | 'brill' | 'barto' | 'pim' | 'senn' | 'later' | 'tarn' | 'wren' | 'tib' | 'mirror' | 'hollis' | 'quill' | 'fenn' | 'quarrel' | 'lin' | 'rin' | 'nima' | 'blank' | 'marlo' | 'nerea' | 'perrin' | 'flawless' | 'maren' | 'juno' | 'vesper' | 'tale';
+export type Speaker = 'lark' | 'odile' | 'moss' | 'knack' | 'kit' | 'ilo' | 'brill' | 'barto' | 'pim' | 'senn' | 'later' | 'tarn' | 'wren' | 'tib' | 'mirror' | 'hollis' | 'quill' | 'fenn' | 'quarrel' | 'lin' | 'rin' | 'nima' | 'blank' | 'marlo' | 'nerea' | 'perrin' | 'flawless' | 'maren' | 'juno' | 'vesper' | 'tale';
 /** What a scene of the story may do. The game provides it, and the story stays plain text and choices. */
 export interface Stage {
   has(flag: string): boolean;
@@ -18,8 +19,12 @@ export interface Stage {
   round(game: GameId, level: LevelNo): Promise<number | null>;
   /** The whole piece in front of people, in one go. */
   concert(task: QuestTaskId): Promise<number | null>;
-  /** Somebody else plays Vesper's song, once, with a slip in it. Resolves when it is over. */
-  slip(): Promise<void>;
+  /** Somebody else plays, once, with a slip in it. Vesper stops there, Lark goes on. Resolves when it is over. */
+  slip(whose: 'vesper' | 'lark'): Promise<void>;
+  /** Hear, find and play one of Lark's songs. True once it was good enough. */
+  learn(song: LarkSong): Promise<boolean>;
+  /** Trades lines with Lark. `met` says how often the two have done it before. */
+  duel(place: LarkPlace, met: number): Promise<'won' | 'lost' | null>;
   fight(foe: string): Promise<'calm' | 'rest' | 'left'>;
   /** Lets the player choose how to meet a great one again. */
   again(id: FriendId): Promise<void>;
@@ -36,7 +41,7 @@ export interface Stage {
   picture(art: string | null): void;
   tick(): void;
 }
-type Scene = (s: Stage) => Promise<void>;
+export type Scene = (s: Stage) => Promise<void>;
 
 /** Up in the village, on the first day, however you came there. */
 const toTheMill: Scene = async (s) => {
@@ -214,7 +219,7 @@ const finale: Scene = async (s) => {
   await s.say('vesper', 'There is a tune I wrote before I was good. It is very simple. A miller used to whistle it, and then the whole village did. I have not touched it since that evening.', 'It is the one with the wrong note in it.');
   const a = await s.ask('vesper', 'Move over a little. I will try the beginning. Only the beginning. You need not listen.', 'We are listening.', 'Take all the time you need.');
   s.lean(a === 0 ? 'Listener' : 'Builder');
-  await s.slip();
+  await s.slip('vesper');
   await s.say('tale', 'It is perfectly clear. In the second bar, in front of everybody, loud as a dropped plate: a wrong note.', 'Vesper stares at the key. The hall holds its breath. And Vesper...');
   await s.say('vesper', '...ha!', 'Ha! Did you HEAR that? It is still there! The very same one! I have locked up a palace over THAT? It sounds like a goose!');
   await s.say('kit', 'It is a very good goose!');
@@ -270,6 +275,7 @@ export const ARRIVE: Partial<Record<SceneId, Scene>> = {
 };
 
 export const TALK: Record<string, Scene> = {
+  ...LARK,
   // ---- chapter one
   flower19: flower('flower19'),
   flower20: flower('flower20'),

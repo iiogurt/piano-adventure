@@ -31,12 +31,14 @@ export const ITEMS = {
   feather: { name: 'Two-coloured feather', price: 0, won: true, text: 'Worn. A big finish leaves you one note of flow.' },
   tell: { name: 'William Tell, Rossini', price: 0, won: true, text: 'Won from old friends. A new song for your songbook.' },
   sunrise: { name: 'Sunrise coat', price: 0, won: true, text: 'Won with all fifteen seals. A coat the colour of the first light.' },
+  cucaracha: { name: 'La Cucaracha', price: 0, won: true, text: 'Won from Lark. A new song for your songbook.' },
+  crimson: { name: 'Crimson coat', price: 0, won: true, text: 'A gift from Lark. A coat as red as hers.' },
   midnight: { name: 'Midnight coat', price: 35, text: 'A coat for concerts, dark blue, with room at the elbows.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
 export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly', 'flame', 'feather'];
-export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight', 'fairday', 'sunrise'];
-export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy', 'tell'];
+export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight', 'fairday', 'sunrise', 'crimson'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy', 'tell', 'cucaracha'];
 /** Prizes, which nobody can buy. */
 export const WON = (Object.keys(ITEMS) as ItemId[]).filter((id) => 'won' in ITEMS[id]);
 

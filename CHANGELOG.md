@@ -4,6 +4,18 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-24
+
+A rival: Lark, who plays everything too fast, and turns up in every chapter.
+
+### Added
+
+- **Lark**, the fastest hands on the isles. She waits in six places, one in each chapter up to the glass sea, and a last time in the palace. What she says follows how often you have met. The quest page tells where she is.
+- **Duels**: one song, two players, line by line over drums that never stop. Your first note starts them. The second time round the roles are swapped, so you play the whole song. Then you make something up, and she has to copy it.
+- Lark is judged by the same rules as you. She runs away with the beat and hits wrong keys, less every time you meet. Losing is part of the story and shuts no door, and she plays again whenever you like.
+- **New songs**: Yankee Doodle, Lightly Row for two hands, Aura Lee, Silent Night, and Auld Lang Syne as a duet with Lark on the low notes. Each stays in the songbook.
+- Prizes: La Cucaracha for three duels won, and a crimson coat at the end of her story.
+
 ## [0.18.0] - 2026-12-24
 
 First Light Valley: a gentle first chapter for people who have never sat at a piano.

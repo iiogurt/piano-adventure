@@ -106,14 +106,21 @@ Prove that real playing can drive an encounter.
 
 **Check:** the player goes back to an old friend unasked, and a second meeting beats the first one's whole song. *Waiting for that play test.*
 
-## 0.18 First Light Valley (this version)
+## 0.18 First Light Valley
 
 - The first isle of the story: posture, finding keys, finger numbers, first songs and a first Resistance.
 - A short way past it for people who can already play.
 
 **Check:** five complete beginners, with no help, play a five-note tune with a relaxed hand and come back the next day. *Not done yet.*
 
-## 0.19 One finished place
+## 0.19 A rival (this version)
+
+- Lark, who comes back in every chapter, and duels that trade a song line by line over one groove.
+- A story of her own, from racing to playing together.
+
+**Check:** a beginner who has passed a song can win against her at the first or second try, and one who loses wants to play again. *Not done yet.*
+
+## 0.20 One finished place
 
 - The Sleeping Bridge at final quality: more poses, weather, a score recorded by players.
 - Balance courage, prices and rewards from real play.
@@ -122,7 +129,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks and sounds like the mockup while running at 60 frames a second.
 
-## 0.20 Beta
+## 0.21 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - A voice for Kit, and saves with backup.
@@ -135,7 +142,7 @@ Complete story, seven isles, about 40 pieces and a store page.
 
 ## Ideas for playing
 
-Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps), a rival who comes back in every chapter, harder rematches, and five minutes a day picked by Kit.
+Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps), and scenes where a song is needed to help somebody in time.
 
 ## Later
 

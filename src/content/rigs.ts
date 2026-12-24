@@ -153,6 +153,17 @@ export const RIGS: Record<string, Rig> = {
       { at: [16, 208, 26, 36], joint: [50, 172], move: (b) => ({ turn: 0.06 * sin(b.t * 2.2) }) },
     ],
   },
+  // Cannot stand still: taps a foot that is always a little ahead.
+  lark: {
+    act: { lasts: 1.6, every: 4.2 },
+    body: (b) => ({ lean: 10 * b.drift(1.1), stretch: 0.013 * breath(b, 1.9) - 0.02 * b.pulses(5) * b.act - 0.016 * b.music, hop: 4 * b.act * b.pulses(5) }),
+    parts: [
+      { at: [106, 48, 50, 54], joint: [104, 92], move: (b) => ({ turn: 0.08 * b.drift(0.9, 1) + 0.09 * b.act * sin(b.t * 5) - 0.06 * b.near, y: 5 * b.music }) },
+      { at: [128, 142, 15, 26], joint: [127, 112], move: (b) => ({ turn: 0.13 * sin(b.t * 2.1) }) },
+      { at: [58, 245, 26, 52], joint: [62, 150], move: (b) => ({ turn: 0.05 * b.drift(1, 2) + 0.07 * b.act * sin(b.t * 9) }) },
+      { at: [167, 215, 20, 40], joint: [160, 140], move: (b) => ({ turn: 0.06 * b.drift(1.1, 3) }) },
+    ],
+  },
   // Rings the air with her mallet, just to feel the weight of it.
   hollis: {
     act: { lasts: 2.6, every: 7 },
@@ -313,6 +324,8 @@ export const FACES: Record<string, Rig & { /** Width on the screen, and where it
     face([205, 105, 120, 150], [195, 225], 1), talking([206, 168, 32, 18], 3.4), { at: [330, 385, 90, 80], joint: [240, 430], move: (b) => ({ turn: 0.025 * b.drift(0.8, 2), y: 3 * b.act }) }] },
   tib: { wide: 215, act: { lasts: 1.3, every: 4 }, body: upright(9), eyes: [[171, 152, 12, 7], [222, 160, 11, 6]], parts: [
     face([185, 120, 150, 155], [190, 240], 1.5), { at: [185, 30, 70, 46], joint: [185, 62], move: (b) => ({ y: -9 * Math.max(0, sin(b.t * 1.1)) ** 10 }) }, talking([190, 216, 40, 22], 4.6)] },
+  lark: { wide: 270, act: { lasts: 1.2, every: 3.4 }, body: upright(8), eyes: [[238, 118, 12, 6], [281, 115, 10, 6]], parts: [
+    face([250, 95, 110, 110], [235, 185], 1.4), talking([265, 159, 28, 14], 3), { at: [262, 292, 26, 48], joint: [262, 235], move: (b) => ({ turn: 0.06 * sin(b.t * 1.8) }) }] },
   hollis: { wide: 260, act: { lasts: 1.8, every: 5 }, body: upright(6), eyes: [[187, 101, 13, 6], [232, 98, 11, 6]], parts: [
     face([180, 85, 92, 118], [180, 195]), talking([210, 143, 32, 20], 3.6), { at: [310, 215, 62, 135], joint: [325, 340], move: (b) => ({ turn: 0.03 * b.drift(0.6, 2) - 0.07 * b.act }) }] },
   quill: { wide: 240, act: { lasts: 1.3, every: 3.5 }, body: upright(8), eyes: [[221, 102, 10, 7], [262, 100, 9, 7]], parts: [

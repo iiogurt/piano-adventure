@@ -30,6 +30,7 @@ The isles hang on the strings of the First Instrument. As long as somebody plays
 - **Ilo** (you): repairs pianos for others and never plays in front of anyone. Learns that playing badly is how playing begins.
 - **Kit**: a fox of golden light, born from the first note you play. Kit repeats what you played, exactly as you played it. Kit begins faint and clumsy and grows clear as your playing does.
 - **Vesper**: the greatest pianist of the isles, who made one mistake in front of everyone. Vesper silenced the palace so nobody would ever hear another. The one you are looking for, not the one you defeat.
+- **Lark**: about twenty-two, travels with a keyboard on her back and plays eleven songs in nine minutes. She is fast so that nobody has time to notice the mistakes, or her. The rival, not an enemy. By the end she plays slowly in front of people, slips, goes on, and asks for a duet.
 - **Oma Brill**: miller of Millwright's Reach, counts everything aloud, teaches pulse.
 - **Senn**: lantern keeper, speaks only in whispers, teaches touch and listening.
 - **Tarn**: keeps the ferry and the lanterns of the marsh, teaches smooth notes.
@@ -177,6 +178,28 @@ Three stalls, each for one skill, one to two minutes a round. Three levels each,
 | Mill Drummer | Pulse | Two hits in a beat, then two hands | Starts with the player. The speed goes up after a steady round and down after a hard one. No pitched sound plays along |
 
 Prizes are fixed, for 3, 6 and 9 ribbons. There is no luck and nothing to buy.
+
+### Duels with Lark
+
+A duel is a finished song, played by two people over one unbroken groove. It trains what practising alone does not: coming in on time after a rest, and going on whatever the other one does.
+
+- The song is learned first, the usual way. Whoever has passed it before may start at once.
+- The player's first note is the first beat. Lines alternate, the second time round the other way, so the player plays every line.
+- While Lark plays, the page already shows the player's next line and counts in the last bar. Keys pressed in her turn cost nothing.
+- Then two bars for an idea of the player's own, which Lark copies with one note wrong. Nobody judges it.
+- Lark's notes are made from the page: a lead over the beat that grows through the line, and slips to the key next door. They are weighed by the same rules as the player's. She scores about 55% to 60% at the first meeting and about 80% at the sixth, below the 75% standard until late in the story.
+- Only drums or clicks play along. Lark has a different sound and her keys are violet.
+- A lost duel goes on with other words and a smaller reward. There is no other cost.
+
+| Meeting | Song | What is new |
+| --- | --- | --- |
+| The Foot of the Stairs | Hot Cross Buns | Taking turns |
+| The Sleeping Bridge | Jingle Bells | Four lines |
+| The Reed Walk | Yankee Doodle | Reaching below the five-finger place |
+| The Fallen Bells | Lightly Row | Each line belongs to one hand |
+| The Bridge Without a Middle | Aura Lee | Held low notes under the tune |
+| The Glass Flats | Silent Night | Three beats, two notes in the left hand |
+| The Court of Covered Pianos | Auld Lang Syne | A duet. Nobody wins |
 
 ### Bosses
 

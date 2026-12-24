@@ -32,8 +32,8 @@ export interface Task {
   knows?: boolean;
   /** In front of people: one go from start to end, with nothing marked on the way. */
   recital?: boolean;
-  /** Somebody else plays the chords along, on the same piano. */
-  duet?: boolean;
+  /** Who plays the chords along, on the same piano. */
+  duet?: string;
   /** Written with flats instead of sharps. */
   flats?: boolean;
   /** For a guide: what it shows, one after another. */
@@ -199,6 +199,29 @@ const DAISY = ["G'3:3 E'3:3 C'3:3 G3:3 A1:1 B2:1 C'3:1 A1:2 C'3:1 G1:3 r:3", "D'
 const BUNS = ['E3 D2 C1:2 E3 D2 C1:2', 'C1:0.5 C1:0.5 C1:0.5 C1:0.5 D2:0.5 D2:0.5 D2:0.5 D2:0.5 E3 D2 C1:2'].map((p) => tune(p));
 export const LAMB = ['E3 D2 C1 D2 E3 E3 E3:2', 'D2 D2 D2:2 E3 G5 G5:2', 'E3 D2 C1 D2 E3 E3 E3 E3', 'D2 D2 E3 D2 C1:4'].map((p) => tune(p));
 
+/** What Lark plays in each place, and what you have to know to trade lines with her. */
+const YANKEE = ['C2 C2 D3 E4 C2 E4 D3:2', 'C2 C2 D3 E4 C2:2 B1:2', 'C1 C1 D2 E3 F4 E3 D2 C1', 'B4 G2 A3 B4 C5:2 C5:2'].map((p) => tune(p.replace(/([CDEF])(?=\d)/g, "$1'")));
+const LIGHTLY = ['G5 E3 E3:2 F4 D2 D2:2', 'L C5 D4 E3 F2 G1 G1 G1:2', 'G5 E3 E3:2 F4 D2 D2:2', 'L C5 E3 G1 G1 C5:4'].map((p) => hands(p));
+const AURA = ["C5/G1 C'4 B3 C'4 D4/D'5 A2 D'5:2", "G1/C'4 B3 A2 B3 C5/C'4:4", "C5~2/E'5 E'5 F'5 E'4 D4/D'5 A2 D'5:2", "G1/C'4 B3 A2 B3 C5/C'4:4"].map((p) => hands(p));
+const SILENT = ['CG51~3/G2:1.5 A3:0.5 G2 CG51~3/E1:3 CG51~3/G2:1.5 A3:0.5 G2 CG51~3/E1:3', "DG52~3/D'5:2 D'5 DG52~3/B3:3 CG51~3/C'5:2 C'5 CG51~3/G2:3",
+  "CF52~3/A2:2 A2 CF52~3/C'4:1.5 B3:0.5 A2 CG51~3/G2:1.5 A3:0.5 G2 CG51~3/E1:3", "CG51~3/C'5:1.5 G3:0.5 E1 DG52~3/G4:1.5 F3:0.5 D1 CG51~3/C1:3 r:3"].map((p) => hands(p));
+const AULD = ["r:3 G1 C'2:1.5 C'2:0.5 C'2 E'4", "D'3:1.5 C'2:0.5 D'3 E'4 C'1:1.5 C'1:0.5 E'3 G'5", "A'5:3 A'5 G'4:1.5 E'2:0.5 E'2 C'1", "D'3:1.5 C'2:0.5 D'3 E'4 C'3:1.5 A2:0.5 A2 G1", "C'4:4"].map((p) => tune(p));
+const larkTask = (title: string, goal: string, bpm: number, phrases: Step[][], more: Partial<Task> = {}): Task => task({ title, goal, bpm, phrases, skills: ['Pulse', 'Reading'], ...more });
+export const LARK_SONGS = {
+  camp: larkTask('Hot Cross Buns', 'Two lines, and you know them both.', 76, BUNS, { beat: 'pop' }),
+  bridge: HITS.find((h) => h.id === 'jingle')!.task,
+  reeds: larkTask('Yankee Doodle, American song', 'Up on his pony. The thumb stays on B until the last line.', 104, YANKEE, { beat: 'march', chords: ['C G', 'C G', 'C F', 'G C'] }),
+  ropes: larkTask('Lightly Row, for two hands', 'The right hand asks, the left hand answers.', 88, LIGHTLY, { beat: 'lofi', skills: ['Hands together', 'Pulse'], chords: ['C G', 'C C', 'C G', 'C C'] }),
+  span: larkTask('Aura Lee, Poulton', 'A very old tune that a very famous singer borrowed.', 80, AURA, { beat: 'soft', skills: ['Hands together', 'Reading'], chords: ['C Dm', 'G C', 'C Dm', 'G C'] }),
+  flats: larkTask('Silent Night, Gruber', 'Three slow beats. The left hand holds two notes, and rocks.', 92, SILENT, { beat: 'waltz', meter: 3, skills: ['Harmony', 'Hands together'], chords: ['C C C C', 'G G C C', 'F F C C', 'C G C C'] }),
+  court: larkTask('Auld Lang Syne, for two', 'Lark plays the chords. You sing the tune on top of them.', 76, AULD, { duet: 'Lark', skills: ['Pulse', 'Ease'], chords: ['C C', 'G C', 'F C', 'G F', 'C'], opening: 'She takes the low half of the piano, and you take the high half. Only the notes on the page are yours.' }),
+} satisfies Record<string, Task>;
+export type LarkSong = keyof typeof LARK_SONGS;
+/** Where each of them stands in the songbook. */
+export const LARK_BOOK: Record<LarkSong, string> = { camp: 'buns', bridge: 'jingle', reeds: 'lark reeds', ropes: 'lark ropes', span: 'lark span', flats: 'lark flats', court: 'auld' };
+/** For whoever has beaten her three times. */
+const CUCARACHA = ["r:2.5 C1:0.5 C1:0.5 C1:0.5 F3:1.5 A5 C1:0.5 C1:0.5 C1:0.5", "F3:1.5 A5 r:1.5 F3 F3 E2:0.5 E2:0.5 D1:0.5 D1:0.5", "C1:2.5 C1:0.5 C1:0.5 C1:0.5 E2:1.5 G4 C1:0.5 C1:0.5 C1:0.5", "E2:1.5 G4 r:1.5 C'5 D'5:0.5 C'5:0.5 Bb4:0.5 A3:0.5 G2 F1:4"].map((p) => tune(p));
+
 export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }[] = [
   ...HITS,
   { id: 'buns', needs: 'buns', task: task({ title: 'Hot Cross Buns', goal: 'The very first one.', bpm: 60, beat: 'soft', phrases: BUNS }) },
@@ -229,6 +252,9 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   { id: 'minuet', needs: 'minuet', task: task({ title: 'Minuet in G, Petzold', goal: 'Three light beats. The first one bows.', bpm: 84, meter: 3, skills: ['Reading', 'Pulse'], phrases: MINUET.map((p) => tune(p)) }) },
   { id: 'daisy', needs: 'daisy', task: task({ title: 'Daisy Bell, Dacre', goal: 'Three beats in a bar, and room for two on the bicycle.', bpm: 132, meter: 3, skills: ['Pulse', 'Reading'], phrases: DAISY.map((p) => tune(p)) }) },
   { id: 'tell', needs: 'tell', task: task({ title: 'William Tell, Rossini', goal: 'Hold on to your hat. The horses are quick, and quite even.', bpm: 138, beat: 'march', skills: ['Pulse', 'Reading'], phrases: TELL.map((p) => tune(p)), chords: ['C C C', 'C G G', 'C C', 'G C'] }) },
+  ...(['reeds', 'ropes', 'span', 'flats'] as const).map((id) => ({ id: `lark ${id}`, needs: `knows ${id}`, task: LARK_SONGS[id] })),
+  { id: 'auld', needs: 'lark', task: LARK_SONGS.court },
+  { id: 'cucaracha', needs: 'cucaracha', task: task({ title: 'La Cucaracha, Mexican song', goal: 'Three quick ones, and then a proud long one.', bpm: 112, beat: 'house', flats: true, skills: ['Pulse', 'Reading'], phrases: CUCARACHA, chords: ['F F', 'F F', 'C C', 'C C F'] }) },
   { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, beat: 'swing', skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
   { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, beat: 'pop', skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
 ];
@@ -395,7 +421,7 @@ export const QUEST_TASKS = {
     opening: 'This is the rehearsal. Take it apart, and put it back together.',
   }),
   duet: task({
-    title: "Vesper's Song, for two", goal: 'Vesper plays the chords. You play only the tune on the page.', skills: ['Ear', 'Reading', 'Ease'], bpm: 66, duet: true,
+    title: "Vesper's Song, for two", goal: 'Vesper plays the chords. You play only the tune on the page.', skills: ['Ear', 'Reading', 'Ease'], bpm: 66, duet: 'Vesper',
     phrases: VESPER.map((p) => tune(p)), chords: VESPER_CHORDS,
     opening: 'Vesper takes the low half of the piano, and you take the high half. The low notes are not yours. Just sing on top of them.',
   }),

@@ -10,7 +10,7 @@ import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const SPRITES = ['ilo', 'kit', 'odile', 'moss', 'oops', 'knack', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless', 'maren', 'juno', 'vesper', 'ditto', 'wag', 'hem'] as const;
+const SPRITES = ['ilo', 'kit', 'odile', 'moss', 'oops', 'knack', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless', 'maren', 'juno', 'vesper', 'lark', 'ditto', 'wag', 'hem'] as const;
 /** Drawn facing left. Everyone else faces right. */
 const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram', 'brittle', 'smudge', 'redo', 'flawless', 'moth', 'ditto', 'wag', 'hem'];
 /** Hovering creatures: how fast they bob. */
@@ -20,7 +20,7 @@ const HOP: Record<string, number> = { rush: 7, skip: 5 };
 /** How large a creature stands in an encounter, next to Ilo. */
 const GREAT: Record<string, number> = { quarrel: 1.12, blank: 1.02, flawless: 1.1 };
 /** Hue in degrees, and how bright the cloth is. */
-const COAT_DYE: Partial<Record<ItemId, readonly [number, number]>> = { ember: [10, 1.7], plum: [292, 1.3], leaf: [26, 1.8], ice: [205, 1.6], kelp: [140, 1.3], midnight: [225, 0.95], fairday: [345, 2], sunrise: [35, 2.6] };
+export const COAT_DYE: Partial<Record<ItemId, readonly [number, number]>> = { ember: [10, 1.7], plum: [292, 1.3], leaf: [26, 1.8], ice: [205, 1.6], kelp: [140, 1.3], midnight: [225, 0.95], fairday: [345, 2], sunrise: [35, 2.6], crimson: [2, 2.7] };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
   const i = new Image();
@@ -402,7 +402,7 @@ export class WorldView {
       // A name must not cover Ilo standing right behind.
       const head = hero.y - this.heroTall() - 14;
       if (a.sprite && Math.abs(hero.x - a.at[0]) < 90 && top - 40 / this.scale < hero.y && top > head) top = head;
-      if (a === this.near) this.label(a.name, a.at[0], top);
+      if (a === this.near && this.covered < 0.5) this.label(a.name, a.at[0], top);
       else if (this.marks.has(a.id)) this.mark(a.at[0], top);
     }
     for (const e of this.scene.exits) {

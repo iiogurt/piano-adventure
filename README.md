@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.18.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
+**Status: 0.19.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
 
 | First Light Valley | Finding the keys | The Knack |
 | --- | --- | --- |
@@ -33,6 +33,10 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | The Music Fair | Lantern Catch | Mill Drummer |
 | --- | --- | --- |
 | ![The Music Fair](docs/screenshots/fair.jpg) | ![Catching lanterns by reading](docs/screenshots/lanterns.jpg) | ![Drumming with the mill](docs/screenshots/drummer.jpg) |
+
+| Lark, the rival | Trading lines in a duel | After the last line |
+| --- | --- | --- |
+| ![Meeting Lark on the bridge](docs/screenshots/lark.jpg) | ![Lark plays while your next line waits](docs/screenshots/duel.jpg) | ![A duel won](docs/screenshots/duelwon.jpg) |
 
 | Vesper's Palace | Making something up | The concert |
 | --- | --- | --- |
@@ -59,6 +63,8 @@ Behind the mill, **the Music Fair** trains one skill at a time: catch lanterns b
 The five great creatures change halfway through a fight. They hide behind a guard, take away your right hand or the page, and at the end they want their whole song. Clean phrases in a row build **flow**, and three of them open a big finish.
 
 Once calmed, they are **old friends** and love to be met again: as it was, livelier, or by heart. Each way wins a seal, your best whole song is remembered, and it never costs any courage.
+
+**Lark** plays everything too fast, and turns up in every chapter to trade lines with you: one song, line by line, over drums that never stop. She rushes and slips, and is judged by the same rules as you. You can lose, and the story goes on.
 
 **Five minutes with Kit** is a short practice for every day: a new warm-up, one phrase that went wrong before, and one song you love. Every day you play lights a fire. A missed day costs nothing.
 

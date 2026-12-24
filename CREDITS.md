@@ -3,7 +3,7 @@
 | Item | Source | Rights |
 | --- | --- | --- |
 | Scenes and characters in `public/art`, and `docs/mockups` | Generated with Muse Image 2 and video models through Suno, December 2026 | Check the plan's terms for commercial use before release. Treat as concept art, to be replaced or painted over |
-| First Light Valley, Belfry Wood, Twin Peaks, The Glass Tide and Vesper's Palace: their places, people, creatures and ending pictures | Drawn with Nano Banana 3 through Magnific, December 2026 | As above |
+| First Light Valley, Belfry Wood, Twin Peaks, The Glass Tide, Vesper's Palace and Lark: their places, people, creatures and ending pictures | Drawn with Nano Banana 3 through Magnific, December 2026 | As above |
 | Walking villagers, `public/art/sprites/*-walk.webp` | Drawn with Nano Banana 3 and animated with Seedance 2.0 Mini through Magnific, December 2026 | As above |
 | Moving creatures, `public/art/sprites/*-moves.webp` | Animated from the drawings above with Kling 2.5 through Magnific, December 2026 | As above |
 | Ode to Joy | Ludwig van Beethoven, Symphony No. 9 | Public domain |
@@ -28,6 +28,9 @@
 | Oh! Susanna | Stephen Foster, 1848 | Public domain |
 | Greensleeves, Drunken Sailor, Sakura | Traditional English, sea shanty and Japanese | Public domain |
 | Carol of the Bells (Shchedryk) | Mykola Leontovych, 1916, the tune only | Public domain, check for each country before release |
+| Yankee Doodle, Auld Lang Syne, La Cucaracha | Traditional American, Scottish and Mexican | Public domain |
+| Aura Lee | George R. Poulton, 1861 | Public domain |
+| Silent Night | Franz Xaver Gruber, 1818 | Public domain |
 | Other tunes and the score | Written for this project | Project |
 | Piano samples in `public/piano` | Salamander Grand Piano V3 by Alexander Holm, from the `@audio-samples/piano-mp3-velocity*` packages, a selection of notes | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | The recorded score in `public/music`, and the instruments and drums in `public/ins` | Written in `tools/score`, played with [GeneralUser GS 1.471](http://www.schristiancollins.com) by S. Christian Collins | Free to use, also commercially. Its author cannot vouch for the origin of every sample, so check again before release |

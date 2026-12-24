@@ -21,7 +21,7 @@ function stage(r: Rpg, pick: (n: number) => number): Stage {
     set: (f) => { r.flags[f] = true; },
     say: async () => {},
     ask: async (_w, _t, ...a) => pick(a.length),
-    play: async () => 0.7, round: async () => 0.8, concert: async () => 0.7, slip: async () => {},
+    play: async () => 0.7, round: async () => 0.8, concert: async () => 0.7, slip: async () => {}, learn: async () => pick(4) > 0, duel: async () => (['won', 'lost', null] as const)[pick(3)]!,
     again: async () => {},
     fight: async () => 'calm',
     give: async (n) => { r.echoes += n; },

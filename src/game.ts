@@ -1,7 +1,7 @@
 import type { AudioEngine } from './audio/engine';
 import type { Score } from './audio/score';
 import { ARRIVE, OPENING, TALK, type Speaker, type Stage } from './content/story';
-import { LAMB, battleTask, finishTask, hands, JACQUES_LEFT, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task } from './content/tasks';
+import { LAMB, battleTask, finishTask, hands, JACQUES_LEFT, MOONLIGHT, JACQUES, ODE, ODE_TWINS, TORN, freshSigns, QUEST_TASKS, SONGBOOK, tune, VESPER, type Task, LARK_BOOK, LARK_SONGS, type LarkSong } from './content/tasks';
 import { colour, FOES, HOME, quests, ribbons, opened, closed, SCENES, walls, type Actor, type Isle } from './content/world';
 import { canFinish, FLOW, inFinale, intentOf, MOVES, phaseOf, startFight, takeTurn, type Fight, type MoveId } from './core/battle';
 import { Ground, type Pt } from './core/nav';
@@ -17,6 +17,8 @@ import type { GameId, LevelNo } from './core/arcade';
 import { GAITS } from './content/gaits';
 import { dirOf, GROUND, ground, ILO, KIT, strides, turn } from './core/walk';
 import { Arcade } from './ui/arcade';
+import { RivalDuel } from './ui/rival';
+import { PLACES, type LarkPlace } from './content/lark';
 import { Choice, type Option } from './ui/choice';
 import { bar, esc } from './ui/html';
 import { Importer } from './ui/import';
@@ -26,7 +28,7 @@ import { Performer, type Played } from './ui/perform';
 import type { Setup } from './ui/setup';
 import type { WorldView } from './ui/view';
 
-const NAMES: Record<Speaker, string> = { odile: 'Odile', moss: 'Moss', knack: 'The Knack', kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tarn: 'Tarn', wren: 'Wren', tib: 'Tib', mirror: 'The Mirror', hollis: 'Hollis', quill: 'Quill', fenn: 'Fenn', quarrel: 'The Quarrel', lin: 'Left', rin: 'Right', nima: 'Nima', blank: 'The Blank', marlo: 'Marlo', nerea: 'Nerea', perrin: 'Perrin', flawless: 'The Flawless', maren: 'Maren', juno: 'Juno', vesper: 'Vesper', tale: '' };
+const NAMES: Record<Speaker, string> = { lark: 'Lark', odile: 'Odile', moss: 'Moss', knack: 'The Knack', kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tarn: 'Tarn', wren: 'Wren', tib: 'Tib', mirror: 'The Mirror', hollis: 'Hollis', quill: 'Quill', fenn: 'Fenn', quarrel: 'The Quarrel', lin: 'Left', rin: 'Right', nima: 'Nima', blank: 'The Blank', marlo: 'Marlo', nerea: 'Nerea', perrin: 'Perrin', flawless: 'The Flawless', maren: 'Maren', juno: 'Juno', vesper: 'Vesper', tale: '' };
 const $ = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Practice', 'Sound', 'Instrument'] as const;
@@ -49,6 +51,7 @@ export class Game implements Stage {
   readonly performer: Performer;
   readonly importer: Importer;
   readonly arcade: Arcade;
+  readonly rival: RivalDuel;
   readonly held = new Set<number>();
   /** Direction from keys or pads, each part from -1 to 1. */
   readonly stick = new Set<'up' | 'down' | 'left' | 'right'>();
@@ -80,6 +83,7 @@ export class Game implements Stage {
   constructor(private save: Save, private store: () => void, private audio: AudioEngine, private score: Score, private view: WorldView, private setup: Setup) {
     this.choice = new Choice(document.body);
     this.arcade = new Arcade($('arcade'), audio, { save: () => this.save, held: this.held, say: (t) => { $('live').textContent = t; } });
+    this.rival = new RivalDuel($('duel'), audio, { save: () => this.save, held: this.held, say: (t) => { $('live').textContent = t; }, face: (c, who) => view.face(c, who), heard: () => view.sing() });
     this.importer = new Importer($('panel'), audio);
     this.performer = new Performer($('perform'), audio, {
       save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t), keep: () => this.store(),
@@ -172,6 +176,7 @@ export class Game implements Stage {
       ...(f.toldPeaks && !f.tide ? ['gondola'] : []), ...(!f.chords || (f.flawless && !f.toldTide) ? ['marlo'] : []), ...(!f.changes ? ['nerea'] : []), ...(f.redo && f.changes ? ['waves'] : []), ...(!f.shell ? ['shell'] : []),
       ...(!f.fair ? ['perrin'] : []), ...(f.fair && !f.holes ? ['holes'] : []), ...(!f.flawless ? ['flawless'] : []),
       ...(f.toldTide && !f.palace ? ['tideBoat'] : []), ...(!f.line ? ['maren'] : []), ...(!f.byheart ? ['juno'] : []), ...(f.byheart && !f.free ? ['pond'] : []), ...(f.free ? ['wag'] : []),
+      ...PLACES.filter((p) => !f[`lark ${p}`]).map((p) => `lark ${p}`), ...(!f.lark ? ['lark court'] : []),
       ...(!f.finale && (!f.rehearsed || f.hem) ? ['vesper'] : []), ...(f.rehearsed ? ['hem'] : []),
     ]);
     const q = quests(r)[0]!;
@@ -198,10 +203,11 @@ export class Game implements Stage {
     }
     for (const f of [this.view.hero, this.view.kit]) f.rest = f.moving ? 0 : Math.min(1, f.rest + dt / 0.16);
     if (this.playing && !this.tab && !this.view.battle && !this.view.calm) this.stroll(dt);
-    this.view.covered = this.performer.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
+    this.view.covered = this.performer.active || this.rival.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
     if (!this.playing) return;
     if (this.arcade.active) return this.arcade.frame(dt);
     this.view.draw(dt);
+    this.rival.frame();
     const face = $('talk').hidden ? null : $('talk').querySelector<HTMLCanvasElement>('.portrait');
     if (face) this.view.face(face, face.dataset.who!);
   }
@@ -490,7 +496,7 @@ export class Game implements Stage {
   /** Everyone speaks with an instrument instead of a recorded voice. */
   private voice(who: Speaker): void {
     if (who === 'tale' || (who === 'kit' && this.hushed)) return;
-    const [ins, root, gap] = ({ odile: ['clarinet', 58, 0.14], moss: ['bassoon', 40, 0.21], knack: ['celesta', 76, 0.1], kit: ['harp', 72, 0.09], ilo: ['piano', 60, 0.12], brill: ['clarinet', 55, 0.15], barto: ['bassoon', 45, 0.11], pim: ['flute', 76, 0.09], senn: ['flute', 62, 0.2], later: ['strings', 36, 0.4], tarn: ['bassoon', 41, 0.17], wren: ['celesta', 67, 0.16], tib: ['clarinet', 70, 0.08], mirror: ['celesta', 79, 0.28], hollis: ['bassoon', 48, 0.13], quill: ['clarinet', 64, 0.08], fenn: ['harp', 43, 0.21], quarrel: ['bassoon', 50, 0.07], lin: ['bassoon', 43, 0.16], rin: ['clarinet', 67, 0.12], nima: ['flute', 74, 0.08], blank: ['strings', 48, 0.35], marlo: ['bassoon', 46, 0.12], nerea: ['clarinet', 57, 0.17], perrin: ['flute', 69, 0.08], flawless: ['celesta', 74, 0.22], maren: ['clarinet', 55, 0.16], juno: ['flute', 72, 0.09], vesper: ['piano', 57, 0.19] } as const)[who];
+    const [ins, root, gap] = ({ lark: ['flute', 71, 0.06], odile: ['clarinet', 58, 0.14], moss: ['bassoon', 40, 0.21], knack: ['celesta', 76, 0.1], kit: ['harp', 72, 0.09], ilo: ['piano', 60, 0.12], brill: ['clarinet', 55, 0.15], barto: ['bassoon', 45, 0.11], pim: ['flute', 76, 0.09], senn: ['flute', 62, 0.2], later: ['strings', 36, 0.4], tarn: ['bassoon', 41, 0.17], wren: ['celesta', 67, 0.16], tib: ['clarinet', 70, 0.08], mirror: ['celesta', 79, 0.28], hollis: ['bassoon', 48, 0.13], quill: ['clarinet', 64, 0.08], fenn: ['harp', 43, 0.21], quarrel: ['bassoon', 50, 0.07], lin: ['bassoon', 43, 0.16], rin: ['clarinet', 67, 0.12], nima: ['flute', 74, 0.08], blank: ['strings', 48, 0.35], marlo: ['bassoon', 46, 0.12], nerea: ['clarinet', 57, 0.17], perrin: ['flute', 69, 0.08], flawless: ['celesta', 74, 0.22], maren: ['clarinet', 55, 0.16], juno: ['flute', 72, 0.09], vesper: ['piano', 57, 0.19] } as const)[who];
     const scale = [0, 2, 4, 7, 9, 12];
     const t = this.audio.ctx.currentTime;
     for (let i = 0; i < 4; i++) this.audio.play(ins, root + scale[Math.floor(Math.random() * scale.length)]!, t + i * gap, gap * 1.4, 0.4);
@@ -514,6 +520,27 @@ export class Game implements Stage {
     this.store();
     return r.score;
   }
+  async learn(song: LarkSong): Promise<boolean> {
+    const id = LARK_BOOK[song];
+    const p = await this.perform({ ...LARK_SONGS[song], knows: !!this.save.stars[id] });
+    if (!p) return false;
+    this.firm = true;
+    this.save.finished[id] = (this.save.finished[id] ?? 0) + 1;
+    this.save.stars[id] = Math.max(this.save.stars[id] ?? 0, p.stars);
+    this.store();
+    return true;
+  }
+  async duel(place: LarkPlace, before: number): Promise<'won' | 'lost' | null> {
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.held.clear();
+    const task = LARK_SONGS[place];
+    const end = await this.rival.start(task, before);
+    this.choice.settle(600);
+    if (!end) return null;
+    this.firm = true; // the words may be skipped, but not what was earned
+    this.practised(task.skills, () => end.you);
+    return end.won ? 'won' : 'lost';
+  }
   /** Skills grow from real playing, wherever it happens. */
   private practised(skills: Skill[], evidence: (s: Skill) => number | null): void {
     const before = level(this.save.skills);
@@ -536,15 +563,18 @@ export class Game implements Stage {
     this.lastSong = p.take;
     return p.quality;
   }
-  async slip(): Promise<void> {
+  async slip(whose: 'vesper' | 'lark'): Promise<void> {
     // The tune as it was that evening: the third note of the second bar lands next to where it belongs.
-    const beat = 60000 / 58;
+    // Lark's slip is of the same kind. What differs is what happens after it.
+    const lark = whose === 'lark';
+    const beat = 60000 / (lark ? 72 : 58);
     let at = 500;
     const take: Played['take'] = [];
-    for (const s of tune(`${VESPER[0]} D1:1.5 E2:0.5 G#4 E2:0.5`)) {
-      const wrong = s.notes[0] === 68;
-      take.push({ ms: at, input: { type: 'noteOn', note: s.notes[0]!, velocity: wrong ? 96 : 58 } }, { ms: at + s.beats * beat * (wrong ? 2.6 : 0.97), input: { type: 'noteOff', note: s.notes[0]! } });
-      if (wrong) break; // and there it stops
+    for (const s of lark ? LARK_SONGS.court.phrases.slice(0, 2).flat().map((x, i) => (i === 8 ? { ...x, notes: [75] } : x)) : tune(`${VESPER[0]} D1:1.5 E2:0.5 G#4 E2:0.5`)) {
+      if (!s.notes.length) continue;
+      const wrong = s.notes[0] === (lark ? 75 : 68);
+      take.push({ ms: at, input: { type: 'noteOn', note: s.notes[0]!, velocity: wrong ? 90 : 58 } }, { ms: at + s.beats * beat * (wrong && !lark ? 2.6 : 0.97), input: { type: 'noteOff', note: s.notes[0]! } });
+      if (wrong && !lark) break; // and there it stops
       at += s.beats * beat;
     }
     this.playBack(take);

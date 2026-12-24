@@ -3,6 +3,7 @@ import type { Poly, Pt } from '../core/nav';
 import type { Stroller } from '../core/roam';
 import type { Rpg, SceneId } from '../core/rpg';
 import type { CueId } from '../audio/score';
+import { LARK_PLACES, larkAt, larkNext, met, PLACES } from './lark';
 
 /** Positions are pixels in the painted scene, 2064 by 1168. A figure stands on its x, y. */
 export interface Actor {
@@ -111,6 +112,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 152 + (y - 450) * 0.13,
     lights: [[780, 475], [1558, 440], [1800, 560], [1132, 165], [1426, 270], [1548, 220]],
     actors: [
+      { id: 'lark camp', name: 'Lark', sprite: 'lark', at: [620, 700], strolls: [[720, 780], [560, 660]], verb: 'Talk', size: 1, when: larkAt('camp') },
       { id: 'odile', name: 'Odile', sprite: 'odile', at: [980, 690], strolls: [[860, 660], [1120, 780], [1260, 650]], verb: 'Talk', when: (r) => !!r.flags.oops && !r.flags.knack },
       { id: 'wagon', name: 'Piano on wheels', at: [1230, 330], stand: [1170, 510], verb: 'Play', reach: 120, area: [1140, 210, 200, 240] },
       { id: 'fire', name: 'Campfire', at: [780, 480], stand: [770, 625], verb: 'Rest', reach: 90, area: [690, 400, 190, 130] },
@@ -181,6 +183,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 128 + (y - 350) * 0.2,
     lights: [[488, 370], [1385, 745], [1378, 685], [1125, 480], [85, 272]],
     actors: [
+      { id: 'lark bridge', name: 'Lark', sprite: 'lark', at: [900, 520], strolls: [[960, 545], [830, 505]], verb: 'Talk', size: 1, when: larkAt('bridge') },
       { id: 'senn', name: 'Senn', sprite: 'senn', at: [1000, 730], strolls: [[880, 780], [1150, 750], [1050, 840]], verb: 'Talk', size: 1.12 },
       { id: 'dozer', name: 'Dozer', sprite: 'dozer', at: [700, 690], verb: 'Face it', size: 0.72, float: true, bumps: true, reach: 105, when: not('dozer') },
       { id: 'rush', name: 'Rushling', sprite: 'rush', at: [1420, 500], verb: 'Face it', size: 0.62, reach: 100, when: not('rush') },
@@ -243,6 +246,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 130 + (y - 300) * 0.13,
     lights: [[132, 474], [650, 484], [743, 428], [1146, 360], [1371, 178], [739, 227], [1471, 548], [1383, 712], [1971, 712], [841, 838]],
     actors: [
+      { id: 'lark reeds', name: 'Lark', sprite: 'lark', at: [900, 640], strolls: [[1120, 560], [780, 560]], verb: 'Talk', size: 1, when: larkAt('reeds') },
       { id: 'wren', name: 'Wren', sprite: 'wren', at: [1268, 262], strolls: [[1310, 340], [1300, 430]], verb: 'Talk', size: 0.98 },
       { id: 'flit', name: 'Flitter', sprite: 'flit', at: [1000, 355], verb: 'Face it', size: 0.62, float: true, reach: 100, when: not('flit') },
       { id: 'bellow', name: 'Bellower', sprite: 'bellow', at: [1090, 850], verb: 'Face it', size: 0.8, reach: 110, when: not('bellow') },
@@ -295,6 +299,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 114 + (y - 300) * 0.13,
     lights: [[738, 552], [1494, 482]],
     actors: [
+      { id: 'lark ropes', name: 'Lark', sprite: 'lark', at: [660, 765], strolls: [[760, 740], [560, 820]], verb: 'Talk', size: 1, when: larkAt('ropes') },
       { id: 'quill', name: 'Quill', sprite: 'quill', at: [1090, 590], strolls: [[1240, 560], [960, 580], [1180, 660]], verb: 'Talk', size: 0.98 },
       { id: 'tangle', name: 'Tangle', sprite: 'tangle', at: [880, 720], verb: 'Face it', size: 0.66, float: true, reach: 100, when: not('tangle') },
       { id: 'sulk', name: 'Sulk', sprite: 'sulk', at: [1330, 700], verb: 'Face it', size: 0.74, reach: 105, when: not('sulk') },
@@ -348,6 +353,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 120 + (y - 400) * 0.12,
     lights: [],
     actors: [
+      { id: 'lark span', name: 'Lark', sprite: 'lark', at: [700, 700], strolls: [[600, 640], [620, 780]], verb: 'Talk', size: 1, when: larkAt('span') },
       { id: 'nima', name: 'Nima', sprite: 'nima', at: [640, 520], strolls: [[820, 520], [500, 460], [720, 600]], verb: 'Talk', size: 0.82 },
       { id: 'wobble', name: 'Wobble', sprite: 'wobble', at: [1180, 492], verb: 'Face it', size: 0.8, bumps: true, reach: 105, when: not('wobble') },
       { id: 'glance', name: 'Glance', sprite: 'glance', at: [450, 690], verb: 'Face it', size: 0.66, reach: 105, when: not('glance') },
@@ -419,6 +425,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     lights: [],
     sea: { after: 'waves', poly: [[1705, 715], [1765, 655], [1850, 690], [1960, 745], [2064, 800], [2064, 850], [1905, 765], [1870, 830], [1740, 875], [1685, 870], [1665, 795]] },
     actors: [
+      { id: 'lark flats', name: 'Lark', sprite: 'lark', at: [1000, 500], strolls: [[1150, 420], [900, 640]], verb: 'Talk', size: 1, when: larkAt('flats') },
       { id: 'nerea', name: 'Nerea', sprite: 'nerea', at: [760, 400], strolls: [[920, 380], [680, 520]], verb: 'Talk', size: 1.02 },
       { id: 'shell', name: 'A shell as big as a loaf', at: [655, 250], stand: [650, 330], verb: 'Hold it to your ear', reach: 85, area: [590, 205, 140, 70] },
       { id: 'brittle', name: 'Brittle', sprite: 'brittle', at: [760, 820], verb: 'Face it', size: 0.6, reach: 105, when: not('brittle') },
@@ -464,6 +471,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 146 + (y - 550) * 0.13,
     lights: [[983, 157], [1314, 272]],
     actors: [
+      { id: 'lark court', name: 'Lark', sprite: 'lark', at: [940, 660], strolls: [[840, 760], [1010, 580]], verb: 'Talk', size: 1, when: larkAt('court') },
       { id: 'maren', name: 'Maren', sprite: 'maren', at: [1290, 610], strolls: [[1150, 540], [1420, 660]], verb: 'Talk', size: 1.04 },
       { id: 'barto', name: 'Barto', sprite: 'barto', at: [800, 520], strolls: [[920, 480], [720, 580]], verb: 'Trade', size: 1.06 },
       { id: 'courtPiano', name: 'The piano without its sheet', at: [1500, 420], stand: [1470, 560], verb: 'Play', reach: 105, area: [1400, 290, 230, 220] },
@@ -809,6 +817,14 @@ export function quests(r: Rpg): Quest[] {
     const n = ribbons(r);
     list.push({ title: 'The music fair', done: n === 9, text: !f['seen fair'] ? 'Lanterns are lit on the meadow behind the mill. The path runs between the mill and the stall in the village.' : n === 9 ? 'All nine ribbons are yours.' : `${n} of 9 ribbons. Every stall has three, and the board has prizes for 3, 6 and 9.` });
   }
+  const next = larkNext(r);
+  if (f.larkSeen || next) list.push({
+    title: 'The fastest hands on the isles', done: !!f.lark,
+    text: f.lark ? 'You played together, and you stopped at the same time.'
+      : met(f) === PLACES.length ? (f.line ? 'Lark is in the court of covered pianos. She does not want a duel this time.' : 'You traded lines six times. Lark is on her way to the palace.')
+        : !next ? `${met(f)} of 6 duels. Lark has run ahead. You will meet her further down the road.`
+          : `${f.larkSeen ? `${met(f)} of 6 duels. Lark waits` : 'Somebody is playing very, very fast'} ${LARK_PLACES[next].where}.`,
+  });
   if (f.rushSeen) list.push({ title: 'In a hurry', text: f.rush ? 'The Rushling found its own tempo.' : 'Something is racing in circles behind the shrine on the bridge.', done: !!f.rush });
   if (f.told) list.unshift({
     title: 'The lights that were afraid', done: !!f.toldMarsh,
