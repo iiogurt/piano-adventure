@@ -4,6 +4,20 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-24
+
+The creatures come alive: every one of them breathes, blinks and has a gesture of its own.
+
+### Added
+
+- **Moving creatures**: all 21 drawn creatures are animated, on the roads and in encounters. Each has a quiet movement and one big gesture. The Dozer yawns, The Quarrel spreads its wings and screeches with both heads, and Skipper leaps.
+- They make their gesture when you come near, when an encounter begins, when they get through to you and when a great creature changes. The calmer one is, the slower it breathes.
+- **The Later** breathes in its sleep on the Hollow Stage, and lifts its head when it answers. **The Mirror** trembles like a picture on water.
+
+### Changed
+
+- The drawings of a creature are loaded when it comes into sight and let go when it leaves. Until they arrive, and with reduced motion switched on, you see the still drawing.
+
 ## [0.15.0] - 2026-12-24
 
 Five minutes with Kit: a short practice for every day, made from your own playing.

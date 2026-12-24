@@ -134,6 +134,8 @@ You take turns with a creature. It shows what it is about to do, such as yawning
 | Chord | Notes together, with pedal | Weight |
 | Breathe | One long note. Wins back courage | Pressure |
 
+The creature shows how it feels by moving. It breathes slower as it calms, and makes its own big gesture when it gets through to you.
+
 The right answer keeps your courage. A move works once you have played it well enough, and works better the better you play. You can try as often as you like. The creature waits. If courage runs out you wake at the well, with everything you learned.
 
 ### Learning a piece

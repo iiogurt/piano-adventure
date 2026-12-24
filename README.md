@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.15.0, prototype.** Six chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
+**Status: 0.16.0, prototype.** Six chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
 
 | Lantern Marsh | The Still Water | The Mirror |
 | --- | --- | --- |
@@ -109,6 +109,7 @@ src/core      following a phrase, judging a take, reading MIDI files, skills, en
 src/content   places, story, quests, tunes and sound choices
 src/content/rigs.ts   the joints and habits of the villagers
 src/content/gaits.ts  the walking drawings of the villagers, measured
+src/content/moves.ts  the moving drawings of the creatures, measured
 src/core/roam.ts      where the villagers stroll, and when they stop for you
 src/audio     instruments and adaptive score
 tools/score   the written score, and the program that records it

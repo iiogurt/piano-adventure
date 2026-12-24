@@ -3,6 +3,8 @@ import type { Poly, Pt } from '../core/nav';
 import type { ItemId } from '../core/rpg';
 import { GAITS } from '../content/gaits';
 import { FACES } from '../content/rigs';
+import { MOVES } from '../content/moves';
+import { Mover } from '../core/moves';
 import { Puppets } from './puppet';
 import { GROUND, ILO, KIT, rowOf, type Dir, type Gait } from '../core/walk';
 
@@ -45,6 +47,7 @@ export interface BattleView { sprite: string | null; wobble: number; glow: numbe
   turn: number;
   finale: boolean;
 }
+interface Moving { mover: Mover; pic: HTMLImageElement | null; next: number; close: boolean; used: number }
 
 /** Draws the world: scene, people, light, weather and the stage of an encounter. */
 export class WorldView {
@@ -81,6 +84,11 @@ export class WorldView {
   /** Kit has lost its voice, and its light. */
   hushed = false;
   battle: BattleView | null = null;
+  /** The creatures in sight. Their sheets are large, so they come when needed and go again. */
+  private moving = new Map<string, Moving>();
+  /** Falls from 1 to 0 after a gesture of The Later or The Mirror, who have no sheet. */
+  private stir = 0;
+  private pool = sheet(500, 600);
   /** Moves the picture up while a sheet or a speech box covers the lower part. */
   covered = 0;
   private lift = 0;
@@ -122,6 +130,7 @@ export class WorldView {
     this.colour = this.shown = colour;
     this.motes = [];
     this.target = null;
+    this.moving.clear();
     this.cam = { x: this.hero.x, y: this.hero.y - 100 };
   }
 
@@ -144,6 +153,8 @@ export class WorldView {
     this.t += dt;
     this.settle(dt);
     this.puppets.tick(dt);
+    this.stir = Math.max(0, this.stir - dt * 0.5);
+    this.animate(dt);
     const dpr = canvas.width / innerWidth;
     if (this.battle) this.drawBattle(dpr, dt);
     else this.drawWorld(dpr, dt);
@@ -153,6 +164,102 @@ export class WorldView {
     v.addColorStop(1, 'rgb(4 20 26 / .62)');
     g.fillStyle = v;
     g.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  /** The creature opposite does what only it does. */
+  gesture(): void {
+    const id = this.battle?.sprite;
+    if (id === undefined) return;
+    if (id && MOVES[id]) this.movesOf(id)?.mover.act();
+    else this.stir = 1;
+  }
+  private animate(dt: number): void {
+    for (const [id, m] of this.moving) {
+      // Whoever has not been drawn for a while has left.
+      if (this.t - m.used > 4) {
+        this.moving.delete(id);
+        continue;
+      }
+      if (!m.pic) continue;
+      m.next -= dt;
+      if (m.next <= 0) {
+        m.mover.act();
+        m.next = (this.battle ? 13 : 8) + Math.random() * 6;
+      }
+      m.mover.tick(dt, this.battle ? 1 - 0.45 * this.battle.calm : 1);
+    }
+  }
+  private movesOf(id: string): Moving | null {
+    if (this.calm || !MOVES[id]) return null;
+    let m = this.moving.get(id);
+    if (!m) {
+      const made: Moving = (m = { mover: new Mover(MOVES[id]), pic: null, next: 3 + Math.random() * 4, close: false, used: this.t });
+      this.moving.set(id, made);
+      // Without its sheet, a creature is the still drawing it always was.
+      const i = new Image();
+      i.src = `./art/sprites/${id}-moves.webp`;
+      i.decode().then(() => (made.pic = i), () => {});
+    }
+    m.used = this.t;
+    return m;
+  }
+  /** Draws a creature standing at the origin, `h` tall. False while its sheet is still on the way. */
+  private creature(id: string, h: number, close = false): boolean {
+    const m = this.movesOf(id);
+    if (!m?.pic) return false;
+    if (close && !m.close) m.mover.act();
+    m.close = close;
+    const { g } = this;
+    const { w, h: ch, cols, x, foot, tall } = m.mover.m;
+    const k = h / tall;
+    const { from, to, mix } = m.mover.shown;
+    const cell = (i: number) => g.drawImage(m.pic!, (i % cols) * w, Math.floor(i / cols) * ch, w, ch, -x * k, -foot * k, w * k, ch * k);
+    cell(from);
+    if (mix > 0.02) {
+      const a = g.globalAlpha;
+      g.globalAlpha = a * mix;
+      cell(to);
+      g.globalAlpha = a;
+    }
+    return true;
+  }
+  /** The Later is part of the painting. Soft pieces of it are laid over themselves, and so it breathes. */
+  private sleeper(): void {
+    const { g } = this;
+    if (this.calm) return;
+    const piece = (key: string, src: CanvasImageSource, [x, y, rx, ry]: readonly number[]) => {
+      let c = this.coats.get(key);
+      if (!c) {
+        c = sheet(rx! * 2, ry! * 2);
+        const q = c.getContext('2d')!;
+        q.drawImage(src, rx! - x!, ry! - y!, W, H);
+        q.globalCompositeOperation = 'destination-in';
+        q.scale(1, ry! / rx!);
+        const f = q.createRadialGradient(rx!, rx!, rx! * 0.6, rx!, rx!, rx!);
+        f.addColorStop(0, '#000');
+        f.addColorStop(1, 'rgb(0 0 0 / 0)');
+        q.fillStyle = f;
+        q.fillRect(0, 0, rx! * 2, rx! * 2);
+        this.coats.set(key, c);
+      }
+      return c;
+    };
+    const breath = Math.sin(this.t * 0.9);
+    const rise = Math.sin(Math.PI * this.stir) ** 2;
+    for (const [key, spot, up, grow, turn] of [
+      ['back', [1270, 270, 330, 190], 2.5 * breath + 5 * rise, 0.011 * breath + 0.02 * rise, 0],
+      ['head', [1555, 295, 170, 145], 2 * Math.sin(this.t * 0.9 - 0.7) + 16 * rise, 0.004 * breath + 0.03 * rise, 0.006 * Math.sin(this.t * 0.45) - 0.05 * rise],
+    ] as const)
+      for (const [name, src, a] of [['', this.art.get('hollow')!, 1], [' grey', this.grey.get('hollow')!, 1 - this.shown]] as const) {
+        if (a < 0.01) continue;
+        g.save();
+        g.globalAlpha = a;
+        g.translate(spot[0], spot[1] + spot[3] * 0.7 - up);
+        g.rotate(turn);
+        g.scale(1 + grow * 0.5, 1 + grow);
+        g.drawImage(piece(key + name, src, spot), -spot[2], -spot[3] * 1.7);
+        g.restore();
+      }
   }
 
   private place(dpr: number, scale: number, x: number, y: number): void {
@@ -175,6 +282,7 @@ export class WorldView {
       g.drawImage(this.grey.get(this.painting)!, 0, 0);
       g.globalAlpha = 1;
     }
+    if (this.scene.id === 'hollow') this.sleeper();
   }
   private gear(x: number, y: number, r: number, dir: number): void {
     const { g } = this;
@@ -375,7 +483,7 @@ export class WorldView {
     const h = this.height(a);
     const w = (h * pic.width) / pic.height;
     const phase = this.t * (HOP[a.id] ?? HOVER[a.id] ?? 1.7) + a.at[0];
-    const lift = a.float ? 24 + 9 * Math.sin(phase) : HOP[a.id] ? Math.abs(Math.sin(phase)) * 9 : 0;
+    const lift = a.float ? 24 + 9 * Math.sin(phase) : HOP[a.id] && !this.moving.get(a.sprite!)?.pic ? Math.abs(Math.sin(phase)) * 9 : 0;
     // People are drawn facing right, creatures facing left. Everyone looks at Ilo.
     const side = this.hero.x - a.at[0];
     if (!a.sprite!.startsWith('flower') && Math.abs(side) > 24) this.turned.set(a.id, side < 0 !== LEFT_FACING.includes(a.id));
@@ -395,7 +503,8 @@ export class WorldView {
     g.translate(a.at[0], a.at[1] - lift + 4);
     g.scale(turned ? -1 : 1, 1);
     const close = Math.hypot(side, this.hero.y - a.at[1]) < 190;
-    if (this.calm || !this.puppets.villager(g, a.id, pic as HTMLImageElement, h, this.scale * this.canvas.width / innerWidth, close)) {
+    if (this.creature(a.sprite!, h, close)) { /* drawn */ }
+    else if (this.calm || !this.puppets.villager(g, a.id, pic as HTMLImageElement, h, this.scale * this.canvas.width / innerWidth, close)) {
       g.scale(1, 1 + (this.calm ? 0 : 0.009 * Math.sin(phase)));
       g.drawImage(pic, -w / 2, -h, w, h);
     }
@@ -558,7 +667,24 @@ export class WorldView {
       g.scale(-1, 1);
       for (const [pic, a] of [[this.coat ? this.dyed(this.coat) : this.pics.get('ilo')!, b.calm], [this.silver(), 0.85 * (1 - b.calm)]] as const) {
         g.globalAlpha = a;
-        this.walker(pic, ILO, 0, 0, h, standing(1));
+        // Like a picture on water: it trembles a little, and breaks up for a moment when it answers.
+        const amp = this.calm ? 0 : (1.2 + 8 * Math.sin(Math.PI * this.stir) ** 2) * (1 - 0.7 * b.calm);
+        const q = this.pool.getContext('2d')!;
+        const { width: pw, height: ph } = this.pool;
+        const k = ph / (h * 1.4);
+        q.clearRect(0, 0, pw, ph);
+        this.g = q;
+        for (let y = 0; y < ph; y += 4) {
+          q.save();
+          q.beginPath();
+          q.rect(0, y, pw, 4);
+          q.clip();
+          q.setTransform(k, 0, 0, k, pw / 2, ph * 0.88);
+          this.walker(pic, ILO, amp * Math.sin(y * 0.026 - this.t * 3.4), 0, h, standing(1));
+          q.restore();
+        }
+        this.g = g;
+        g.drawImage(this.pool, -pw / 2 / k, -ph * 0.88 / k, pw / k, ph / k);
       }
       g.restore();
     } else if (b.sprite) {
@@ -567,12 +693,14 @@ export class WorldView {
       const w = (fh * pic.width) / pic.height;
       const x = left + vw * 0.7 + Math.sin(b.wobble * 26) * b.wobble * 16;
       const speed = (HOP[b.sprite] ?? 0) * 0.86 * (1 - 0.8 * b.calm);
-      const lift = HOVER[b.sprite] ? 26 + 10 * Math.sin(this.t * HOVER[b.sprite]!) : HOP[b.sprite] ? Math.abs(Math.sin(this.t * speed)) * 14 * (1 - b.calm) : 0;
+      const lift = HOVER[b.sprite] ? 26 + 10 * Math.sin(this.t * HOVER[b.sprite]!) : HOP[b.sprite] && !this.moving.get(b.sprite)?.pic ? Math.abs(Math.sin(this.t * speed)) * 14 * (1 - b.calm) : 0;
       this.shadow(x, foot, w * 0.5);
       g.save();
       g.translate(x, foot - lift);
-      g.scale(1, 1 + 0.015 * Math.sin(this.t * 1.7));
-      g.drawImage(pic, -w / 2, -fh, w, fh);
+      if (!this.creature(b.sprite, fh)) {
+        g.scale(1, 1 + 0.015 * Math.sin(this.t * 1.7));
+        g.drawImage(pic, -w / 2, -fh, w, fh);
+      }
       g.restore();
     }
     this.omens(b, giant ? 1500 : left + vw * 0.7, giant ? 330 : foot - h * 0.55, giant ? h * 0.95 : h * 0.72 * Math.max(1, GREAT[b.sprite!] ?? 1), left + vw * 0.2, foot, h);

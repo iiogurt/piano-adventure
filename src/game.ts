@@ -822,6 +822,7 @@ export class Game implements Stage {
     this.score.to('battle');
     $('talk').hidden = true;
     $('battle').hidden = false;
+    view.gesture();
     let news = foe.says;
     let showAll = false;
     this.drawFight(news, []);
@@ -892,7 +893,10 @@ export class Game implements Stage {
       if (f.flow > had) r.flags.flow = true;
       if (turn.over === 'calm') { out = 'calm'; break; }
       news = turn.answered ? turn.intent.answered : turn.intent.hit;
-      if (!turn.answered) this.audio.drum(1, 70);
+      if (!turn.answered) {
+        this.audio.drum(1, 70);
+        view.gesture();
+      }
       if (turn.over === 'rest') out = 'rest';
       else if (turn.phase) {
         // The great turn: a held breath, a drum, and other music.
@@ -904,6 +908,7 @@ export class Game implements Stage {
         this.audio.duck(1, 0.4);
         this.score.to('boss');
         view.battle.turn = 1;
+        view.gesture();
         view.battle.guard = f.guarded;
         view.battle.finale = inFinale(f);
         news = ending && turn.phase.guard ? `It tries to hide, but your finish was faster.` : turn.phase.turn;
