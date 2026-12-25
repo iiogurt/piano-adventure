@@ -4,6 +4,7 @@ import type { Stroller } from '../core/roam';
 import type { Rpg, SceneId } from '../core/rpg';
 import type { CueId } from '../audio/score';
 import { LARK_PLACES, larkAt, larkNext, met, PLACES } from './lark';
+import { calls, calmed, nextCall, RESCUE_IDS, rescued, RESCUES } from './rescues';
 
 /** Positions are pixels in the painted scene, 2064 by 1168. A figure stands on its x, y. */
 export interface Actor {
@@ -183,6 +184,8 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 128 + (y - 350) * 0.2,
     lights: [[488, 370], [1385, 745], [1378, 685], [1125, 480], [85, 272]],
     actors: [
+      { id: 'rescue bridge', name: 'Somebody is out there', at: [800, 765], verb: 'Help', reach: 95, when: calls('bridge') },
+      { id: 'rescue bridge', name: 'A place to remember', at: [800, 765], verb: 'Remember', reach: 70, when: calmed('bridge') },
       { id: 'lark bridge', name: 'Lark', sprite: 'lark', at: [900, 520], strolls: [[960, 545], [830, 505]], verb: 'Talk', size: 1, when: larkAt('bridge') },
       { id: 'senn', name: 'Senn', sprite: 'senn', at: [1000, 730], strolls: [[880, 780], [1150, 750], [1050, 840]], verb: 'Talk', size: 1.12 },
       { id: 'dozer', name: 'Dozer', sprite: 'dozer', at: [700, 690], verb: 'Face it', size: 0.72, float: true, bumps: true, reach: 105, when: not('dozer') },
@@ -267,6 +270,8 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 146 + (y - 700) * 0.18,
     lights: [[1001, 610], [1064, 606], [972, 566], [1160, 548], [1325, 566], [1468, 643], [1590, 552], [1444, 540], [952, 545], [1512, 505]],
     actors: [
+      { id: 'rescue mere', name: 'A light in the fog', at: [1010, 840], verb: 'Help', reach: 95, when: calls('mere') },
+      { id: 'rescue mere', name: 'A place to remember', at: [1010, 840], verb: 'Remember', reach: 70, when: calmed('mere') },
       { id: 'mirror', name: 'The old mirror', at: [1250, 780], stand: [1230, 880], verb: 'Look into it', reach: 180, area: [1165, 575, 165, 220] },
       { id: 'flower6', name: 'Silent flower', sprite: 'flower', at: [1790, 860], verb: 'Play to it', when: not('flower6') },
       { id: 'flower6', name: 'Open flower', sprite: 'flowerOpen', at: [1790, 860], verb: 'Smell', when: has('flower6') },
@@ -320,6 +325,8 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 132 + (y - 600) * 0.14,
     lights: [[322, 655], [483, 822], [1423, 920], [1682, 808], [1594, 462], [1375, 640], [375, 735], [1545, 540]],
     actors: [
+      { id: 'rescue crown', name: 'Something creaks', at: [1090, 900], verb: 'Help', reach: 95, when: calls('crown') },
+      { id: 'rescue crown', name: 'A place to remember', at: [1090, 900], verb: 'Remember', reach: 70, when: calmed('crown') },
       { id: 'quarrel', name: 'The Quarrel', sprite: 'quarrel', at: [1130, 800], stand: [1080, 910], verb: 'Face it', size: 1.75, reach: 170, when: not('quarrel') },
       { id: 'bells', name: 'The two bells', at: [1000, 690], stand: [1080, 850], verb: 'Look up', reach: 170, area: [500, 60, 1000, 460], when: has('quarrel') },
       { id: 'flower9', name: 'Silent flower', sprite: 'flower', at: [1640, 670], verb: 'Play to it', when: not('flower9') },
@@ -353,6 +360,8 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 120 + (y - 400) * 0.12,
     lights: [],
     actors: [
+      { id: 'rescue span', name: 'Snow, and somebody in it', at: [1130, 600], verb: 'Help', reach: 95, when: calls('span') },
+      { id: 'rescue span', name: 'A place to remember', at: [1130, 600], verb: 'Remember', reach: 70, when: calmed('span') },
       { id: 'lark span', name: 'Lark', sprite: 'lark', at: [700, 700], strolls: [[600, 640], [620, 780]], verb: 'Talk', size: 1, when: larkAt('span') },
       { id: 'nima', name: 'Nima', sprite: 'nima', at: [640, 520], strolls: [[820, 520], [500, 460], [720, 600]], verb: 'Talk', size: 0.82 },
       { id: 'wobble', name: 'Wobble', sprite: 'wobble', at: [1180, 492], verb: 'Face it', size: 0.8, bumps: true, reach: 105, when: not('wobble') },
@@ -401,6 +410,8 @@ export const SCENES: Record<SceneId, SceneDef> = {
     lights: [[148, 418], [748, 310], [1062, 70], [398, 210], [662, 170], [400, 395]],
     sea: { after: 'flawless', poly: [[790, 1050], [960, 930], [1190, 815], [1400, 712], [1500, 700], [1640, 790], [1790, 862], [1900, 790], [2064, 640], [2064, 1168], [0, 1168], [0, 960], [200, 900], [330, 1090], [620, 1010], [740, 1090]] },
     actors: [
+      { id: 'rescue quay', name: 'A blue boat, far out', at: [980, 770], verb: 'Help', reach: 95, when: calls('quay') },
+      { id: 'rescue quay', name: 'A place to remember', at: [980, 770], verb: 'Remember', reach: 70, when: calmed('quay') },
       { id: 'marlo', name: 'Marlo', sprite: 'marlo', at: [900, 610], strolls: [[1060, 540], [760, 700]], verb: 'Talk', size: 1.12 },
       { id: 'barto', name: 'Barto', sprite: 'barto', at: [1360, 580], strolls: [[1480, 540], [1230, 560]], verb: 'Trade', size: 1.06 },
       { id: 'quayPiano', name: 'The piano under the awning', at: [1470, 330], stand: [1420, 516], verb: 'Play', reach: 120, area: [1375, 215, 180, 180] },
@@ -509,6 +520,8 @@ export const SCENES: Record<SceneId, SceneDef> = {
     tall: (y) => 176 + (y - 650) * 0.13,
     lights: [[1355, 400], [450, 565], [1025, 285], [1800, 480], [370, 505], [615, 400]],
     actors: [
+      { id: 'rescue hall', name: 'The lights', at: [700, 720], verb: 'Help', reach: 95, when: calls('hall') },
+      { id: 'rescue hall', name: 'A place to remember', at: [700, 720], verb: 'Remember', reach: 70, when: calmed('hall') },
       { id: 'vesper', name: 'Vesper', sprite: 'vesper', at: [1240, 560], stand: [1330, 625], verb: 'Talk', reach: 135, when: not('finale') },
       { id: 'vesper', name: 'Vesper', sprite: 'vesper', at: [1180, 720], strolls: [[960, 680], [1330, 800]], verb: 'Talk', when: has('finale') },
       { id: 'grand', name: 'The concert grand', at: [1460, 470], stand: [1440, 610], verb: 'Play', reach: 90, area: [1330, 340, 260, 230], when: has('finale') },
@@ -824,6 +837,11 @@ export function quests(r: Rpg): Quest[] {
       : met(f) === PLACES.length ? (f.line ? 'Lark is in the court of covered pianos. She does not want a duel this time.' : 'You traded lines six times. Lark is on her way to the palace.')
         : !next ? `${met(f)} of 6 duels. Lark has run ahead. You will meet her further down the road.`
           : `${f.larkSeen ? `${met(f)} of 6 duels. Lark waits` : 'Somebody is playing very, very fast'} ${LARK_PLACES[next].where}.`,
+  });
+  const call = nextCall(r);
+  if (call || rescued(f)) list.push({
+    title: 'Somebody out there', done: rescued(f) === RESCUE_IDS.length,
+    text: call ? `${rescued(f)} of ${RESCUE_IDS.length} brought home. Somebody needs a song you know, ${RESCUES[call].where}.` : rescued(f) === RESCUE_IDS.length ? 'Six people got home on your music.' : `${rescued(f)} of ${RESCUE_IDS.length} brought home. For now everybody is safe.`,
   });
   if (f.rushSeen) list.push({ title: 'In a hurry', text: f.rush ? 'The Rushling found its own tempo.' : 'Something is racing in circles behind the shrine on the bridge.', done: !!f.rush });
   if (f.told) list.unshift({

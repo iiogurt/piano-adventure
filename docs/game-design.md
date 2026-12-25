@@ -179,6 +179,26 @@ Three stalls, each for one skill, one to two minutes a round. Three levels each,
 
 Prizes are fixed, for 3, 6 and 9 ribbons. There is no luck and nothing to buy.
 
+### Rescues
+
+A rescue trains what a finished song is for: going on, whatever happens, because somebody is listening.
+
+- Each of the six asks for a song that the story has already taught. It can be practised on the spot first.
+- The player's first note is the first beat. The song goes round twice at most, without a stop, over drums or clicks only.
+- A line counts as soon as it is over. At the player's standard (75% by default) it brings help one step closer, from 60% of that standard upwards it holds, and below that it gives half a step back.
+- It needs as many steps as the song has lines. It ends early when that can no longer be reached, so nobody plays on without a chance.
+- Losing costs nothing. The person has found something to hold on to, and the next try is a speed lower.
+- The world shows the progress, not a clock: the person comes closer, and the weather and the darkness lift.
+
+| Place | Who | Song | What it asks for |
+| --- | --- | --- | --- |
+| The Sleeping Bridge | Pim | Ode to Joy | A steady beat |
+| The Still Water | Tib | Moonlight and its echo | Loud and soft |
+| The Two Bells | Fenn | Frère Jacques | Hands in turn, a firm left hand |
+| The Bridge Without a Middle | Nima | Ode to Joy, both hands | Hands together |
+| The Harbour of Still Boats | Nerea | Scarborough Fair | Three beats, held chords |
+| The great hall | Juno | Vesper's Song, both hands | By heart, in the dark |
+
 ### Duels with Lark
 
 A duel is a finished song, played by two people over one unbroken groove. It trains what practising alone does not: coming in on time after a rest, and going on whatever the other one does.

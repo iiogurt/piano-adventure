@@ -18,8 +18,10 @@ import type { GameId, LevelNo } from './core/arcade';
 import { GAITS } from './content/gaits';
 import { dirOf, GROUND, ground, ILO, KIT, strides, turn } from './core/walk';
 import { Arcade } from './ui/arcade';
+import { RescueStage } from './ui/rescue';
 import { RivalDuel } from './ui/rival';
 import { PLACES, type LarkPlace } from './content/lark';
+import { RESCUE_IDS, RESCUES, type RescueId } from './content/rescues';
 import { Choice, type Option } from './ui/choice';
 import { bar, esc } from './ui/html';
 import { Importer } from './ui/import';
@@ -53,6 +55,7 @@ export class Game implements Stage {
   readonly importer: Importer;
   readonly arcade: Arcade;
   readonly rival: RivalDuel;
+  readonly rescuer: RescueStage;
   readonly held = new Set<number>();
   /** Direction from keys or pads, each part from -1 to 1. */
   readonly stick = new Set<'up' | 'down' | 'left' | 'right'>();
@@ -86,6 +89,10 @@ export class Game implements Stage {
     this.choice = new Choice(document.body);
     this.arcade = new Arcade($('arcade'), audio, { save: () => this.save, held: this.held, say: (t) => { $('live').textContent = t; } });
     this.rival = new RivalDuel($('duel'), audio, { save: () => this.save, held: this.held, say: (t) => { $('live').textContent = t; }, face: (c, who) => view.face(c, who), heard: () => view.sing() });
+    this.rescuer = new RescueStage($('rescue'), audio, {
+      save: () => this.save, held: this.held, say: (t) => { $('live').textContent = t; }, heard: () => view.sing(),
+      moved: (part, good) => { if (view.peril) view.peril.at = part; if (part && good) view.cheer(); },
+    });
     this.importer = new Importer($('panel'), audio);
     this.performer = new Performer($('perform'), audio, {
       save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t), keep: () => this.store(),
@@ -182,6 +189,7 @@ export class Game implements Stage {
       ...(f.toldPeaks && !f.tide ? ['gondola'] : []), ...(!f.chords || (f.flawless && !f.toldTide) ? ['marlo'] : []), ...(!f.changes ? ['nerea'] : []), ...(f.redo && f.changes ? ['waves'] : []), ...(!f.shell ? ['shell'] : []),
       ...(!f.fair ? ['perrin'] : []), ...(f.fair && !f.holes ? ['holes'] : []), ...(!f.flawless ? ['flawless'] : []),
       ...(f.toldTide && !f.palace ? ['tideBoat'] : []), ...(!f.line ? ['maren'] : []), ...(!f.byheart ? ['juno'] : []), ...(f.byheart && !f.free ? ['pond'] : []), ...(f.free ? ['wag'] : []),
+      ...RESCUE_IDS.filter((id) => !f[`safe ${id}`]).map((id) => `rescue ${id}`),
       ...PLACES.filter((p) => !f[`lark ${p}`]).map((p) => `lark ${p}`), ...(!f.lark ? ['lark court'] : []),
       ...(!f.finale && (!f.rehearsed || f.hem) ? ['vesper'] : []), ...(f.rehearsed ? ['hem'] : []),
     ]);
@@ -210,18 +218,20 @@ export class Game implements Stage {
     for (const f of [this.view.hero, this.view.kit]) f.rest = f.moving ? 0 : Math.min(1, f.rest + dt / 0.16);
     if (this.playing && !this.tab && !this.view.battle && !this.view.calm) this.stroll(dt);
     this.view.waiting = this.playing && this.inWorld;
-    this.view.covered = this.performer.active || this.rival.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
+    this.view.covered = this.rescuer.active ? 0.5 : this.performer.active || this.rival.active ? 0.55 : $('talk').hidden ? 0 : 0.3;
     if (!this.playing) return;
     // Wind and rain are heard on the way, and hold their breath while somebody plays.
     if ((this.listenIn -= dt) <= 0) {
       this.listenIn = 0.4;
       const { rain, wind } = this.view.weather.now;
       const quiet = this.arcade.active || this.performer.active || this.rival.active || !this.view.outside;
-      this.audio.nature(quiet || this.view.weather.falls === 'snow' ? 0 : rain, quiet ? 0 : wind);
+      const far = this.rescuer.active ? 0.35 : 1; // the storm steps back behind the piano
+      this.audio.nature(quiet || this.view.weather.falls === 'snow' ? 0 : rain * far, quiet ? 0 : wind * far);
     }
     if (this.arcade.active) return this.arcade.frame(dt);
     this.view.draw(dt);
     this.rival.frame();
+    this.rescuer.frame();
     const face = $('talk').hidden ? null : $('talk').querySelector<HTMLCanvasElement>('.portrait');
     if (face) this.view.face(face, face.dataset.who!);
   }
@@ -428,6 +438,7 @@ export class Game implements Stage {
     } finally {
       this.busy--;
       this.quiet();
+      this.view.peril = null; // the weather lets go, whatever came of it
       this.picture(null);
       $('talk').hidden = true;
       $('hud').classList.toggle('talking', this.busy > 0);
@@ -554,6 +565,33 @@ export class Game implements Stage {
     this.firm = true; // the words may be skipped, but not what was earned
     this.practised(task.skills, () => end.you);
     return end.won ? 'won' : 'lost';
+  }
+  async rescue(id: RescueId, slower: number): Promise<'safe' | 'lost' | null> {
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.held.clear();
+    const { view } = this;
+    const plan = RESCUES[id];
+    const { task } = SONGBOOK.find((s) => s.id === plan.song)!;
+    view.peril = { ...plan, at: 0 };
+    const end = await this.rescuer.start(task, plan, slower);
+    this.choice.settle(600);
+    if (!end) return null;
+    this.practised(task.skills, () => end.quality);
+    if (end.end === 'lost') return 'lost';
+    this.firm = true; // the thanks may be skipped, but not what was earned
+    this.save.finished[plan.song] = (this.save.finished[plan.song] ?? 0) + 1;
+    this.store();
+    view.weather.turn('sun');
+    return 'safe';
+  }
+  async rehearse(id: RescueId): Promise<boolean> {
+    const song = this.songs().find((s) => s.id === RESCUES[id].song)!;
+    const p = await this.perform({ ...song.task, knows: !!this.save.stars[song.id] });
+    if (!p) return false;
+    this.save.finished[song.id] = (this.save.finished[song.id] ?? 0) + 1;
+    this.save.stars[song.id] = Math.max(this.save.stars[song.id] ?? 0, p.stars);
+    this.store();
+    return true;
   }
   /** Skills grow from real playing, wherever it happens. */
   private practised(skills: Skill[], evidence: (s: Skill) => number | null): void {

@@ -222,6 +222,8 @@ export const LARK_BOOK: Record<LarkSong, string> = { camp: 'buns', bridge: 'jing
 /** For whoever has beaten her three times. */
 const CUCARACHA = ["r:2.5 C1:0.5 C1:0.5 C1:0.5 F3:1.5 A5 C1:0.5 C1:0.5 C1:0.5", "F3:1.5 A5 r:1.5 F3 F3 E2:0.5 E2:0.5 D1:0.5 D1:0.5", "C1:2.5 C1:0.5 C1:0.5 C1:0.5 E2:1.5 G4 C1:0.5 C1:0.5 C1:0.5", "E2:1.5 G4 r:1.5 C'5 D'5:0.5 C'5:0.5 Bb4:0.5 A3:0.5 G2 F1:4"].map((p) => tune(p));
 
+const BONNIE = ["r:2 G1 E'5:1.5 D'4:0.5 C'3 D'4 C'3 A2 G1 E1:4 G1", "E'5:1.5 D'4:0.5 C'3 C'3 B2 C'3 D'4:5 G1", "E'5:1.5 D'4:0.5 C'3 D'4 C'3 A2 G1 E1:4 G1", "A2 D'4 C'3 B2 A1 B2 C'3:6"].map((p) => tune(p));
+
 export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }[] = [
   ...HITS,
   { id: 'buns', needs: 'buns', task: task({ title: 'Hot Cross Buns', goal: 'The very first one.', bpm: 60, beat: 'soft', phrases: BUNS }) },
@@ -255,6 +257,7 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   ...(['reeds', 'ropes', 'span', 'flats'] as const).map((id) => ({ id: `lark ${id}`, needs: `knows ${id}`, task: LARK_SONGS[id] })),
   { id: 'auld', needs: 'lark', task: LARK_SONGS.court },
   { id: 'cucaracha', needs: 'cucaracha', task: task({ title: 'La Cucaracha, Mexican song', goal: 'Three quick ones, and then a proud long one.', bpm: 112, beat: 'house', flats: true, skills: ['Pulse', 'Reading'], phrases: CUCARACHA, chords: ['F F', 'F F', 'C C', 'C C F'] }) },
+  { id: 'bonnie', needs: 'bonnie', task: task({ title: 'My Bonnie Lies over the Ocean, Scottish song', goal: 'Three beats, like a boat. The very first note comes on beat three.', bpm: 104, meter: 3, beat: 'waltz', skills: ['Pulse', 'Reading'], phrases: BONNIE, chords: ['C C F C C', 'C C G G', 'C F C C', 'F G C C'] }) },
   { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, beat: 'swing', skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
   { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, beat: 'pop', skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },
 ];

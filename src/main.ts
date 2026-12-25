@@ -73,7 +73,7 @@ function onInput(i: GameInput): void {
       break;
     case 'pad': {
       if (game.arcade.active) return game.arcade.pad(i.index);
-      if (game.rival.active) return; // one drummer is enough
+      if (game.rival.active || game.rescuer.active) return; // one drummer is enough
       const way = PAD_WAYS[i.index as keyof typeof PAD_WAYS];
       if (game.choice.active && i.index <= 8) return game.choice.only || i.index === 0 ? game.choice.confirm() : game.choice.pick(i.index - 1);
       if (game.menuOpen && PAD_KEYS[i.index]) return void game.menuKey(PAD_KEYS[i.index]!);
@@ -106,6 +106,7 @@ function onInput(i: GameInput): void {
       if (game.importer.active) return game.importer.action(i.action);
       if (game.arcade.active) return game.arcade.action(i.action);
       if (game.rival.active) return game.rival.action(i.action);
+      if (game.rescuer.active) return game.rescuer.action(i.action);
       if (game.performer.active) game.performer.action(i.action);
       else if (i.action === 'play') game.choice.active ? game.choice.confirm() : game.interact();
       else if (i.action === 'stop') game.choice.active ? game.choice.pick(-1) : game.toggleMenu();
@@ -115,6 +116,7 @@ function onInput(i: GameInput): void {
   if (game.importer.active) return game.importer.input(i);
   if (game.arcade.active) return game.arcade.input(i);
   if (game.rival.active) return game.rival.input(i);
+  if (game.rescuer.active) return game.rescuer.input(i);
   if (game.performer.active) game.performer.input(i);
   else if (i.type === 'noteOn') {
     if (game.choice.active) game.choice.note(i.note);
@@ -141,6 +143,7 @@ addEventListener('keydown', (e) => {
     if (game.importer.active) return game.importer.action('stop');
     if (game.arcade.active) return game.arcade.action('stop');
     if (game.rival.active) return game.rival.action('stop');
+    if (game.rescuer.active) return game.rescuer.action('stop');
     if (game.performer.active) game.performer.action('stop');
     else if (game.choice.active) game.choice.pick(-1, true);
     else game.toggleMenu();
@@ -153,7 +156,7 @@ addEventListener('keydown', (e) => {
     }
     return;
   }
-  const stage = game.arcade.active ? game.arcade : game.rival.active ? game.rival : null;
+  const stage = game.arcade.active ? game.arcade : game.rival.active ? game.rival : game.rescuer.active ? game.rescuer : null;
   if (stage) {
     if (e.code === 'Enter' && !e.repeat) {
       e.preventDefault();
@@ -211,7 +214,7 @@ $('world').addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('pointerdown', () => game.hurry());
 // Letters are piano keys only while there is something to play. Elsewhere they walk.
-connectComputerKeyboard(onMidi, () => game.performer.active || game.arcade.active || game.rival.active || setup.listening || game.importer.recording);
+connectComputerKeyboard(onMidi, () => game.performer.active || game.arcade.active || game.rival.active || game.rescuer.active || setup.listening || game.importer.recording);
 
 void connectMidi(onMidi, (names) => {
   setup.ports = names;

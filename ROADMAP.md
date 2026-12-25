@@ -128,11 +128,17 @@ Prove that real playing can drive an encounter.
 
 **Check:** it looks like the mockup while running at 60 frames a second on a real computer. *Not measured yet.*
 
-## 0.21 Every place alive (this version)
+## 0.21 Every place alive (done)
 
 - All places as living paintings, with water, lamps, swinging bells, snow and northern lights, and weather that fits each of them.
 
 **Check:** the player can tell the isles apart by their air alone, and the game stays smooth on a real computer. *Not measured yet.*
+
+## 0.22 Rescues (this version)
+
+- Six story scenes in which a known song, played on without stopping, brings somebody home through storm, fog, snow and darkness.
+
+**Check:** the player goes on after a mistake without being told to, and does the same in a song outside the game. *Not done yet.*
 
 ### Still open from this step
 
@@ -140,7 +146,7 @@ Prove that real playing can drive an encounter.
 - Balance courage, prices and rewards from real play.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 
-## 0.22 Beta
+## 0.23 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - A voice for Kit, and saves with backup.
@@ -153,7 +159,7 @@ Complete story, seven isles, about 40 pieces and a store page.
 
 ## Ideas for playing
 
-Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps), and scenes where a song is needed to help somebody in time.
+Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps), and a band of one's own.
 
 ## Later
 

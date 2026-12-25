@@ -4,6 +4,20 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-25
+
+Rescues: somebody needs a song you already know, and needs it now.
+
+### Added
+
+- **Six rescues**, one on every isle from the Sleeping Bridge to the palace. Pim crosses the bridge in a storm, Tib drifts in the fog, Fenn cannot hear the chain, Nima is out in the snow, Nerea rows against the tide, and Juno is lost in the dark hall.
+- **One song in one go.** Your first note starts the drums, and then the song goes on line by line. Every good line brings somebody closer, nearly good holds on, and only a line that falls apart gives a little back. There is room for lines that go wrong.
+- **The storm listens.** Rain, fog, snow and darkness clear with every good line.
+- **The page in the dark**: in the great hall only the notes around you are lit.
+- **Nothing to lose.** When it does not work, everybody is safe, and the next try is slower. You can practise the song first, leave, and come back. Every rescue can be played again.
+- Prizes: the song My Bonnie Lies over the Ocean after three, and the Beacon coat after all six.
+- **Menu, Quests** says where somebody needs you.
+
 ## [0.21.0] - 2026-12-24
 
 Every place alive: what the Sleeping Bridge learned, all the other places can do now.

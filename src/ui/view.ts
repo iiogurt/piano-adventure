@@ -1,6 +1,6 @@
 import { SCENES, type Actor, type SceneDef } from '../content/world';
 import { inside, type Poly, type Pt } from '../core/nav';
-import { Weather } from '../core/weather';
+import { Weather, type Sky } from '../core/weather';
 import { LIVES } from '../content/life';
 import { Living } from './living';
 import type { ItemId } from '../core/rpg';
@@ -11,11 +11,11 @@ import { Mover } from '../core/moves';
 import { ILO_FILMS, KIT_FILMS } from '../content/films';
 import { Player, type Deed } from '../core/film';
 import { Puppets } from './puppet';
-import { GROUND, ILO, KIT, rowOf, turn, type Dir, type Gait } from '../core/walk';
+import { dirOf, GROUND, ILO, KIT, rowOf, strides, turn, type Dir, type Gait } from '../core/walk';
 
 const W = 2064;
 const H = 1168;
-const SPRITES = ['ilo', 'kit', 'odile', 'moss', 'oops', 'knack', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless', 'maren', 'juno', 'vesper', 'lark', 'ditto', 'wag', 'hem'] as const;
+const SPRITES = ['ilo', 'kit', 'odile', 'moss', 'oops', 'knack', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless', 'maren', 'juno', 'vesper', 'lark', 'ditto', 'wag', 'hem', 'tibBoat', 'nereaBoat'] as const;
 /** Drawn facing left. Everyone else faces right. */
 const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram', 'brittle', 'smudge', 'redo', 'flawless', 'moth', 'ditto', 'wag', 'hem'];
 /** Hovering creatures: how fast they bob. */
@@ -25,7 +25,7 @@ const HOP: Record<string, number> = { rush: 7, skip: 5 };
 /** How large a creature stands in an encounter, next to Ilo. */
 const GREAT: Record<string, number> = { quarrel: 1.12, blank: 1.02, flawless: 1.1 };
 /** Hue in degrees, and how bright the cloth is. */
-export const COAT_DYE: Partial<Record<ItemId, readonly [number, number]>> = { ember: [10, 1.7], plum: [292, 1.3], leaf: [26, 1.8], ice: [205, 1.6], kelp: [140, 1.3], midnight: [225, 0.95], fairday: [345, 2], sunrise: [35, 2.6], crimson: [2, 2.7] };
+export const COAT_DYE: Partial<Record<ItemId, readonly [number, number]>> = { ember: [10, 1.7], plum: [292, 1.3], leaf: [26, 1.8], ice: [205, 1.6], kelp: [140, 1.3], midnight: [225, 0.95], fairday: [345, 2], sunrise: [35, 2.6], crimson: [2, 2.7], beacon: [50, 2.7] };
 
 const image = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
   const i = new Image();
@@ -52,6 +52,11 @@ export interface BattleView { sprite: string | null; wobble: number; glow: numbe
   /** Falls from 1 to 0 while its music changes. */
   turn: number;
   finale: boolean;
+}
+/** Somebody who is out in the storm, and on the way. */
+export interface Peril { who: string; gone?: string; boat?: boolean; size: number; path: Pt[]; storm: Partial<Sky>; veil: { colour: string; most: number };
+  /** How far help has come, from 0 to 1. */
+  at: number;
 }
 interface Moving { mover: Mover; pic: HTMLImageElement | null; next: number; close: boolean; used: number }
 
@@ -83,6 +88,25 @@ export class WorldView {
   colour = 1;
   /** The sky over a place that has one. */
   weather = new Weather(true);
+  private out: { plan: Peril; part: number; fig: Figure; storm: number; /** Falls to 0 once the scene is over. */ here: number; over: boolean } | null = null;
+  private fog = sheet(W / 8, H / 8);
+  /** Where a song has to reach. Null when everybody is at home. */
+  get peril(): Peril | null {
+    return this.out && !this.out.over ? this.out.plan : null;
+  }
+  set peril(plan: Peril | null) {
+    if (!plan) {
+      if (this.out) this.out.over = true;
+      return;
+    }
+    // On a second try they go back from wherever they had got to.
+    if (this.out?.plan.who === plan.who) {
+      Object.assign(this.out, { plan, over: false });
+      return;
+    }
+    const [x, y] = plan.path[0]!;
+    this.out = { plan, part: 0, storm: 0, here: 0, over: false, fig: { x, y, dir: 1, moving: false, stride: 0, rest: 1 } };
+  }
   private living = new Living(W, H);
   /** The small pictures that say what moves in a painting. */
   private life = new Map<string, HTMLImageElement>();
@@ -158,6 +182,7 @@ export class WorldView {
   }
 
   enter(scene: SceneDef, colour: number): void {
+    this.out = null;
     this.scene = scene;
     this.colour = this.shown = colour;
     this.motes = [];
@@ -210,6 +235,7 @@ export class WorldView {
       return;
     }
     this.weather.tick(dt);
+    this.brew();
     const breath = Math.sin(this.t * 0.9);
     const rise = Math.sin(Math.PI * this.stir) ** 2;
     this.alive = this.living.paint(this.art.get(this.painting)!, map, {
@@ -221,6 +247,7 @@ export class WorldView {
   }
   /** Ilo plays while the player plays, is glad when it went well, and passes the time when nothing happens. */
   private act(dt: number): void {
+    if (this.out) this.come(dt, this.out);
     const { hero, kit, battle } = this;
     this.silent += dt;
     this.cheers = Math.max(0, this.cheers - dt);
@@ -498,11 +525,22 @@ export class WorldView {
     const vh = innerHeight / this.scale / 2;
     const clamp = (v: number, half: number, size: number) => (half * 2 >= size ? size / 2 : Math.min(size - half, Math.max(half, v)));
     const k = 1 - Math.exp(-dt * 3.2);
-    this.cam.x = clamp(this.cam.x + (hero.x - this.cam.x) * k, vw, W);
+    // Ilo and whoever is out there should both be seen, but Ilo before anybody.
+    const { out } = this;
+    const both = out && !out.over;
+    const eye = both ? hero.x + Math.max(-vw * 0.72, Math.min(vw * 0.72, (out.fig.x - hero.x) / 2)) : hero.x;
+    this.cam.x = clamp(this.cam.x + (eye - this.cam.x) * k, vw, W);
     this.lift += (this.covered - this.lift) * k;
-    const want = hero.y - 110 + this.lift * vh;
+    let want = hero.y - 110 + this.lift * vh;
     // Go below the painted picture only as far as it takes to keep Ilo clear of an open panel.
-    const low = Math.max(H - vh, hero.y + 50 - vh * (1 - 2 * this.lift));
+    let low = Math.max(H - vh, hero.y + 50 - vh * (1 - 2 * this.lift));
+    if (both && this.covered > 0.4) {
+      // The strip above the page holds both of them, or at least Ilo.
+      const strip = vh * 1.04;
+      const [head, feet] = [hero.y - this.heroTall() - 16, hero.y + 34];
+      const mid = (Math.min(head, out.fig.y - this.perilTall(out.fig.y) - 10) + Math.max(feet, out.fig.y + 26)) / 2;
+      want = low = Math.max(feet - strip, Math.min(head, mid - strip / 2)) + vh;
+    }
     this.cam.y = Math.min(low, Math.max(vh, this.cam.y + (want - this.cam.y) * k));
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#041a1e';
@@ -519,11 +557,13 @@ export class WorldView {
     }
     const items: { y: number; draw: () => void }[] = [
       ...this.scene.fronts.map((f) => ({ y: f.base, draw: () => f.polys.forEach((p) => this.front(p)) })),
-      ...this.actors.filter((a) => a.sprite).map((a) => ({ y: a.at[1], draw: () => this.actor(a) })),
+      ...(this.out ? [{ y: this.out.fig.y, draw: () => this.astray() }] : []),
+      ...this.actors.filter((a) => a.sprite && a.id !== this.out?.plan.gone).map((a) => ({ y: a.at[1], draw: () => this.actor(a) })),
       { y: hero.y, draw: () => this.ilo(hero.x, hero.y, this.heroTall(), hero) },
       { y: kit.y, draw: () => this.fox(kit.x, kit.y, this.kitTall(), kit) },
     ];
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
+    if (this.out) this.veil();
     this.lights();
     this.rain(dt, this.cam.x - vw, this.cam.y - vh, vw * 2, vh * 2);
     this.drift(dt, this.cam.x - vw, this.cam.y - vh, vw * 2, vh * 2);
@@ -533,7 +573,7 @@ export class WorldView {
       const head = hero.y - this.heroTall() - 14;
       if (a.sprite && Math.abs(hero.x - a.at[0]) < 90 && top - 40 / this.scale < hero.y && top > head) top = head;
       if (a === this.near && this.covered < 0.5) this.label(a.name, a.at[0], top);
-      else if (this.marks.has(a.id)) this.mark(a.at[0], top);
+      else if (!both && this.marks.has(a.id)) this.mark(a.at[0], top);
     }
     for (const e of this.scene.exits) {
       const x = Math.min(W - 170, Math.max(170, e.x + e.w / 2));
@@ -550,6 +590,92 @@ export class WorldView {
     poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.clip();
     this.backdrop();
+    g.restore();
+  }
+  /** The storm is as strong as the way that is left. */
+  private brew(): void {
+    if (!this.out) return;
+    const { now } = this.weather;
+    const { plan, storm } = this.out;
+    for (const key of ['wind', 'mist', 'rain', 'sun'] as const) {
+      const worst = plan.storm[key];
+      if (worst !== undefined) now[key] += (worst - now[key]) * storm * storm;
+    }
+  }
+  private come(dt: number, o: NonNullable<WorldView['out']>): void {
+    const { plan, fig } = o;
+    const left = plan.at - o.part;
+    o.part += Math.sign(left) * Math.min(Math.abs(left), dt * 0.075);
+    o.storm += ((o.over ? 0 : 1 - o.part * 0.92) - o.storm) * (1 - Math.exp(-dt * 0.9));
+    o.here = Math.max(0, Math.min(1, o.here + (o.over ? -dt : dt) / 0.9));
+    if (o.over && !o.here && o.storm < 0.02) this.out = null;
+    const { path } = plan;
+    const p = o.part * (path.length - 1);
+    const i = Math.min(path.length - 2, Math.floor(p));
+    const [a, b] = [path[i]!, path[i + 1]!];
+    const to: Pt = [a[0] + (b[0] - a[0]) * (p - i), a[1] + (b[1] - a[1]) * (p - i)];
+    const [dx, dy] = [to[0] - fig.x, to[1] - fig.y];
+    fig.moving = Math.abs(left) > 1e-3;
+    fig.rest = fig.moving ? 0 : Math.min(1, fig.rest + dt / 0.16);
+    if (fig.moving && !plan.boat) {
+      fig.dir = dirOf(dx, dy, fig.dir);
+      fig.stride += strides(GAITS[plan.who]!, this.perilTall(fig.y), dx, dy);
+    }
+    fig.x = to[0];
+    fig.y = to[1];
+  }
+  private perilTall(y: number): number {
+    return this.scene.tall(y) * this.out!.plan.size;
+  }
+  private astray(): void {
+    const { g } = this;
+    const { plan, fig, storm, here } = this.out!;
+    const h = this.perilTall(fig.y);
+    g.save();
+    g.globalAlpha = here;
+    if (!plan.boat) {
+      this.shadow(fig.x, fig.y, h * 0.27);
+      this.walker(this.pics.get(`${plan.who} walk`)!, GAITS[plan.who]!, fig.x, fig.y, h, fig);
+      return g.restore();
+    }
+    const pic = this.pics.get(plan.who)!;
+    const w = (h * pic.width) / pic.height;
+    const swell = plan.storm.rain ? 0.35 + storm : 0.35;
+    this.shadow(fig.x, fig.y - h * 0.08, w * 0.6, 0.5);
+    g.save();
+    g.translate(fig.x, fig.y + (this.calm ? 0 : 9 * swell * Math.sin(this.t * 1.5)));
+    if (!this.calm) g.rotate(0.05 * swell * Math.sin(this.t * 1.5 - 0.9));
+    g.drawImage(pic, -w / 2, -h, w, h);
+    g.restore();
+    g.restore();
+  }
+  /** Fog, snow or plain darkness, with a hole in it wherever there is a light. */
+  private veil(): void {
+    const { plan, fig, storm, here } = this.out!;
+    const { g, hero, fog } = this;
+    const f = fog.getContext('2d')!;
+    f.globalCompositeOperation = 'copy';
+    f.fillStyle = `rgb(${plan.veil.colour} / ${plan.veil.most * Math.min(1, storm)})`;
+    f.fillRect(0, 0, fog.width, fog.height);
+    f.globalCompositeOperation = 'destination-out';
+    const lamps = [[hero.x, hero.y - 70, 330, 1], [fig.x, fig.y - 50, 190 + 90 * (1 - storm), 0.85]] as const;
+    for (const [x, y, r, a] of lamps) {
+      const q = f.createRadialGradient(x / 8, y / 8, 0, x / 8, y / 8, r / 8);
+      q.addColorStop(0, `rgb(0 0 0 / ${a})`);
+      q.addColorStop(0.45, `rgb(0 0 0 / ${a * 0.6})`);
+      q.addColorStop(1, 'rgb(0 0 0 / 0)');
+      f.fillStyle = q;
+      f.fillRect(0, 0, fog.width, fog.height);
+    }
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.drawImage(fog, 0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    const glow = g.createRadialGradient(fig.x, fig.y - 60, 0, fig.x, fig.y - 60, 170);
+    glow.addColorStop(0, `rgb(255 190 90 / ${0.34 * here * (0.5 + 0.5 * storm)})`);
+    glow.addColorStop(1, 'rgb(255 170 60 / 0)');
+    g.fillStyle = glow;
+    g.fillRect(fig.x - 170, fig.y - 230, 340, 340);
     g.restore();
   }
   private shadow(x: number, y: number, w: number, a = 0.42): void {
