@@ -18,6 +18,7 @@ Two new stalls at the Music Fair: one for chords, and one for hearing major and 
 
 - At every stall, keys you play correctly turn green.
 - On a phone, the stalls show the whole picture, with the buttons beside the keys.
+- The recordings of each instrument now come as one file, so the game asks for 130 files fewer.
 
 ## [0.23.0] - 2026-12-25
 

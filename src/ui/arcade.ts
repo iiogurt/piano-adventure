@@ -10,7 +10,7 @@ import { drawKeys, letterOf, staffStep } from './notation';
 const W = 2064;
 const H = 1168;
 const BACK: Record<GameId, string> = { lantern: 'pond.jpg', duel: 'theatre.jpg', drum: 'mill.jpg', rocket: 'sky.jpg', weather: 'weather.jpg' };
-const PIECES: Record<GameId, string[]> = { lantern: ['lantern.webp', 'lit.webp'], duel: ['bird.webp', 'sing.webp'], drum: ['sack.webp', 'ribbon.webp'], rocket: ['rocket.webp', 'dud.webp'], weather: ['sun.webp', 'umbrella.webp'] };
+const PIECES: Record<GameId, string[]> = { lantern: ['lantern.webp', 'lit.webp'], duel: ['bird.webp', 'sing.webp'], drum: ['sack.webp', 'ribbon.webp'], rocket: ['rocket.webp'], weather: ['sun.webp', 'umbrella.webp'] };
 /** Where things stand in the painted backdrops. */
 const PERCH = 634;
 const BELT = 640;

@@ -1,6 +1,7 @@
 import type { PianoId, Sound } from '../content/sound';
-import { PIECES, type Piece } from '../core/beats';
+import type { Piece } from '../core/beats';
 import type { BandVoice } from '../core/ensemble';
+import { unpack } from './pack';
 
 /**
  * The player's instrument, with a choice of voices, and the small answers of the
@@ -21,27 +22,27 @@ const midiOf = (name: string): number => {
 const STRENGTHS: [layer: number, velocity: number][] = [[3, 26], [8, 64], [13, 104]];
 const PIANO_NOTES = ['A0', ...[1, 2, 3, 4, 5, 6, 7].flatMap((o) => [`C${o}`, `Ds${o}`, `Fs${o}`, `A${o}`]), 'C8'];
 /** Recorded notes of the other instruments, and how each one speaks. */
-const BAND: Record<Set_, { notes: number[]; level: number; attack: number; tail: number }> = {
-  strings: { notes: [36, 43, 48, 53, 58, 63, 68, 72, 77, 82, 87], level: 0.5, attack: 0.22, tail: 0.45 },
-  harp: { notes: [36, 43, 48, 53, 58, 63, 68, 72, 77, 82, 87], level: 0.7, attack: 0.002, tail: 0.5 },
-  flute: { notes: [60, 65, 70, 75, 80, 84], level: 0.3, attack: 0.05, tail: 0.14 },
-  clarinet: { notes: [50, 55, 60, 65, 70, 75], level: 0.35, attack: 0.05, tail: 0.14 },
-  bassoon: { notes: [36, 41, 46, 51, 56, 60], level: 0.45, attack: 0.04, tail: 0.12 },
-  electric: { notes: [36, 41, 46, 51, 56, 60, 65, 70, 75, 80, 84, 89], level: 0.8, attack: 0.002, tail: 0.12 },
-  celesta: { notes: [48, 55, 60, 65, 70, 75, 80, 84, 89], level: 0.7, attack: 0.002, tail: 0.3 },
-  bass: { notes: [28, 33, 38, 43, 48], level: 0.7, attack: 0.002, tail: 0.06 },
-  synthbass: { notes: [28, 33, 38, 43, 48], level: 0.6, attack: 0.002, tail: 0.04 },
-  guitar: { notes: [40, 45, 50, 55, 60, 65], level: 0.5, attack: 0.002, tail: 0.08 },
-  synth: { notes: [55, 60, 65, 70, 75, 80], level: 0.5, attack: 0.004, tail: 0.1 },
-  upright: { notes: [28, 33, 38, 43, 48], level: 0.7, attack: 0.002, tail: 0.08 },
-  tuba: { notes: [28, 33, 38, 43, 48], level: 0.85, attack: 0.03, tail: 0.1 },
-  cello: { notes: [36, 41, 46, 51, 56, 60], level: 0.5, attack: 0.08, tail: 0.2 },
-  harmonium: { notes: [48, 53, 58, 63, 68, 72, 77], level: 0.4, attack: 0.05, tail: 0.12 },
-  accordion: { notes: [48, 53, 58, 63, 68, 72, 77], level: 0.5, attack: 0.03, tail: 0.08 },
-  nylon: { notes: [40, 45, 50, 55, 60, 65, 70, 75], level: 0.7, attack: 0.002, tail: 0.25 },
-  whistle: { notes: [72, 77, 82, 87, 92], level: 0.22, attack: 0.04, tail: 0.1 },
-  violin: { notes: [55, 60, 65, 70, 75, 80, 84], level: 0.4, attack: 0.07, tail: 0.16 },
-  trumpet: { notes: [55, 60, 65, 70, 75, 80], level: 0.5, attack: 0.02, tail: 0.1 },
+const BAND: Record<Set_, { level: number; attack: number; tail: number }> = {
+  strings: { level: 0.5, attack: 0.22, tail: 0.45 },
+  harp: { level: 0.7, attack: 0.002, tail: 0.5 },
+  flute: { level: 0.3, attack: 0.05, tail: 0.14 },
+  clarinet: { level: 0.35, attack: 0.05, tail: 0.14 },
+  bassoon: { level: 0.45, attack: 0.04, tail: 0.12 },
+  electric: { level: 0.8, attack: 0.002, tail: 0.12 },
+  celesta: { level: 0.7, attack: 0.002, tail: 0.3 },
+  bass: { level: 0.7, attack: 0.002, tail: 0.06 },
+  synthbass: { level: 0.6, attack: 0.002, tail: 0.04 },
+  guitar: { level: 0.5, attack: 0.002, tail: 0.08 },
+  synth: { level: 0.5, attack: 0.004, tail: 0.1 },
+  upright: { level: 0.7, attack: 0.002, tail: 0.08 },
+  tuba: { level: 0.85, attack: 0.03, tail: 0.1 },
+  cello: { level: 0.5, attack: 0.08, tail: 0.2 },
+  harmonium: { level: 0.4, attack: 0.05, tail: 0.12 },
+  accordion: { level: 0.5, attack: 0.03, tail: 0.08 },
+  nylon: { level: 0.7, attack: 0.002, tail: 0.25 },
+  whistle: { level: 0.22, attack: 0.04, tail: 0.1 },
+  violin: { level: 0.4, attack: 0.07, tail: 0.16 },
+  trumpet: { level: 0.5, attack: 0.02, tail: 0.1 },
 };
 /** What sounds under one key. `soft` picks the gentlest recording of the grand at any strength. */
 interface Blend { grand?: { level: number; soft?: boolean; attack?: number }; add?: [Set_, level: number, attack: number]; warmth: number; air: number; cutoff: number; room: number; release: number; shimmer?: number }
@@ -149,15 +150,19 @@ export class AudioEngine {
     let done = 0;
     await strength(8, () => progress(++done / PIANO_NOTES.length));
     void (async () => {
+      const whole = async (name: string): Promise<[string, AudioBuffer][]> => {
+        try {
+          const res = await fetch(`./ins/${name}.pack`);
+          if (!res.ok) return [];
+          return await Promise.all(unpack(await res.arrayBuffer()).map(async ([n, mp3]) => [n, await this.ctx.decodeAudioData(mp3)] as [string, AudioBuffer]));
+        } catch {
+          return []; // play on with the instruments that did load
+        }
+      };
       // The drums come first, because every piece starts with them.
-      await Promise.all(PIECES.map(async (name) => {
-        const into: Sample[] = [];
-        await get(`./ins/kit/${name}.mp3`, 0, into);
-        if (into[0]) this.kit.set(name, { buffer: into[0].buffer, from: onset(into[0].buffer) });
-      }));
-      await Promise.all(Object.entries(BAND).map(async ([name, b]) => {
-        const into: Sample[] = [];
-        await Promise.all(b.notes.map((n) => get(`./ins/${name}/${n}.mp3`, n, into)));
+      for (const [name, buffer] of await whole('kit')) this.kit.set(name as Piece, { buffer, from: onset(buffer) });
+      await Promise.all(Object.keys(BAND).map(async (name) => {
+        const into = (await whole(name)).map(([n, buffer]) => ({ note: Number(n), buffer }));
         if (into.length) this.band.set(name as Set_, into);
       }));
       await strength(3);

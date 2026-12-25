@@ -11,3 +11,5 @@ npm run render
 ```
 
 Add a name to record only one, for example `node render.mjs village`. If a tempo or the number of bars changes, change `CUES` in `src/audio/score.ts` too. A test compares them.
+
+For the finished game, `tools/pack.js` joins the notes of each instrument into one file.
