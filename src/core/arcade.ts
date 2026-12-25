@@ -1,5 +1,7 @@
-/** The rules of the three stalls at the music fair. No screen, no sound. */
-export type GameId = 'lantern' | 'duel' | 'drum';
+import type { ItemId } from './rpg';
+
+/** The rules of the stalls at the music fair. No screen, no sound. */
+export type GameId = 'lantern' | 'duel' | 'drum' | 'rocket' | 'weather';
 export type LevelNo = 1 | 2 | 3;
 export type Random = () => number;
 
@@ -9,8 +11,18 @@ export const PASS = 0.75;
 export const GAMES: Record<GameId, { title: string; levels: { name: string; text: string }[] }> = {
   lantern: { title: 'Lantern Catch', levels: [{ name: 'Five lanterns', text: 'C to G' }, { name: 'The whole string', text: 'C to the next C' }, { name: 'Low water', text: 'the bass staff' }] },
   duel: { title: 'Echo Duel', levels: [{ name: 'Three notes', text: 'C, D and E' }, { name: 'Five notes', text: 'C to G' }, { name: 'Eight notes', text: 'C to the next C' }] },
+  rocket: { title: 'Firework Chords', levels: [{ name: 'Three rockets', text: 'C, F and G' }, { name: 'The whole box', text: 'with Am, Dm and Em' }, { name: 'Close together', text: 'the hand hardly moves' }] },
+  weather: { title: 'The Weather House', levels: [{ name: 'One roof', text: 'sun or rain over C' }, { name: 'Five roofs', text: 'sun or rain anywhere' }, { name: 'Your own weather', text: 'play the whole chord' }] },
   drum: { title: 'Mill Drummer', levels: [{ name: 'Walking', text: 'one drum' }, { name: 'Skipping', text: 'two hits in one beat' }, { name: 'Two drums', text: 'both hands' }] },
 };
+
+export const STALLS = Object.keys(GAMES) as GameId[];
+/** Every ribbon as the flag it sets. */
+const RIBBONS = STALLS.flatMap((g) => [1, 2, 3].map((n) => `${g}${n}`));
+export const TOP = RIBBONS.length;
+export const countRibbons = (won: (flag: string) => boolean): number => RIBBONS.filter(won).length;
+/** What hangs on the prize board, and for how many ribbons. */
+export const PRIZES: readonly [need: number, item: ItemId][] = [[3, 'daisy'], [6, 'firefly'], [9, 'fairday'], [12, 'augustin'], [15, 'sparkler']];
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12];
 const scale = (root: number, n: number) => MAJOR.slice(0, n).map((s) => root + s);
@@ -206,5 +218,173 @@ export class Drummer {
   }
   get score(): number {
     return this.results.length ? this.results.reduce((a, b) => a + b, 0) / Drummer.ROUNDS : 0;
+  }
+}
+
+export interface Triad { name: string; notes: number[] }
+const triads = (text: string): Record<string, number[]> => Object.fromEntries(text.split(', ').map((t) => {
+  const [name, ...notes] = t.split(' ');
+  return [name!, notes.map(Number)];
+}));
+/** Chords for the right hand. On the last level they are turned round, so that it stays where it is. */
+const SHAPES = [
+  triads('C 60 64 67, F 65 69 72, G 67 71 74'),
+  triads('C 60 64 67, F 65 69 72, G 67 71 74, Am 69 72 76, Dm 62 65 69, Em 64 67 71'),
+  triads('C 60 64 67, F 60 65 69, G 62 67 71, Am 60 64 69, Dm 62 65 69'),
+] as const;
+/** Four chords that belong together, so that a whole round sounds like a song. */
+const WALKS = [
+  ['C F G F', 'C G F G', 'C F C G', 'F C G F'],
+  ['C Am F G', 'C Em F G', 'Am F C G', 'Dm G C Am', 'F G Em Am', 'C G Am F'],
+  ['C Am F G', 'Am F C G', 'C Dm G C', 'F C Dm G', 'C G Am F'],
+] as const;
+export function programme(level: LevelNo, random: Random = Math.random): Triad[] {
+  const names: string[] = [];
+  while (names.length < Rockets.COUNT) {
+    const walks = WALKS[level - 1]!.filter((w) => w.split(' ')[0] !== names.at(-1));
+    names.push(...walks[Math.floor(random() * walks.length)]!.split(' '));
+  }
+  // Home at the end, by way of G.
+  names.splice(-3, 3, ...(names.at(-4) === 'F' ? ['C', 'G', 'C'] : ['F', 'G', 'C']));
+  return names.map((name) => ({ name, notes: SHAPES[level - 1]![name]! }));
+}
+
+export interface Rocket extends Triad { state: 'dark' | 'lit' | 'lost'; slips: number; /** From the first to the last key, in ms. */ spread: number; /** The first of its kind in this round. */ fresh: boolean }
+/** Rockets with three fuses each. All three want to be lit at the same moment. */
+export class Rockets {
+  static readonly COUNT = 16;
+  /** Up to here three keys sound like one chord. */
+  static readonly TOGETHER = 110;
+  readonly rockets: Rocket[];
+  at = 0;
+  /** Seconds for one rocket. */
+  patience = 10;
+  left = 10;
+  streak = 0;
+  started = false;
+  private down = new Map<number, { ms: number; stray: boolean }>();
+  /** One clumsy grip counts once, however many keys it hits. */
+  private slipped = false;
+
+  constructor(chords: Triad[], private anyOctave = false) {
+    this.rockets = chords.map((c, i) => ({ ...c, state: 'dark', slips: 0, spread: 0, fresh: chords.findIndex((x) => x.name === c.name) === i }));
+  }
+  get front(): Rocket | undefined {
+    return this.rockets[this.at];
+  }
+  get done(): boolean {
+    return this.at >= this.rockets.length;
+  }
+  /** Which of the three fuses burn. */
+  get fuses(): boolean[] {
+    return this.front?.notes.map((n) => [...this.down.keys()].some((d) => same(d, n, this.anyOctave))) ?? [];
+  }
+  private next(): void {
+    this.at++;
+    this.slipped = false;
+    this.left = this.patience;
+    // A key that stays down from the last chord is at home here, or on its way up.
+    for (const d of this.down.values()) d.stray = false;
+  }
+  tick(dt: number): Rocket | null {
+    const { front } = this;
+    if (!this.started || !front || (this.left -= dt) > 0) return null;
+    front.state = 'lost';
+    this.slower();
+    this.next();
+    return front;
+  }
+  private slower(): void {
+    this.streak = 0;
+    this.patience = Math.min(14, this.patience * 1.2);
+  }
+  hit(note: number, ms: number): 'lit' | 'fuse' | 'wrong' | null {
+    const { front } = this;
+    if (!front) return null;
+    this.started = true;
+    const stray = !front.notes.some((n) => same(note, n, this.anyOctave));
+    this.down.set(note, { ms, stray });
+    if (stray) {
+      if (this.slipped) return 'wrong';
+      this.slipped = true;
+      front.slips++;
+      this.slower();
+      return 'wrong';
+    }
+    if ([...this.down.values()].some((d) => d.stray) || this.fuses.includes(false)) return 'fuse';
+    // Only keys that were pressed for this rocket say how well they came together.
+    const times = [...this.down].filter(([n, d]) => d.ms >= this.since && front.notes.some((x) => same(n, x, this.anyOctave))).map(([, d]) => d.ms);
+    front.spread = Math.max(...times) - Math.min(...times);
+    front.state = 'lit';
+    if (!front.slips && ++this.streak >= 3) this.patience = Math.max(3.5, this.patience * 0.92);
+    this.since = ms + 0.001;
+    this.next();
+    return 'lit';
+  }
+  private since = -Infinity;
+  up(note: number): void {
+    this.down.delete(note);
+    if (!this.down.size) this.slipped = false;
+  }
+  /** Together counts in full, one after another a little less, and after a slip half. */
+  get score(): number {
+    return this.rockets.reduce((s, r) => s + (r.state === 'lit' ? (r.spread <= Rockets.TOGETHER ? 1 : r.spread <= 260 ? 0.85 : 0.7) * (r.slips ? 0.5 : 1) : 0), 0) / this.rockets.length;
+  }
+}
+
+export interface Ask { root: number; minor: boolean; got: number | null }
+/** The house plays a chord. Sun for major, rain for minor, and the key in the middle tells them apart. */
+export class Weather {
+  static readonly COUNT = 12;
+  readonly asks: Ask[];
+  at = 0;
+  private found = new Set<number>();
+  private strayed = false;
+
+  constructor(readonly level: LevelNo, random: Random = Math.random) {
+    const roots = level === 1 ? [60] : [60, 65, 67, 62, 69];
+    // As much sun as rain, and never more than three days of either.
+    let minor: boolean[];
+    do minor = Array.from({ length: Weather.COUNT }, (_, i) => i % 2 === 1).map((m) => ({ m, r: random() })).sort((a, b) => a.r - b.r).map((x) => x.m);
+    while (/(true,){3}true|(false,){3}false/.test(minor.join()));
+    let last = -1;
+    this.asks = minor.map((m) => {
+      const pool = roots.length > 1 ? roots.filter((r) => r !== last) : roots;
+      last = pool[Math.floor(random() * pool.length)]!;
+      return { root: last, minor: m, got: null };
+    });
+  }
+  get ask(): Ask | undefined {
+    return this.asks[this.at];
+  }
+  get done(): boolean {
+    return this.at >= this.asks.length;
+  }
+  static triad = (root: number, minor: boolean): number[] => [root, root + (minor ? 3 : 4), root + 7];
+  /** Any octave is right, because the ear is asked and not the eye. */
+  hit(note: number): 'right' | 'wrong' | 'part' | 'other' {
+    const a = this.ask!;
+    const step = (((note - a.root) % 12) + 12) % 12;
+    if (step === (a.minor ? 4 : 3)) {
+      a.got = 0;
+      return 'wrong';
+    }
+    if (![0, 7, a.minor ? 3 : 4].includes(step)) {
+      this.strayed = true;
+      return 'other';
+    }
+    if (this.level < 3 && step % 7 === 0) return 'part';
+    this.found.add(step);
+    if (this.level === 3 && this.found.size < 3) return 'part';
+    a.got = this.level === 3 && this.strayed ? 0.5 : 1;
+    return 'right';
+  }
+  next(): void {
+    this.at++;
+    this.found.clear();
+    this.strayed = false;
+  }
+  get score(): number {
+    return this.asks.reduce((s, a) => s + (a.got ?? 0), 0) / this.asks.length;
   }
 }

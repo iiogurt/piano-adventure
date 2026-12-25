@@ -65,6 +65,7 @@ export function calmOf(move: MoveId, quality: number, f: Fight, skills: SkillLev
   if (f.foe.likes === move) c *= 1.6;
   if (r.charm && CHARM[r.charm] === move) c *= 1.3;
   if (r.charm === 'firefly') c *= 1.12;
+  if (r.charm === 'sparkler' && (move === 'listen' || move === 'chord')) c *= 1.3;
   if (r.charm === 'bow' && !f.moved) c *= 1.5;
   const path = move === 'listen' ? 'Listener' : move === 'melody' ? 'Storyteller' : move === 'chord' ? 'Builder' : null;
   if (path) c *= 1 + 0.15 * Math.min(3, pull(r, path));

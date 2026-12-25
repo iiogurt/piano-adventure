@@ -4,6 +4,7 @@ import type { Stroller } from '../core/roam';
 import type { Rpg, SceneId } from '../core/rpg';
 import type { CueId } from '../audio/score';
 import { LARK_PLACES, larkAt, larkNext, met, PLACES } from './lark';
+import { countRibbons, TOP } from '../core/arcade';
 import { joined, MUSICIANS } from './band';
 import { calls, calmed, nextCall, RESCUE_IDS, rescued, RESCUES } from './rescues';
 
@@ -53,6 +54,8 @@ export interface SceneDef {
   /** Open ground where encounters are staged. */
   arena: Pt;
   actors: Actor[];
+  /** Things that only stand there: picture, foot and height. */
+  props?: { pic: string; at: Pt; h: number }[];
   exits: Exit[];
 }
 
@@ -159,16 +162,20 @@ export const SCENES: Record<SceneId, SceneDef> = {
   fair: {
     id: 'fair', isle: 'reach', name: 'The Music Fair', art: 'fair', cue: 'fair', arena: [1040, 660],
     floor: [[0, 1015], [180, 985], [330, 905], [470, 860], [500, 805], [640, 765], [740, 700], [765, 610], [720, 525], [740, 470], [850, 440], [880, 385], [960, 390], [1230, 398], [1370, 420], [1400, 520], [1480, 545], [1590, 550], [1575, 640], [1570, 710], [1600, 790], [1690, 840], [1620, 880], [1450, 880], [1300, 845], [1180, 840], [1000, 850], [860, 890], [740, 885], [690, 930], [600, 985], [470, 1030], [430, 1110], [400, 1150], [0, 1150]],
-    blocks: [],
+    blocks: [[[790, 395], [935, 385], [945, 425], [860, 462], [800, 440]]],
+    props: [{ pic: 'rack', at: [862, 448], h: 126 }, { pic: 'house', at: [985, 878], h: 205 }],
     fronts: [],
     tall: (y) => 146 + (y - 400) * 0.17,
     lights: [[268, 278], [400, 242], [776, 138], [872, 122], [976, 84], [1384, 110], [1478, 150], [1561, 160], [1874, 268], [783, 230], [558, 308], [1040, 258], [1100, 278], [1213, 290], [1287, 283], [404, 530], [500, 522], [334, 566], [453, 566], [536, 586], [372, 592], [576, 558], [538, 540], [408, 616], [488, 618]],
     actors: [
-      { id: 'lanternStall', name: 'Senn', sprite: 'senn', at: [830, 590], strolls: [[900, 680], [820, 520]], verb: 'Lantern Catch', size: 1.12, when: has('lanterns') },
+      { id: 'lanternStall', name: 'Senn', sprite: 'senn', at: [830, 590], strolls: [[900, 680], [950, 610]], verb: 'Lantern Catch', size: 1.12, when: has('lanterns') },
       { id: 'lanternShut', name: 'Lantern pond', at: [430, 560], stand: [790, 610], verb: 'Look', reach: 130, area: [260, 480, 390, 200], when: not('lanterns') },
-      { id: 'duelStall', name: 'Pim', sprite: 'pim', at: [1090, 440], strolls: [[1000, 480], [1200, 470]], verb: 'Echo Duel', size: 0.68, when: has('bird') },
+      { id: 'duelStall', name: 'Pim', sprite: 'pim', at: [1110, 440], strolls: [[1160, 490], [1220, 460]], verb: 'Echo Duel', size: 0.68, when: has('bird') },
       { id: 'duelShut', name: 'Puppet stage', at: [1140, 300], stand: [1110, 430], verb: 'Look', reach: 130, area: [1010, 40, 380, 330], when: not('bird') },
       { id: 'drumStall', name: 'Oma Brill', sprite: 'brill', at: [1410, 600], strolls: [[1330, 540], [1380, 690]], verb: 'Mill Drummer' },
+      { id: 'rocketStall', name: 'Barto', sprite: 'barto', at: [985, 500], strolls: [[1010, 560]], verb: 'Firework Chords', size: 1.06, when: has('barto') },
+      { id: 'rocketShut', name: 'Box of rockets', at: [860, 430], stand: [910, 490], verb: 'Look', reach: 110, area: [790, 310, 150, 130], when: not('barto') },
+      { id: 'weatherStall', name: 'Odile', sprite: 'odile', at: [1090, 800], strolls: [[1180, 790], [1010, 800]], verb: 'The Weather House' },
       { id: 'bandstand', name: 'The stage', at: [1330, 330], stand: [1350, 430], verb: 'Play tonight', reach: 100, area: [1270, 210, 130, 170] },
       { id: 'prizes', name: 'Prize board', at: [1690, 720], stand: [1540, 770], verb: 'Prizes', reach: 130, area: [1590, 530, 210, 290] },
     ],
@@ -803,7 +810,7 @@ export const FOES: Record<string, Foe> = {
 export const LETTER = ['To whoever is still playing:', 'I stopped because of one wrong note. Everyone heard it. By now, I think, nobody remembers it but me.', 'Do not come looking. And if you must, bring both hands. One to ask, and one to answer.'];
 
 /** Won at the three stalls of the fair, up to nine. */
-export const ribbons = (r: Rpg): number => ['lantern', 'duel', 'drum'].flatMap((g) => [1, 2, 3].map((n) => g + n)).filter((f) => r.flags[f]).length;
+export const ribbons = (r: Rpg): number => countRibbons((f) => !!r.flags[f]);
 export interface Quest { title: string; text: string; done: boolean }
 export function quests(r: Rpg): Quest[] {
   const f = r.flags;
@@ -830,7 +837,7 @@ export function quests(r: Rpg): Quest[] {
   if (f.birdAsked) list.push({ title: 'The bird that forgot', text: f.bird ? 'The wooden bird sings again.' : 'Help Pim find the song of the wooden bird, by ear.', done: !!f.bird });
   if (f.mill) {
     const n = ribbons(r);
-    list.push({ title: 'The music fair', done: n === 9, text: !f['seen fair'] ? 'Lanterns are lit on the meadow behind the mill. The path runs between the mill and the stall in the village.' : n === 9 ? 'All nine ribbons are yours.' : `${n} of 9 ribbons. Every stall has three, and the board has prizes for 3, 6 and 9.` });
+    list.push({ title: 'The music fair', done: n === TOP, text: !f['seen fair'] ? 'Lanterns are lit on the meadow behind the mill. The path runs between the mill and the stall in the village.' : n === TOP ? 'All fifteen ribbons are yours.' : `${n} of ${TOP} ribbons. Every stall has three, and the board has prizes for 3, 6 and 9.` });
   }
   const people = joined(f).length;
   if (people) list.push({

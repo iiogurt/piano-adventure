@@ -4,6 +4,21 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-25
+
+Two new stalls at the Music Fair: one for chords, and one for hearing major and minor.
+
+### Added
+
+- **Firework Chords** at Barto's box: every rocket has three fuses. Play all three keys of the chord together, and the closer they land, the bigger the firework. The chords follow each other as in a song, and at the end you hear them as one. Three levels: C, F and G, then Am, Dm and Em, then shapes that keep the hand in place.
+- **The Weather House** with Odile: the house plays a chord. Major brings out the sun, minor the umbrella. Answer with the key in the middle, and on the last level with the whole chord. After a wrong answer you hear both, one after the other.
+- **Six more ribbons**, fifteen in all. Twelve win the song Oh, du lieber Augustin, and fifteen a sparkler that never burns down.
+
+### Changed
+
+- At every stall, keys you play correctly turn green.
+- On a phone, the stalls show the whole picture, with the buttons beside the keys.
+
 ## [0.23.0] - 2026-12-25
 
 A band of your own: the people you have helped pick up an instrument and play with you.

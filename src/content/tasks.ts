@@ -194,6 +194,8 @@ const FREE_TASK = task({
   opening: 'The strings begin when you do. All glowing keys fit. Play one, and listen what it would like next.',
 });
 /** The first lines and the last. */
+/** One hand from the low G to A, as it is sung in Vienna. */
+const AUGUSTIN = ["G'4:0.5 A'5:0.5 G'4 F'3 E'3 C'1 C'1 D'2 G1 G1 E'3 C'1 C'1", "G'4:0.5 A'5:0.5 G'4 F'3 E'3 C'1 C'1 D'2 G1 G1 C'2:3", "D'2 G1 G1 E'3 C'1 C'1 D'2 G1 G1 E'3 C'1 C'1", "G'4:0.5 A'5:0.5 G'4 F'3 E'3 C'1 C'1 D'2 G1 G1 C'2:3"];
 const DAISY = ["G'3:3 E'3:3 C'3:3 G3:3 A1:1 B2:1 C'3:1 A1:2 C'3:1 G1:3 r:3", "D'2:3 G'5:3 E'3:3 C'1:3 A1:1 B2:1 C'3:1 D'4:2 E'5:1 D'4:3 r:3", "r:2 G1:1 C'2:2 E'4:1 D'3:2 G1:1 C'1:2 E'3:1 D'2:1 E'3:1 F'4:1 G'5:1 E'3:1 C'1:1 D'2:2 G1:1 C'2:3"];
 
 /** Pieces that can be played at any piano. `needs` is a story flag or a bought sheet. */
@@ -260,6 +262,7 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   ...(['reeds', 'ropes', 'span', 'flats'] as const).map((id) => ({ id: `lark ${id}`, needs: `knows ${id}`, task: LARK_SONGS[id] })),
   { id: 'auld', needs: 'lark', task: LARK_SONGS.court },
   { id: 'cucaracha', needs: 'cucaracha', task: task({ title: 'La Cucaracha, Mexican song', goal: 'Three quick ones, and then a proud long one.', bpm: 112, beat: 'house', flats: true, skills: ['Pulse', 'Reading'], phrases: CUCARACHA, chords: ['F F', 'F F', 'C C', 'C C F'] }) },
+  { id: 'augustin', needs: 'augustin', task: task({ title: 'Oh, du lieber Augustin, Viennese song', goal: 'Everything is gone, and he sings all the same. One big beat in every bar.', bpm: 138, meter: 3, beat: 'waltz', skills: ['Pulse', 'Reading'], phrases: AUGUSTIN.map((p) => tune(p)), chords: ['C C G C', 'C C G C', 'G C G C', 'C C G C'] }) },
   { id: 'camptown', needs: 'camptown', task: task({ title: 'Camptown Races, Stephen Foster', goal: 'Quick and cheeky. The long notes are for the others to answer.', bpm: 112, beat: 'pop', skills: ['Pulse', 'Reading'], phrases: CAMPTOWN, chords: ['C C G G', 'C C G C', 'C C F C', 'C C G C'] }) },
   { id: 'bonnie', needs: 'bonnie', task: task({ title: 'My Bonnie Lies over the Ocean, Scottish song', goal: 'Three beats, like a boat. The very first note comes on beat three.', bpm: 104, meter: 3, beat: 'waltz', skills: ['Pulse', 'Reading'], phrases: BONNIE, chords: ['C C F C C', 'C C G G', 'C F C C', 'F G C C'] }) },
   { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, beat: 'swing', skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },

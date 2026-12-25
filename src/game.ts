@@ -18,7 +18,7 @@ import { STYLES, type BeatSetting } from './core/beats';
 import type { Names, Save } from './core/save';
 import { calendar, dayOf, doneToday, EMBER, light, PARTS, remember, shapeOf, stubborn, WARM_UP, warmUp } from './core/daily';
 import { grow, SKILLS, type Skill } from './core/skills';
-import type { GameId, LevelNo } from './core/arcade';
+import { PRIZES as RIBBON_PRIZES, type GameId, type LevelNo } from './core/arcade';
 import { GAITS } from './content/gaits';
 import { dirOf, GROUND, ground, ILO, KIT, strides, turn } from './core/walk';
 import { Arcade } from './ui/arcade';
@@ -193,8 +193,8 @@ export class Game implements Stage {
       ...(!f.odile ? ['odile'] : []), ...(!f.stones || !f.fingers ? ['moss'] : []), ...(!f.buns ? ['wagon'] : []), ...(f.buns && !f.knack ? ['knack'] : []), ...(!f.hum ? ['oldpiano'] : []),
       ...(!f.met || (f.mill && !f.toldEast) || (f.awake && !f.told) ? ['brill'] : []),
       ...(f.met && !f.mill ? ['piano'] : []), ...(!f.bird ? ['pim'] : []), ...(!f.lanterns ? ['senn'] : []),
-      ...(!f.awake || (f.told && !f.marsh) ? ['later'] : []), ...(!f.lantern1 ? ['lanternStall'] : []), ...(!f.duel1 ? ['duelStall'] : []), ...(!f.drum1 ? ['drumStall'] : []),
-      ...(([[3, 'daisy'], [6, 'firefly'], [9, 'fairday']] as const).some(([n, item]) => ribbons(r) >= n && !r.items[item]) ? ['prizes'] : []), ...(!f.barto ? ['barto'] : []),
+      ...(!f.awake || (f.told && !f.marsh) ? ['later'] : []), ...(!f.lantern1 ? ['lanternStall'] : []), ...(!f.duel1 ? ['duelStall'] : []), ...(!f.drum1 ? ['drumStall'] : []), ...(!f.rocket1 ? ['rocketStall'] : []), ...(!f.weather1 ? ['weatherStall'] : []),
+      ...(RIBBON_PRIZES.some(([n, item]) => ribbons(r) >= n && !r.items[item]) ? ['prizes'] : []), ...(!f.barto ? ['barto'] : []),
       ...(!f.oar || (f.mirror && !f.toldMarsh) ? ['tarn'] : []), ...(!f.aloud ? ['wren'] : []), ...(!f.hop ? ['tib'] : []), ...(!f.mirror ? ['mirror'] : []),
       ...(f.toldMarsh && !f.wood ? ['boat'] : []), ...(!f.lefty || (f.quarrel && !f.toldWood) ? ['hollis'] : []), ...(!f.letter ? ['quill'] : []), ...(!f.low ? ['fenn'] : []), ...(!f.quarrel ? ['quarrel'] : []),
       ...(f.toldWood && !f.peaks ? ['skiff'] : []), ...(!f.samefingers || (f.blank && !f.toldPeaks) ? ['lin'] : []), ...(f.hushed && !f.shift || (f.blank && !f.toldPeaks) ? ['rin'] : []),
@@ -553,7 +553,7 @@ export class Game implements Stage {
     const r = await this.arcade.start(game, no);
     this.choice.settle(600);
     if (!r) return null;
-    this.practised([({ lantern: 'Reading', duel: 'Ear', drum: 'Pulse' } as const)[game]], () => r.score);
+    this.practised([({ lantern: 'Reading', duel: 'Ear', drum: 'Pulse', rocket: 'Harmony', weather: 'Ear' } as const)[game]], () => r.score);
     const key = `fair ${game}${no}`;
     this.save.stars[key] = Math.max(this.save.stars[key] ?? 0, r.stars);
     this.store();

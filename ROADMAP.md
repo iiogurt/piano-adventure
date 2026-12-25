@@ -140,7 +140,7 @@ Prove that real playing can drive an encounter.
 
 **Check:** the player goes on after a mistake without being told to, and does the same in a song outside the game. *Not done yet.*
 
-## 0.23 A band of your own (this version)
+## 0.23 A band of your own (done)
 
 - Twelve friends with instruments, four chairs, and an evening of three songs on the stage of the fair.
 
@@ -152,7 +152,13 @@ Prove that real playing can drive an encounter.
 - Balance courage, prices and rewards from real play.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 
-## 0.24 Beta
+## 0.24 New stalls (this version)
+
+- Firework Chords and The Weather House at the Music Fair, six more ribbons and two more prizes.
+
+**Check:** after a week of rounds, a beginner tells major from minor without looking at the keys, and three fingers land as one. *Not done yet.*
+
+## 0.25 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - A voice for Kit, and saves with backup.
@@ -165,7 +171,7 @@ Complete story, seven isles, about 40 pieces and a store page.
 
 ## Ideas for playing
 
-Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps).
+Not planned for a version yet: a stall for jumps at the fair.
 
 ## Later
 

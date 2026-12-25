@@ -189,6 +189,7 @@ export class WorldView {
       ...Object.keys(GAITS).map(async (s) => this.pics.set(`${s} walk`, await image(`./art/sprites/${s}-walk.webp`))),
       ...Object.keys(ILO_FILMS).map(async (s) => this.pics.set(`ilo ${s}`, await image(`./art/sprites/ilo-${s}.webp`))),
       ...Object.keys(KIT_FILMS).map(async (s) => this.pics.set(`kit ${s}`, await image(`./art/sprites/kit-${s}.webp`))),
+      ...[...new Set(Object.values(SCENES).flatMap((s) => s.props?.map((p) => p.pic) ?? []))].map(async (s) => this.pics.set(s, await image(`./art/sprites/${s}.webp`))),
       ...MUSICIANS.map(async ({ id }) => this.pics.set(`band ${id}`, await image(`./art/sprites/band-${id}.webp`))),
       ...SPRITES.map(async (s) => this.pics.set(s, await image(`./art/sprites/${s}.webp`))),
     ]);
@@ -572,6 +573,12 @@ export class WorldView {
       ...this.scene.fronts.map((f) => ({ y: f.base, draw: () => f.polys.forEach((p) => this.front(p)) })),
       ...(this.out ? [{ y: this.out.fig.y, draw: () => this.astray() }] : []),
       ...this.band(dt),
+      ...(this.scene.props ?? []).map(({ pic, at: [x, y], h }) => ({ y, draw: () => {
+        const i = this.pics.get(pic)!;
+        const w = (i.width / i.height) * h;
+        this.shadow(x, y - 4, w * 0.42);
+        g.drawImage(i, x - w / 2, y - h + 6, w, h);
+      } })),
       ...this.actors.filter((a) => a.sprite && a.id !== this.out?.plan.gone && !this.players.has(a.sprite) && !this.crowd.some((c) => c.id === a.sprite)).map((a) => ({ y: a.at[1], draw: () => this.actor(a) })),
       { y: hero.y, draw: () => this.ilo(hero.x, hero.y, this.heroTall(), hero) },
       { y: kit.y, draw: () => this.fox(kit.x, kit.y, this.kitTall(), kit) },

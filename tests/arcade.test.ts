@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Drift, Drummer, Duel, PASS, POOL, wander, type LevelNo } from '../src/core/arcade';
+import { countRibbons, Drift, Drummer, Duel, PASS, POOL, PRIZES, programme, Rockets, TOP, wander, Weather, type LevelNo } from '../src/core/arcade';
+import { WON } from '../src/core/rpg';
 
 const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const LEVELS: LevelNo[] = [1, 2, 3];
@@ -95,5 +96,107 @@ describe('Mill Drummer', () => {
       d.next();
     }
     expect(d.score).toBeLessThan(PASS);
+  });
+});
+
+describe('Firework Chords', () => {
+  const chords = (level: LevelNo, seed = 4) => programme(level, dice(seed));
+  /** Plays a round. `gap` is the time from key to key. */
+  const run = (level: LevelNo, gap: number, before?: (r: Rockets) => void) => {
+    const r = new Rockets(chords(level));
+    for (let ms = 1000; !r.done; ms += 2000) {
+      before?.(r);
+      const { notes } = r.front!;
+      notes.forEach((n, i) => r.hit(n, ms + i * gap));
+      notes.forEach((n) => r.up(n));
+    }
+    return r;
+  };
+  it('never asks for the same chord twice in a row, and comes home', () => {
+    for (const level of LEVELS) for (let seed = 1; seed < 200; seed++) {
+      const names = chords(level, seed).map((c) => c.name);
+      expect(names).toHaveLength(Rockets.COUNT);
+      expect(names.some((n, i) => n === names[i - 1]), names.join(' ')).toBe(false);
+      expect(names.at(-1)).toBe('C');
+    }
+  });
+  it('counts three keys together in full, and one after another as less than a ribbon', () => {
+    for (const level of LEVELS) {
+      expect(run(level, 20).score).toBe(1);
+      expect(run(level, 300).score).toBeLessThan(PASS);
+    }
+  });
+  it('gives half for a chord that was hunted, and counts a clumsy grip once', () => {
+    const r = run(1, 20, (x) => { x.hit(61, 0); x.hit(63, 1); x.up(61); x.up(63); });
+    expect(r.score).toBe(0.5);
+    expect(r.rockets.every((x) => x.slips === 1)).toBe(true);
+  });
+  it('does not fly while a wrong key is down', () => {
+    const r = new Rockets([{ name: 'C', notes: [60, 64, 67] }, { name: 'F', notes: [65, 69, 72] }]);
+    r.hit(61, 0);
+    expect([60, 64, 67].map((n) => r.hit(n, 10))).toEqual(['fuse', 'fuse', 'fuse']);
+    r.up(61);
+    r.up(67);
+    expect(r.hit(67, 60)).toBe('lit');
+  });
+  it('lets a common note stay down', () => {
+    const r = new Rockets([{ name: 'C', notes: [60, 64, 67] }, { name: 'Am', notes: [60, 64, 69] }]);
+    [60, 64, 67].forEach((n) => r.hit(n, 0));
+    r.up(67);
+    expect(r.hit(69, 3000)).toBe('lit');
+    expect(r.score).toBe(1);
+  });
+  it('waits for the first key, and gives more time after a miss', () => {
+    const r = new Rockets(chords(1));
+    expect(r.tick(100)).toBe(null);
+    r.hit(r.front!.notes[0]!, 0);
+    const { patience } = r;
+    expect(r.tick(100)?.state).toBe('lost');
+    expect(r.patience).toBeGreaterThan(patience);
+  });
+});
+
+describe('The Weather House', () => {
+  it('has as much sun as rain, and never four of a kind in a row', () => {
+    for (const level of LEVELS) for (let seed = 1; seed < 100; seed++) {
+      const { asks } = new Weather(level, dice(seed));
+      expect(asks.filter((a) => a.minor)).toHaveLength(Weather.COUNT / 2);
+      expect(asks.some((_, i) => i > 2 && asks.slice(i - 3, i + 1).every((a) => a.minor === asks[i]!.minor))).toBe(false);
+    }
+  });
+  it('hears the key in the middle, in any octave', () => {
+    const w = new Weather(1, dice(3));
+    const { root, minor } = w.ask!;
+    expect(w.hit(root)).toBe('part');
+    expect(w.hit(root + 1)).toBe('other');
+    expect(w.hit(root + (minor ? 3 : 4) - 12)).toBe('right');
+    w.next();
+    expect(w.hit(root + (w.ask!.minor ? 4 : 3))).toBe('wrong');
+  });
+  it('wants the whole chord on the last level', () => {
+    const w = new Weather(3, dice(8));
+    while (!w.done) {
+      const [a, b, c] = Weather.triad(w.ask!.root, w.ask!.minor);
+      expect([w.hit(c!), w.hit(a!), w.hit(b!)]).toEqual(['part', 'part', 'right']);
+      w.next();
+    }
+    expect(w.score).toBe(1);
+  });
+  it('gives no ribbon for always saying sun', () => {
+    const w = new Weather(2, dice(8));
+    while (!w.done) {
+      w.hit(w.ask!.root + 4);
+      w.next();
+    }
+    expect(w.score).toBe(0.5);
+  });
+});
+
+describe('the prize board', () => {
+  it('has something for every third ribbon, up to the last', () => {
+    expect(TOP).toBe(15);
+    expect(PRIZES.map(([n]) => n)).toEqual([3, 6, 9, 12, 15]);
+    expect(PRIZES.every(([, item]) => WON.includes(item))).toBe(true);
+    expect(countRibbons((f) => f.startsWith('weather'))).toBe(3);
   });
 });

@@ -28,6 +28,8 @@ export const ITEMS = {
   daisy: { name: 'Daisy Bell', price: 0, won: true, text: 'Won at the fair. A new song for your songbook.' },
   firefly: { name: 'Firefly in a jar', price: 0, won: true, text: 'Worn. Every move calms a little more.' },
   fairday: { name: 'Fairground coat', price: 0, won: true, text: 'Won with nine ribbons. A coat the colour of roses.' },
+  augustin: { name: 'Oh, du lieber Augustin', price: 0, won: true, text: 'Won at the fair. A new song for your songbook.' },
+  sparkler: { name: 'Everlasting sparkler', price: 0, won: true, text: 'Won with all fifteen ribbons. Worn. Listening and chords both calm 30% more.' },
   flame: { name: 'Little flame', price: 0, won: true, text: 'Worn. Every encounter begins with one note of flow.' },
   feather: { name: 'Two-coloured feather', price: 0, won: true, text: 'Worn. A big finish leaves you one note of flow.' },
   tell: { name: 'William Tell, Rossini', price: 0, won: true, text: 'Won from old friends. A new song for your songbook.' },
@@ -40,9 +42,9 @@ export const ITEMS = {
   midnight: { name: 'Midnight coat', price: 35, text: 'A coat for concerts, dark blue, with room at the elbows.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly', 'flame', 'feather'];
+export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly', 'sparkler', 'flame', 'feather'];
 export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight', 'fairday', 'sunrise', 'crimson', 'beacon'];
-export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy', 'tell', 'cucaracha', 'bonnie', 'camptown'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy', 'augustin', 'tell', 'cucaracha', 'bonnie', 'camptown'];
 /** Prizes, which nobody can buy. */
 export const WON = (Object.keys(ITEMS) as ItemId[]).filter((id) => 'won' in ITEMS[id]);
 

@@ -169,7 +169,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
 
 /** Draws the part of the keyboard in use, with the wanted and held keys marked. Keys for the `left` hand have their own colour. */
 export interface KeyNotes { /** Written on the keys instead of the names of the Cs. */ labels: Map<number, string>; /** Found already. */ done: Set<number> }
-export function drawKeys(low: number, high: number, wanted: number[], held: Set<number>, left = new Set<number>(), right?: Set<number>, notes?: KeyNotes): string {
+export function drawKeys(low: number, high: number, wanted: number[], held: Set<number>, left = new Set<number>(), right?: Set<number>, notes?: KeyNotes, flats = false): string {
   while (BLACK.has(low % 12)) low--;
   while (BLACK.has(high % 12)) high++;
   const whites: number[] = [];
@@ -179,7 +179,7 @@ export function drawKeys(low: number, high: number, wanted: number[], held: Set<
   /** Few keys are drawn longer, as they would look from nearer. */
   const tall = notes || whites.length > 11 ? 150 : 225;
   const size = (n: number) => Math.min(notes ? 30 : wanted.includes(n) ? 42 : 24, kw * (notes ? 0.9 : 0.62));
-  const name = (n: number) => (notes ? notes.labels.get(n) : wanted.includes(n) ? letterOf(n) : n % 12 === 0 ? `C${n / 12 - 1}` : undefined);
+  const name = (n: number) => (notes ? notes.labels.get(n) : wanted.includes(n) ? letterOf(n, flats) : n % 12 === 0 ? `C${n / 12 - 1}` : undefined);
   const w = whites.map((n, i) => `<rect class="white${cls(n)}" x="${i * kw + 1}" y="0" width="${kw - 2}" height="${tall}" rx="6"/>${name(n) ? `<text class="keyname" style="font-size:${size(n)}px" x="${(i + 0.5) * kw}" y="${tall - 13}">${name(n)}</text>` : ''}`);
   const b = whites.flatMap((n, i) =>
     BLACK.has((n + 1) % 12) && n < high ? [`<rect class="black${cls(n + 1)}" x="${(i + 1) * kw - kw * 0.29}" y="0" width="${kw * 0.58}" height="${tall * 0.61}" rx="4"/>`] : []);

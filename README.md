@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.23.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
+**Status: 0.24.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has five small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
 
 | The Sleeping Bridge in the rain | After the rain | Playing in a fight |
 | --- | --- | --- |
@@ -37,6 +37,10 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | The Music Fair | Lantern Catch | Mill Drummer |
 | --- | --- | --- |
 | ![The Music Fair](docs/screenshots/fair.jpg) | ![Catching lanterns by reading](docs/screenshots/lanterns.jpg) | ![Drumming with the mill](docs/screenshots/drummer.jpg) |
+
+| Firework Chords | The Weather House: major | The Weather House: minor |
+| --- | --- | --- |
+| ![Lighting a rocket with a chord](docs/screenshots/fireworks.jpg) | ![The sun comes out](docs/screenshots/sun.jpg) | ![The umbrella comes out](docs/screenshots/umbrella.jpg) |
 
 | Lark, the rival | Trading lines in a duel | After the last line |
 | --- | --- | --- |
@@ -70,7 +74,7 @@ In the last chapter you also play by heart, make things up where nothing is judg
 
 The songbook opens with tunes most people know, from Beethoven's Fifth as rock and Swan Lake as pop to The Entertainer and Drunken Sailor. **Bring your own song** adds any other: play the tune to the game once, or open a MIDI file. The game writes it down and teaches it the same way. Your songs stay in your browser and are never sent anywhere. **Keep what I just played** saves your own playing as a MIDI file.
 
-Behind the mill, **the Music Fair** trains one skill at a time: catch lanterns by reading their notes, repeat what a wooden bird sings, or drum in time with the mill. Speed never wins. The games get faster only while you play accurately.
+Behind the mill, **the Music Fair** trains one skill at a time: catch lanterns by reading their notes, repeat what a wooden bird sings, drum in time with the mill, light fireworks with whole chords, or hear whether a chord is sun or rain. Speed never wins. The games get faster only while you play accurately.
 
 The five great creatures change halfway through a fight. They hide behind a guard, take away your right hand or the page, and at the end they want their whole song. Clean phrases in a row build **flow**, and three of them open a big finish.
 

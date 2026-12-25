@@ -169,15 +169,19 @@ Longer pieces come in three to five phrases. Later, if a bar resists, Kit will a
 
 ### The Music Fair
 
-Three stalls, each for one skill, one to two minutes a round. Three levels each, and the next opens with a ribbon (75%).
+Five stalls, each for one skill, one to two minutes a round. Three levels each, and the next opens with a ribbon (75%).
 
 | Stall | Skill | What makes it harder | What keeps it kind |
 | --- | --- | --- | --- |
 | Lantern Catch | Reading | A wider range, then the bass staff | Starts with the player. Faster after right notes only, slower after a miss. The right key glows after a wrong one, for half the credit |
 | Echo Duel | Ear | More different notes, longer phrases | The first key glows, two slips are forgiven, and the bird repeats for free |
 | Mill Drummer | Pulse | Two hits in a beat, then two hands | Starts with the player. The speed goes up after a steady round and down after a hard one. No pitched sound plays along |
+| Firework Chords | Harmony | Three chords, then six, then inversions | Starts with the player. A chord is lit on the keyboard the first time it comes, and after a slip. The fuse gets longer after a miss |
+| The Weather House | Ear | One root, then five, then the whole chord | No clock. The outer notes are given, the house repeats for free, and after a wrong answer both chords are heard side by side |
 
-Prizes are fixed, for 3, 6 and 9 ribbons. There is no luck and nothing to buy.
+A chord counts in full when its keys land within 110 milliseconds, and less when they come one after another. Notes shared with the last chord may stay down.
+
+Prizes are fixed, for 3, 6, 9, 12 and 15 ribbons. There is no luck and nothing to buy.
 
 ### Rescues
 

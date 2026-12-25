@@ -4,7 +4,7 @@ import type { LarkSong, QuestTaskId } from './tasks';
 import { LARK, type LarkPlace } from './lark';
 import { bandstand } from './band';
 import { RESCUE_TALK, type RescueId } from './rescues';
-import { GAMES, PASS, type GameId, type LevelNo } from '../core/arcade';
+import { countRibbons, GAMES, PASS, PRIZES, TOP, type GameId, type LevelNo } from '../core/arcade';
 import { LETTER, type Isle } from './world';
 
 export type Speaker = 'lark' | 'odile' | 'moss' | 'knack' | 'kit' | 'ilo' | 'brill' | 'barto' | 'pim' | 'senn' | 'later' | 'tarn' | 'wren' | 'tib' | 'mirror' | 'hollis' | 'quill' | 'fenn' | 'quarrel' | 'lin' | 'rin' | 'nima' | 'blank' | 'marlo' | 'nerea' | 'perrin' | 'flawless' | 'maren' | 'juno' | 'vesper' | 'tale';
@@ -137,7 +137,6 @@ const stall = (game: GameId, who: Speaker, hello: string[], line: string, won: s
     text = won;
   }
 };
-const PRIZES: [number, ItemId][] = [[3, 'daisy'], [6, 'firefly'], [9, 'fairday']];
 
 /** The twins, on the bridge, for the first time in eleven years. Either of them starts it. */
 const reunion: Scene = async (s) => {
@@ -431,16 +430,23 @@ export const TALK: Record<string, Scene> = {
   drumStall: stall('drum', 'brill', ['One, two, three, four! There you are. The belt brings the sacks, and somebody has to thump them so that the flour settles.', 'On the beat, mind. Not when you feel like it. The flour can tell.'],
     'The sacks are waiting. What will it be?', 'Tock, tock, tock! I have known clocks that were worse. Take your ribbon, child.', 'Flour everywhere. Good! Count aloud next time. Everybody will stare. Let them.',
     'Thump any key when a sack reaches the golden mark. Your first thump starts the belt. Four rounds. If you are steady, it goes a little faster, and if you are not, it waits for you. The pads on your keyboard are drums too.'),
+  rocketStall: stall('rocket', 'barto', ['Ah, my best customer! I found these at the very bottom of the backpack. Fireworks! Perfectly safe. Nearly all of them.', 'Each has three fuses, you see. One fuse, and it coughs. Three fuses at the same moment, and people talk about it for a year.'],
+    'Which box shall I open?', 'Did you see that? DID you? I am going to tell everybody that I sold you those.', 'A few of them stayed on the bench. No matter! Damp straw. It happens to the best rockets.',
+    'Every rocket wants a chord: three keys, all down together. The card shows you which. A chord you have not played yet lights up on the keyboard. The closer together the three of them land, the bigger the bang. Your first chord starts the fuse, and at the end you see the whole song at once.'),
+  rocketShut: async (s) => s.say('kit', 'A box full of rockets, and a note on it. "Back soon. Do not light. Barto." There is a Barto in the village! Perhaps the sad one with the big backpack.'),
+  weatherStall: stall('weather', 'odile', ['Come and look at this old thing. My mother had one over the stove. When the sun came out of the left door, we went to the lake.', 'This one does not care about the weather. It plays a chord, and you say who is coming out. Bright, the sun. Dark, the one with the umbrella.'],
+    'Shall we ask it again?', 'You heard every one. And not one of them came from thinking, did it?', 'That is a hard one to tell at first. Do not think happy and sad. Listen to the one in the middle, and sing it.',
+    'It is only one key, dear. The two outside stay where they are, and the one in the middle moves by the smallest step there is. Higher, and the sun comes out. Lower, and it rains. Play the one in the middle. You can hear it again as often as you like.'),
   prizes: async (s) => {
-    const n = (['lantern', 'duel', 'drum'] as const).reduce((a, g) => a + [1, 2, 3].filter((k) => s.has(`${g}${k}`)).length, 0);
+    const n = countRibbons((f) => s.has(f));
     const due = PRIZES.filter(([need, item]) => n >= need && !s.owns(item));
     if (!due.length) {
       const next = PRIZES.find(([need]) => need > n);
-      return s.say('kit', next ? `We have ${n} of 9 ribbons. The next prize wants ${next[0]}. ${{ 3: 'It is flat, and it rustles. I think it is a song!', 6: 'It is a jar, and something in it is blinking at me.', 9: 'It hangs on a hook, it is the colour of roses, and it has pockets!' }[next[0]]}` : 'Nine ribbons, and an empty board. We won the FAIR, Ilo. The whole fair!');
+      return s.say('kit', next ? `We have ${n} of ${TOP} ribbons. The next prize wants ${next[0]}. ${{ 3: 'It is flat, and it rustles. I think it is a song!', 6: 'It is a jar, and something in it is blinking at me.', 9: 'It hangs on a hook, it is the colour of roses, and it has pockets!', 12: 'It is a song again, and somebody has drawn a very sad and very happy man on it.', 15: 'It fizzes. All the time! It has not stopped fizzing since we came here.' }[next[0]]}` : 'Fifteen ribbons, and an empty board. We won the FAIR, Ilo. The whole fair!');
     }
     for (const [need, item] of due) {
       await s.give(need * 2, item);
-      await s.say('kit', { daisy: 'It IS a song! About a bicycle for two. It is in your songbook. I will sit at the back.', firefly: 'A firefly! It is not locked in, the jar has no lid. It just likes company. You can wear it, it is in your bag.', fairday: 'The coat! Put it on, put it on! It is in your bag. You look like the whole evening.' }[item as 'daisy' | 'firefly' | 'fairday']);
+      await s.say('kit', { daisy: 'It IS a song! About a bicycle for two. It is in your songbook. I will sit at the back.', firefly: 'A firefly! It is not locked in, the jar has no lid. It just likes company. You can wear it, it is in your bag.', fairday: 'The coat! Put it on, put it on! It is in your bag. You look like the whole evening.', augustin: 'He has lost his coat, his hat and his money, and he SINGS about it. In three! It is in your songbook.', sparkler: 'It never burns down! Ilo, we have a star on a stick. You can wear it, it is in your bag. Mind my tail.' }[item as 'daisy' | 'firefly' | 'fairday' | 'augustin' | 'sparkler']);
     }
   },
 
