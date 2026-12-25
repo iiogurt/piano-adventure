@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SONGBOOK } from '../src/content/tasks';
-import { barsOf, choose, Rounds } from '../src/core/drill';
+import { barsOf, choose, only, Rounds, twoHands } from '../src/core/drill';
+import { onsets } from '../src/core/take';
 
 describe('the bars of a piece', () => {
   it('cover every step of every song once, in order', () => {
@@ -45,5 +46,23 @@ describe('going round', () => {
     expect(r.place(3900)).toEqual({ round: 1, ms: -100 });
     expect(r.place(8200)).toEqual({ round: 2, ms: 200 });
     expect(r.place(-50)).toEqual({ round: 0, ms: -50 });
+  });
+});
+
+describe('one hand alone', () => {
+  const pieces = SONGBOOK.filter(({ task }) => twoHands(task.phrases.flat()));
+  it('is offered for the pieces that need both', () => {
+    expect(pieces.length).toBeGreaterThan(3);
+    expect(twoHands(SONGBOOK.find((s) => s.id === 'jingle')!.task.phrases.flat())).toBe(false);
+  });
+  it('keeps every step in its place, and together the hands play every note', () => {
+    for (const { task } of pieces) {
+      const steps = task.phrases.flat();
+      const [left, right] = [only(steps, 'left'), only(steps, 'right')];
+      expect(onsets(left)).toEqual(onsets(steps));
+      expect(onsets(right)).toEqual(onsets(steps));
+      steps.forEach((s, i) => expect([...left[i]!.notes, ...right[i]!.notes], task.title).toEqual(s.notes));
+      expect(only(steps, 'both')).toBe(steps);
+    }
   });
 });

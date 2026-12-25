@@ -2,7 +2,7 @@ import type { Band } from '../audio/band';
 import type { AudioEngine } from '../audio/engine';
 import type { Task } from '../content/tasks';
 import { beatName, LAYERS_OF_BEAT, type BeatChoice } from '../core/beats';
-import { barsOf, choose, Rounds, type Bar, type Range } from '../core/drill';
+import { barsOf, choose, only, Rounds, twoHands, type Bar, type Hands, type Range } from '../core/drill';
 import { lowsOf, PhraseFollower, type Step } from '../core/phrase';
 import type { Save } from '../core/save';
 import { advice, judge, onsets, STANDARDS, type Hit, type Mark } from '../core/take';
@@ -40,6 +40,7 @@ export class Room {
   /** `quiet`: the player alone. `wait`: the drums start with the next right note. */
   private mode: 'quiet' | 'hear' | 'wait' | 'loop' = 'quiet';
   private follows = false;
+  private hands: Hands = 'both';
   private letters = false;
   private follower: PhraseFollower | null = null;
   private speech = '';
@@ -54,8 +55,8 @@ export class Room {
   private frame = 0;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private finish: ((w: Way) => void) | null = null;
-  /** The bars and the speed last used for each piece. */
-  private kept = new Map<string, { range: Range; speed: number }>();
+  /** The bars, the speed and the hands last used for each piece. */
+  private kept = new Map<string, { range: Range; speed: number; hands: Hands }>();
 
   constructor(private root: HTMLElement, private audio: AudioEngine, private band: Band, private hooks: Hooks) {
     root.addEventListener('click', (e) => this.press(e.target as Element));
@@ -86,7 +87,7 @@ export class Room {
     return [this.bars[this.range[0]]!.from, this.bars[this.range[1]]!.to];
   }
   private get passage(): Step[] {
-    return this.steps.slice(...this.span);
+    return only(this.steps.slice(...this.span), this.hands);
   }
 
   /** `phrase`: the one the game is at, or null for the whole piece. */
@@ -97,6 +98,7 @@ export class Room {
     const kept = this.kept.get(task.title);
     this.range = phrase === null ? kept?.range ?? this.all : this.of(phrase);
     this.speed = kept?.speed ?? SPEEDS.findLast((s) => s <= speed + 0.01) ?? 1;
+    this.hands = kept?.hands ?? 'both';
     this.open = false;
     this.letters = this.hooks.save().names === 'all';
     this.root.classList.add('room');
@@ -138,8 +140,16 @@ export class Room {
     this.show();
   }
 
+  /** One hand may have nothing to do in the chosen bars. Then there is nothing to begin with. */
+  private rests(): boolean {
+    if (this.passage.some((s) => s.notes.length)) return false;
+    this.quiet(`The ${this.hands} hand rests in these bars. Choose some more.`);
+    return true;
+  }
+
   // ---- listening
   private hear(): void {
+    if (this.rests()) return;
     this.quiet('Listen.');
     this.mode = 'hear';
     const { passage, beatMs } = this;
@@ -165,6 +175,7 @@ export class Room {
 
   // ---- round and round
   private ready(speech = 'These bars go round and round. Your first note starts the beat.'): void {
+    if (this.rests()) return;
     this.quiet(speech);
     this.mode = 'wait';
     this.show();
@@ -196,7 +207,7 @@ export class Room {
     if (!this.hits.length) return this.ready('I stopped the beat. It starts again with your first note.');
     const v = this.look();
     const { need } = STANDARDS[this.hooks.save().standard];
-    this.speech = `Round ${this.round + 1}: ${Math.round(v.score * 100)}%. ${v.score >= need ? 'That would do for the game.' : advice(v)}`;
+    this.speech = `Round ${this.round + 1}: ${Math.round(v.score * 100)}%. ${v.score >= need ? this.hands === 'both' ? 'That would do for the game.' : `The ${this.hands} hand knows it.` : advice(v)}`;
     this.mark(v.marks);
     this.words();
   }
@@ -300,6 +311,12 @@ export class Room {
       this.letters = !this.letters;
       return this.render();
     }
+    if (a.startsWith('hand ')) {
+      this.hands = a.slice(5) as Hands;
+      this.again();
+      if (this.mode === 'quiet') this.speech = this.hands === 'both' ? 'Both hands together.' : `Only the ${this.hands} hand. The other one may rest.`;
+      return this.words();
+    }
     if (a.startsWith('speed')) {
       this.speed = Number(a.slice(5));
       return this.again();
@@ -307,7 +324,7 @@ export class Room {
   }
   /** Something has changed. Whatever was running waits for the player again. */
   private again(): void {
-    this.kept.set(this.task.title, { range: this.range, speed: this.speed });
+    this.kept.set(this.task.title, { range: this.range, speed: this.speed, hands: this.hands });
     if (this.mode === 'wait' || this.mode === 'loop') this.ready(`${this.bpm} beats a minute. Your first note starts the beat.`);
     else this.quiet('');
   }
@@ -360,7 +377,7 @@ export class Room {
       return { columns, across: across / wide, scale: Math.min(across / wide, pages.clientHeight / (Math.ceil(music.length / columns) * tall), 1.5) };
     }).reduce((a, b) => (b.scale > a.scale * 1.05 ? b : a));
     // Below this size nobody can read it, so the page scrolls instead.
-    const scale = Math.max(best.scale, Math.min(best.across, innerHeight < 480 ? 0.42 : 0.55));
+    const scale = Math.max(best.scale, Math.min(best.across, innerHeight < 480 ? 0.36 : 0.55));
     pages.style.gridTemplateColumns = `repeat(${best.columns}, minmax(0, 1fr))`;
     music.forEach((s) => (s.style.width = `${s.viewBox.baseVal.width * scale}px`));
   }
@@ -369,6 +386,7 @@ export class Room {
     if (!this.root.querySelector('#m-pages')) return;
     this.shown = '';
     const [a, b] = this.range;
+    this.root.querySelector<HTMLElement>('#m-pages')!.dataset.hands = this.hands;
     this.root.querySelectorAll<SVGElement>('[data-bar]').forEach((r) => {
       const on = Number(r.dataset.bar) >= a && Number(r.dataset.bar) <= b;
       r.classList.toggle('in', on);
@@ -387,8 +405,9 @@ export class Room {
   }
   private mark(marks: Mark[]): void {
     const [from, to] = this.span;
+    const { passage } = this;
     this.notes.forEach((g, i) => {
-      const look = i < from || i >= to ? 'next' : LOOK[marks[i - from] ?? 'wait'];
+      const look = i < from || i >= to || !passage[i - from]!.notes.length ? 'next' : LOOK[marks[i - from] ?? 'wait'];
       if (g.getAttribute('class') !== look) g.setAttribute('class', look);
     });
   }
@@ -423,6 +442,6 @@ export class Room {
     const looping = mode === 'wait' || mode === 'loop';
     el.innerHTML = `<button data-act="loop" class="${looping ? '' : 'main'}">${looping ? 'Stop' : `Loop ${what}`}</button>${button('play', mode === 'hear' ? 'Stop' : 'Hear it')}${whole ? '' : '<button data-whole="1">Choose the whole piece</button>'}
       <span class="row" role="group" aria-label="Speed">${SPEEDS.map((s) => button(`speed${s}`, `${Math.round(s * 100)}%`, Math.abs(s - this.speed) < 0.02)).join('')}<small>${this.bpm} beats a minute</small></span>
-      ${button('follow', 'Follow me', this.follows)}${button('letters', 'Letters', this.letters)}<button data-act="metronome" title="Another beat">Beat: ${beatName(this.hooks.beat())}</button>`;
+      ${twoHands(this.steps) ? `<span class="row" role="group" aria-label="Hands">${button('hand left', 'Left hand', this.hands === 'left')}${button('hand both', 'Both', this.hands === 'both')}${button('hand right', 'Right hand', this.hands === 'right')}</span>` : ''}${button('follow', 'Follow me', this.follows)}${button('letters', 'Letters', this.letters)}<button data-act="metronome" title="Another beat">Beat: ${beatName(this.hooks.beat())}</button>`;
   }
 }

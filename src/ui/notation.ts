@@ -66,6 +66,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
     const pos = notes.map((n) => staffStep(n + shift, flats) + (bass ? TO_BASS : 0));
     const lo = Math.min(...pos);
     const hi = Math.max(...pos);
+    if (taught) out.push(`<g class="${bass ? 'lh' : 'rh'}">`);
     if (i === index) out.push(`<circle class="halo" cx="${cx}" cy="${y((lo + hi) / 2)}" r="${sp * (1.8 + (hi - lo) / 5)}"/>`);
     for (const p of pos) {
       const cy = y(p);
@@ -97,6 +98,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
     const mark = words ? marks?.[i] : undefined;
     if (mark && mark !== 'good' && mark !== 'wait') out.push(`<text class="finger" x="${cx}" y="${row}">${mark}</text>`);
     else if (finger) out.push(`<text class="finger" x="${cx}" y="${row}">${finger}</text>`);
+    if (taught) out.push('</g>');
   };
   /** A staff that waits for a whole bar shows a rest, as printed music does. */
   let bar = { from: x, used: new Set<boolean>() };

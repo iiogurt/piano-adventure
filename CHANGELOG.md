@@ -4,6 +4,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-25
+
+### Added
+
+- **Each hand alone** in the practice room, for every piece that needs both. Choose the left hand, the right hand or both. The notes of the other hand stay on the page, but pale, so you see how the two fit together. Hear it, the loop and Follow me all keep to the hand you chose.
+- The room remembers the hand you chose for each piece, as it does with the bars and the speed.
+
+### Changed
+
+- The buttons of the practice room take less space, so the whole piece fits on smaller screens too.
+
 ## [0.25.0] - 2026-12-25
 
 A practice room for every piece: the whole song on one page, while the game waits.

@@ -1,4 +1,4 @@
-import type { Step } from './phrase';
+import { lowsOf, type Step } from './phrase';
 
 /** One bar of a piece: the phrase it is in, and its steps, counted through the whole piece. */
 export interface Bar { phrase: number; from: number; to: number }
@@ -26,6 +26,23 @@ export function barsOf(phrases: Step[][], meter: number): Bar[] {
 export function choose(now: Range, open: boolean, bar: number): { range: Range; open: boolean } {
   if (!open || bar === now[0]) return { range: [bar, bar], open: bar !== now[0] || !open };
   return { range: [Math.min(now[0], bar), Math.max(now[0], bar)], open: false };
+}
+
+export type Hands = 'left' | 'both' | 'right';
+/** Whether a piece asks for both hands somewhere, so that each can be practised alone. */
+export const twoHands = (steps: Step[]): boolean => steps.some((s) => s.hand === 'left' || s.hand === 'both') && steps.some((s) => s.hand === 'right' || s.hand === 'both');
+
+/** The same steps with the notes of one hand. Where the other one plays, this one rests, so every step keeps its place. */
+export function only(steps: Step[], hands: Hands): Step[] {
+  if (hands === 'both') return steps;
+  return steps.map((s) => {
+    if (s.hand !== 'both') return s.hand === hands ? s : { beats: s.beats, notes: [] };
+    const lows = lowsOf(s);
+    // The low notes still ring on for as long as they are written.
+    if (hands === 'left') return { ...s, notes: lows, lows: lows.length };
+    const { low: _, lows: __, lowFinger: ___, ...rest } = s;
+    return { ...rest, notes: s.notes.slice(lows.length), hand: 'right' };
+  });
 }
 
 /** A passage going round and round, with one empty bar to breathe before it begins again. */

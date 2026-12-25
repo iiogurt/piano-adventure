@@ -158,13 +158,19 @@ Prove that real playing can drive an encounter.
 
 **Check:** after a week of rounds, a beginner tells major from minor without looking at the keys, and three fingers land as one. *Not done yet.*
 
-## 0.25 A practice room (this version)
+## 0.25 A practice room (done)
 
 - The whole piece on one page, any bars in a loop, and no automatic guide unless it is asked for.
 
 **Check:** the player who asked for this learns a hard passage by heart in the room, and then passes it in the game. *Not done yet.*
 
-## 0.26 Beta
+## 0.26 Each hand alone (this version)
+
+- In the practice room, the left or the right hand by itself, with the other one pale on the page.
+
+**Check:** a piece for both hands is easier to pass after each hand has been practised alone. *Not done yet.*
+
+## 0.27 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - A voice for Kit, and saves with backup.
