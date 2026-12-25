@@ -270,10 +270,21 @@ export const SETS = {
   synthbass: { program: 38, notes: 'E1 A1 D2 G2 C3', seconds: 1.2, velocity: 96 },
   guitar: { program: 30, notes: 'E2 A2 D3 G3 C4 F4', seconds: 2.6, velocity: 92 },
   synth: { program: 90, notes: 'G3 C4 F4 Bb4 Eb5 Ab5', seconds: 2, velocity: 84 },
+  // The people in the player's own band.
+  upright: { program: 32, notes: 'E1 A1 D2 G2 C3', seconds: 1.8, velocity: 96 },
+  tuba: { program: 58, notes: 'E1 A1 D2 G2 C3', seconds: 1.8, velocity: 84 },
+  cello: { program: 42, notes: 'C2 F2 Bb2 Eb3 Ab3 C4', seconds: 3.4, velocity: 80 },
+  harmonium: { program: 20, notes: 'C3 F3 Bb3 Eb4 Ab4 C5 F5', seconds: 3.4, velocity: 76 },
+  accordion: { program: 21, notes: 'C3 F3 Bb3 Eb4 Ab4 C5 F5', seconds: 3, velocity: 78 },
+  nylon: { program: 24, notes: 'E2 A2 D3 G3 C4 F4 Bb4 Eb5', seconds: 2.4, velocity: 88 },
+  whistle: { program: 79, notes: 'C5 F5 Bb5 Eb6 Ab6', seconds: 1.6, velocity: 78 },
+  violin: { program: 40, notes: 'G3 C4 F4 Bb4 Eb5 Ab5 C6', seconds: 2.4, velocity: 78 },
+  trumpet: { program: 59, notes: 'G3 C4 F4 Bb4 Eb5 Ab5', seconds: 1.8, velocity: 82 },
 };
 /** The drums, one hit each: kit, key, seconds, strength. */
 export const KIT = {
   kick: [0, 36, 0.5, 100], snare: [0, 38, 0.6, 96], rim: [0, 37, 0.35, 92], hat: [0, 42, 0.3, 88], open: [0, 46, 0.7, 84], ride: [0, 51, 1.1, 84], crash: [0, 49, 2.4, 92],
   shaker: [0, 70, 0.3, 92], tamb: [0, 54, 0.45, 88], brush: [40, 38, 0.4, 84], sweep: [40, 40, 0.6, 84],
   ekick: [25, 36, 0.3, 104], esnare: [25, 38, 0.4, 96], eclap: [25, 39, 0.5, 96], ehat: [25, 42, 0.25, 92], eopen: [25, 46, 0.5, 88],
+  tom: [0, 43, 0.6, 92], wood: [0, 77, 0.3, 88], spoon: [0, 85, 0.25, 84], conga: [0, 64, 0.5, 90], slap: [0, 62, 0.3, 90], tin: [0, 66, 0.4, 76],
 };

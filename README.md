@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.22.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
+**Status: 0.23.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has three small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
 
 | The Sleeping Bridge in the rain | After the rain | Playing in a fight |
 | --- | --- | --- |
@@ -46,6 +46,10 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![A good line brings the boat closer](docs/screenshots/rescue-fog.jpg) | ![Three beats to row on](docs/screenshots/rescue-tide.jpg) | ![Somebody on the other side](docs/screenshots/rescue-snow.jpg) |
 
+| The band at the show | An evening on the stage | Who plays with you |
+| --- | --- | --- |
+| ![Friends play along on the bridge](docs/screenshots/band.jpg) | ![Three songs for a growing crowd](docs/screenshots/stage.jpg) | ![Choosing the band](docs/screenshots/bandmenu.jpg) |
+
 | Vesper's Palace | Making something up | The concert |
 | --- | --- | --- |
 | ![The Court of Covered Pianos](docs/screenshots/palace.jpg) | ![Free play by the pond](docs/screenshots/free.jpg) | ![Playing for everybody](docs/screenshots/concert.jpg) |
@@ -75,6 +79,8 @@ Once calmed, they are **old friends** and love to be met again: as it was, livel
 **Lark** plays everything too fast, and turns up in every chapter to trade lines with you: one song, line by line, over drums that never stop. She rushes and slips, and is judged by the same rules as you. You can lose, and the story goes on.
 
 **Rescues** are for songs you already know. Somebody is out in a storm, in the fog or in the dark, and walks home on your music, line by line. The song does not stop for a mistake, and one bad line is never the end.
+
+**Your own band** grows with the story. People you have helped pick up a bass, an accordion or a paint tin, and play at every show. Choose them in **Menu, Band**, send them to rest with the pads while you play, and take them to the stage of the fair for an evening of three songs.
 
 **Five minutes with Kit** is a short practice for every day: a new warm-up, one phrase that went wrong before, and one song you love. Every day you play lights a fire. A missed day costs nothing.
 

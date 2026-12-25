@@ -74,6 +74,7 @@ function onInput(i: GameInput): void {
     case 'pad': {
       if (game.arcade.active) return game.arcade.pad(i.index);
       if (game.rival.active || game.rescuer.active) return; // one drummer is enough
+      if (game.performer.leads && i.index >= 1 && i.index <= 4) return game.performer.action(`chair${i.index - 1}`);
       const way = PAD_WAYS[i.index as keyof typeof PAD_WAYS];
       if (game.choice.active && i.index <= 8) return game.choice.only || i.index === 0 ? game.choice.confirm() : game.choice.pick(i.index - 1);
       if (game.menuOpen && PAD_KEYS[i.index]) return void game.menuKey(PAD_KEYS[i.index]!);

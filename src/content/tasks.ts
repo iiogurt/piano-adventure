@@ -32,6 +32,8 @@ export interface Task {
   knows?: boolean;
   /** In front of people: one go from start to end, with nothing marked on the way. */
   recital?: boolean;
+  /** On a stage with the band: straight to the show, once, whatever happens. */
+  gig?: boolean;
   /** Who plays the chords along, on the same piano. */
   duet?: string;
   /** Written with flats instead of sharps. */
@@ -222,6 +224,7 @@ export const LARK_BOOK: Record<LarkSong, string> = { camp: 'buns', bridge: 'jing
 /** For whoever has beaten her three times. */
 const CUCARACHA = ["r:2.5 C1:0.5 C1:0.5 C1:0.5 F3:1.5 A5 C1:0.5 C1:0.5 C1:0.5", "F3:1.5 A5 r:1.5 F3 F3 E2:0.5 E2:0.5 D1:0.5 D1:0.5", "C1:2.5 C1:0.5 C1:0.5 C1:0.5 E2:1.5 G4 C1:0.5 C1:0.5 C1:0.5", "E2:1.5 G4 r:1.5 C'5 D'5:0.5 C'5:0.5 Bb4:0.5 A3:0.5 G2 F1:4"].map((p) => tune(p));
 
+const CAMPTOWN = ['G5 G5 E3 G5 A5 G4 E2:2 E2 D1:3 E2 D1:3', 'G5 G5 E3 G5 A5 G4 E2:2 D2:2 E3 D2 C1:4', "C1:1.5 C1:0.5 E2 G3 C'5:4 A4:1.5 A4:0.5 C'5 A4 G3:4", 'G5 E3:0.5 E3:0.5 G5 G5 A5 G4 E2:2 D2 E3 F4 E3 D2 D2 C1:2'].map((p) => tune(p));
 const BONNIE = ["r:2 G1 E'5:1.5 D'4:0.5 C'3 D'4 C'3 A2 G1 E1:4 G1", "E'5:1.5 D'4:0.5 C'3 C'3 B2 C'3 D'4:5 G1", "E'5:1.5 D'4:0.5 C'3 D'4 C'3 A2 G1 E1:4 G1", "A2 D'4 C'3 B2 A1 B2 C'3:6"].map((p) => tune(p));
 
 export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }[] = [
@@ -257,6 +260,7 @@ export const SONGBOOK: { id: string; needs?: string; hit?: boolean; task: Task }
   ...(['reeds', 'ropes', 'span', 'flats'] as const).map((id) => ({ id: `lark ${id}`, needs: `knows ${id}`, task: LARK_SONGS[id] })),
   { id: 'auld', needs: 'lark', task: LARK_SONGS.court },
   { id: 'cucaracha', needs: 'cucaracha', task: task({ title: 'La Cucaracha, Mexican song', goal: 'Three quick ones, and then a proud long one.', bpm: 112, beat: 'house', flats: true, skills: ['Pulse', 'Reading'], phrases: CUCARACHA, chords: ['F F', 'F F', 'C C', 'C C F'] }) },
+  { id: 'camptown', needs: 'camptown', task: task({ title: 'Camptown Races, Stephen Foster', goal: 'Quick and cheeky. The long notes are for the others to answer.', bpm: 112, beat: 'pop', skills: ['Pulse', 'Reading'], phrases: CAMPTOWN, chords: ['C C G G', 'C C G C', 'C C F C', 'C C G C'] }) },
   { id: 'bonnie', needs: 'bonnie', task: task({ title: 'My Bonnie Lies over the Ocean, Scottish song', goal: 'Three beats, like a boat. The very first note comes on beat three.', bpm: 104, meter: 3, beat: 'waltz', skills: ['Pulse', 'Reading'], phrases: BONNIE, chords: ['C C F C C', 'C C G G', 'C F C C', 'F G C C'] }) },
   { id: 'saints', needs: 'saints', task: task({ title: 'When the Saints, American song', goal: 'Let it swing.', bpm: 88, beat: 'swing', skills: ['Pulse', 'Reading'], phrases: SAINTS.map((p) => tune(p)) }) },
   { id: 'ode', needs: 'awake', task: task({ title: 'Ode to Joy, Beethoven', goal: 'Four phrases, one song.', bpm: 72, beat: 'pop', skills: ['Pulse', 'Reading'], phrases: ODE.map((p) => tune(p)) }) },

@@ -199,6 +199,23 @@ A rescue trains what a finished song is for: going on, whatever happens, because
 | The Harbour of Still Boats | Nerea | Scarborough Fair | Three beats, held chords |
 | The great hall | Juno | Vesper's Song, both hands | By heart, in the dark |
 
+### A band of your own
+
+The reward for learning a piece is to play it with others. The band makes that reward personal: everybody in it is somebody the player has helped.
+
+| Chair | What it does | Who |
+| --- | --- | --- |
+| Beat | Keeps the time | Moss (wooden box), Oma Brill (drum and spoons), Nima (paint tin) |
+| Bass | The lowest note of every chord | Barto (double bass), Hollis (tuba), Nerea (cello) |
+| Chords | The harmony | Odile (harmonium), Marlo (accordion), Perrin (guitar) |
+| Answers | Little runs where the tune takes a breath | Pim (bird whistle), Right (violin), Juno (trumpet) |
+
+- **Only when the notes are known.** The band plays when a whole piece is heard first, and at the show. While the player learns, there is nothing with a pitch that could be mistaken for a note to play.
+- **Listening is the lesson.** Sending the bass to rest for a verse teaches what a bass does better than any text.
+- **An answer never talks over the tune.** It starts a full beat after the last note, and stops before the next one.
+- **The stage of the fair** asks for three known songs in a row, with no second try in between. A weak song still earns applause, because finishing in front of people is the skill.
+- **Nobody is lost.** A new friend takes a free chair and never pushes anybody off one. "Whoever fits" keeps the sound that belongs to the song.
+
 ### Duels with Lark
 
 A duel is a finished song, played by two people over one unbroken groove. It trains what practising alone does not: coming in on time after a rest, and going on whatever the other one does.

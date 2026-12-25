@@ -3,7 +3,7 @@
  * to a beat, in layers: the first keeps the time, and the others join as phrases are won.
  * Nothing here has a pitch, so it can never be mistaken for a note to play.
  */
-export const PIECES = ['kick', 'snare', 'rim', 'hat', 'open', 'ride', 'crash', 'shaker', 'tamb', 'brush', 'sweep', 'ekick', 'esnare', 'eclap', 'ehat', 'eopen'] as const;
+export const PIECES = ['kick', 'snare', 'rim', 'hat', 'open', 'ride', 'crash', 'shaker', 'tamb', 'brush', 'sweep', 'ekick', 'esnare', 'eclap', 'ehat', 'eopen', 'tom', 'wood', 'spoon', 'conga', 'slap', 'tin'] as const;
 export type Piece = (typeof PIECES)[number];
 export const BEAT_IDS = ['soft', 'lofi', 'pop', 'house', 'rock', 'march', 'swing', 'waltz'] as const;
 export type BeatId = (typeof BEAT_IDS)[number];

@@ -2,6 +2,7 @@ import type { ItemId, Path, SceneId } from '../core/rpg';
 import type { FriendId } from '../core/rematch';
 import type { LarkSong, QuestTaskId } from './tasks';
 import { LARK, type LarkPlace } from './lark';
+import { bandstand } from './band';
 import { RESCUE_TALK, type RescueId } from './rescues';
 import { GAMES, PASS, type GameId, type LevelNo } from '../core/arcade';
 import { LETTER, type Isle } from './world';
@@ -33,6 +34,10 @@ export interface Stage {
   fight(foe: string): Promise<'calm' | 'rest' | 'left'>;
   /** Lets the player choose how to meet a great one again. */
   again(id: FriendId): Promise<void>;
+  /** How many friends play an instrument, and how many songs were played to the end. */
+  troupe(): { people: number; songs: number };
+  /** Three songs on a stage. How many of them were good, or null when the player went home. */
+  gig(): Promise<number | null>;
   give(echoes: number, item?: ItemId): Promise<void>;
   lean(path: Path): void;
   shop(): Promise<void>;
@@ -282,6 +287,7 @@ export const ARRIVE: Partial<Record<SceneId, Scene>> = {
 export const TALK: Record<string, Scene> = {
   ...LARK,
   ...RESCUE_TALK,
+  bandstand,
   // ---- chapter one
   flower19: flower('flower19'),
   flower20: flower('flower20'),

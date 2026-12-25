@@ -134,11 +134,17 @@ Prove that real playing can drive an encounter.
 
 **Check:** the player can tell the isles apart by their air alone, and the game stays smooth on a real computer. *Not measured yet.*
 
-## 0.22 Rescues (this version)
+## 0.22 Rescues (done)
 
 - Six story scenes in which a known song, played on without stopping, brings somebody home through storm, fog, snow and darkness.
 
 **Check:** the player goes on after a mistake without being told to, and does the same in a song outside the game. *Not done yet.*
+
+## 0.23 A band of your own (this version)
+
+- Twelve friends with instruments, four chairs, and an evening of three songs on the stage of the fair.
+
+**Check:** the player plays a finished song again just to hear it with somebody else in the band. *Not done yet.*
 
 ### Still open from this step
 
@@ -146,7 +152,7 @@ Prove that real playing can drive an encounter.
 - Balance courage, prices and rewards from real play.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 
-## 0.23 Beta
+## 0.24 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - A voice for Kit, and saves with backup.
@@ -159,7 +165,7 @@ Complete story, seven isles, about 40 pieces and a store page.
 
 ## Ideas for playing
 
-Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps), and a band of one's own.
+Not planned for a version yet: more stalls for the fair (chords, major or minor, jumps).
 
 ## Later
 

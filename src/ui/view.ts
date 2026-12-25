@@ -1,3 +1,4 @@
+import { MUSICIANS } from '../content/band';
 import { SCENES, type Actor, type SceneDef } from '../content/world';
 import { inside, type Poly, type Pt } from '../core/nav';
 import { Weather, type Sky } from '../core/weather';
@@ -15,6 +16,8 @@ import { dirOf, GROUND, ILO, KIT, rowOf, strides, turn, type Dir, type Gait } fr
 
 const W = 2064;
 const H = 1168;
+/** Children among the listeners. */
+const SMALL: Record<string, number> = { pim: 0.68, tib: 0.72, nima: 0.82, fenn: 0.84 };
 const SPRITES = ['ilo', 'kit', 'odile', 'moss', 'oops', 'knack', 'brill', 'barto', 'pim', 'senn', 'dozer', 'rush', 'clench', 'flower', 'flowerOpen', 'tarn', 'wren', 'tib', 'murmur', 'bellow', 'flit', 'hollis', 'quill', 'fenn', 'tangle', 'sulk', 'skip', 'quarrel', 'lin', 'rin', 'nima', 'wobble', 'glance', 'numb', 'blank', 'marlo', 'nerea', 'perrin', 'brittle', 'smudge', 'redo', 'flawless', 'maren', 'juno', 'vesper', 'lark', 'ditto', 'wag', 'hem', 'tibBoat', 'nereaBoat'] as const;
 /** Drawn facing left. Everyone else faces right. */
 const LEFT_FACING = ['dozer', 'rush', 'clench', 'murmur', 'bellow', 'flit', 'tangle', 'sulk', 'skip', 'quarrel', 'wobble', 'glance', 'numb', 'blank', 'ram', 'brittle', 'smudge', 'redo', 'flawless', 'moth', 'ditto', 'wag', 'hem'];
@@ -136,6 +139,15 @@ export class WorldView {
   flows = false;
   /** Kit has lost its voice, and its light. */
   hushed = false;
+  /** The band around Ilo, and who of them is having a rest. */
+  troupe: { id: string; size: number; rests: boolean }[] = [];
+  /** Where the band stands. Near Ilo, unless a place says otherwise. */
+  places: readonly (readonly [number, number])[] | null = null;
+  /** The beat they move to. */
+  pace: { t0: number; beat: number } | null = null;
+  /** Listeners in front of a stage. */
+  crowd: { id: string; at: readonly [number, number]; age: number }[] = [];
+  private players = new Map<string, { at: Pt; here: number; size: number; rests: boolean }>();
   battle: BattleView | null = null;
   /** The creatures in sight. Their sheets are large, so they come when needed and go again. */
   private moving = new Map<string, Moving>();
@@ -177,6 +189,7 @@ export class WorldView {
       ...Object.keys(GAITS).map(async (s) => this.pics.set(`${s} walk`, await image(`./art/sprites/${s}-walk.webp`))),
       ...Object.keys(ILO_FILMS).map(async (s) => this.pics.set(`ilo ${s}`, await image(`./art/sprites/ilo-${s}.webp`))),
       ...Object.keys(KIT_FILMS).map(async (s) => this.pics.set(`kit ${s}`, await image(`./art/sprites/kit-${s}.webp`))),
+      ...MUSICIANS.map(async ({ id }) => this.pics.set(`band ${id}`, await image(`./art/sprites/band-${id}.webp`))),
       ...SPRITES.map(async (s) => this.pics.set(s, await image(`./art/sprites/${s}.webp`))),
     ]);
   }
@@ -520,7 +533,7 @@ export class WorldView {
 
   private drawWorld(dpr: number, dt: number): void {
     const { g, hero, kit } = this;
-    this.scale = Math.max(innerWidth / W, innerHeight / H) * this.zoom;
+    this.scale = Math.max(innerWidth / W, innerHeight / H) * this.zoom * (this.places ? 1.35 : 1); // closer to a stage
     const vw = innerWidth / this.scale / 2;
     const vh = innerHeight / this.scale / 2;
     const clamp = (v: number, half: number, size: number) => (half * 2 >= size ? size / 2 : Math.min(size - half, Math.max(half, v)));
@@ -558,7 +571,8 @@ export class WorldView {
     const items: { y: number; draw: () => void }[] = [
       ...this.scene.fronts.map((f) => ({ y: f.base, draw: () => f.polys.forEach((p) => this.front(p)) })),
       ...(this.out ? [{ y: this.out.fig.y, draw: () => this.astray() }] : []),
-      ...this.actors.filter((a) => a.sprite && a.id !== this.out?.plan.gone).map((a) => ({ y: a.at[1], draw: () => this.actor(a) })),
+      ...this.band(dt),
+      ...this.actors.filter((a) => a.sprite && a.id !== this.out?.plan.gone && !this.players.has(a.sprite) && !this.crowd.some((c) => c.id === a.sprite)).map((a) => ({ y: a.at[1], draw: () => this.actor(a) })),
       { y: hero.y, draw: () => this.ilo(hero.x, hero.y, this.heroTall(), hero) },
       { y: kit.y, draw: () => this.fox(kit.x, kit.y, this.kitTall(), kit) },
     ];
@@ -573,12 +587,70 @@ export class WorldView {
       const head = hero.y - this.heroTall() - 14;
       if (a.sprite && Math.abs(hero.x - a.at[0]) < 90 && top - 40 / this.scale < hero.y && top > head) top = head;
       if (a === this.near && this.covered < 0.5) this.label(a.name, a.at[0], top);
-      else if (!both && this.marks.has(a.id)) this.mark(a.at[0], top);
+      else if (!both && !this.players.size && !this.crowd.length && this.marks.has(a.id)) this.mark(a.at[0], top);
     }
     for (const e of this.scene.exits) {
       const x = Math.min(W - 170, Math.max(170, e.x + e.w / 2));
       if (Math.hypot(hero.x - e.x - e.w / 2, hero.y - e.y - e.h / 2) < 430) this.label(e.x > W / 2 ? `${e.label} \u2192` : `\u2190 ${e.label}`, x, Math.min(H - 40, e.y + e.h + 40));
     }
+  }
+  /** The people who play along, and those who listen. */
+  private band(dt: number): { y: number; draw: () => void }[] {
+    const { g, players } = this;
+    for (const m of this.troupe) if (!players.has(m.id)) players.set(m.id, { at: this.spot(), here: 0, size: m.size, rests: m.rests });
+    for (const [id, p] of players) {
+      const m = this.troupe.find((x) => x.id === id);
+      if (m) p.rests = m.rests;
+      p.here = Math.max(0, Math.min(1, p.here + (m ? dt : -dt) / 0.6));
+      if (!m && !p.here) players.delete(id);
+    }
+    const beat = this.pace && !this.calm ? (performance.now() - this.pace.t0) / this.pace.beat : null;
+    return [
+      ...[...players].map(([id, p], i) => ({ y: p.at[1], draw: () => {
+        const pic = this.pics.get(`band ${id}`)!;
+        const [x, y] = p.at;
+        const k = (this.scene.tall(y) * p.size) / 310;
+        // On the beat they are low, between two beats they come up, and every second one leans the other way.
+        const b = beat === null || p.rests || beat < 0 ? null : beat;
+        const up = b === null ? 0.004 * Math.sin(this.t * 1.8 + i) : 0.022 * Math.abs(Math.sin(Math.PI * b));
+        g.save();
+        g.globalAlpha = p.here * (p.rests ? 0.55 : 1);
+        this.shadow(x, y - 4, pic.width * k * 0.42);
+        g.translate(x, y + 6);
+        g.scale(x > this.hero.x + 10 ? -k : k, k * (1 + up));
+        g.transform(1, 0, b === null ? 0 : 0.02 * Math.sin(Math.PI * b + i), 1, 0, 0);
+        g.drawImage(pic, -pic.width / 2, -pic.height);
+        g.restore();
+      } })),
+      ...this.crowd.map((c, i) => ({ y: c.at[1], draw: () => {
+        c.age += dt;
+        const [x, y] = c.at;
+        const h = this.scene.tall(y) * (SMALL[c.id] ?? 1);
+        const hop = beat === null || this.calm ? 0 : 3 * Math.abs(Math.sin((Math.PI * (beat + (i % 2))) / 2));
+        g.save();
+        g.globalAlpha = Math.min(1, c.age / 0.8);
+        this.shadow(x, y, h * 0.27);
+        this.walker(this.pics.get(`${c.id} walk`)!, GAITS[c.id]!, x, y - hop, h, { ...standing(1), dir: dirOf(this.hero.x - x, (this.hero.y - y) * 2) });
+        g.restore();
+      } })),
+    ];
+  }
+  /** A free place on the ground beside Ilo, and not on top of anybody. */
+  private spot(): Pt {
+    const { hero, scene, players } = this;
+    const taken = [...players.values()].map((p) => p.at);
+    const set = this.places?.[taken.length];
+    if (set) return [set[0], set[1]];
+    const others = this.actors.filter((a) => a.sprite && !this.troupe.some((m) => m.id === a.sprite)).map((a) => a.at);
+    const free = (x: number, y: number, gap: number) => inside(scene.floor, x, y) && !scene.blocks.some((b) => inside(b, x, y)) && ![...taken, ...others].some(([a, b]) => Math.hypot(a - x, (b - y) * 1.4) < gap);
+    // To the left and right of Ilo, and a little behind. Nobody hides anybody, and Ilo least of all.
+    for (const gap of [112, 88, 60, 0]) for (const r of [125, 165, 205, 250, 300]) for (const a of [14, 166, 42, 138, -10, 190, 60, 120]) {
+      const x = hero.x + r * Math.cos((a * Math.PI) / 180);
+      const y = hero.y - r * 0.62 * Math.sin((a * Math.PI) / 180);
+      if (Math.abs(x - hero.x) > 70 && free(x, y, gap)) return [x, y];
+    }
+    const n = taken.length;
+    return [hero.x + (n % 2 ? 1 : -1) * (100 + 30 * n), hero.y - 20 * n];
   }
   private height(a: Actor): number {
     return this.scene.tall(a.at[1]) * (a.sprite?.startsWith('flower') ? 0.46 : a.size ?? 1);

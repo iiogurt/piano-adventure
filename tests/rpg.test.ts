@@ -23,9 +23,9 @@ function stage(r: Rpg, pick: (n: number) => number): Stage {
     ask: async (_w, _t, ...a) => pick(a.length),
     play: async () => 0.7, round: async () => 0.8, concert: async () => 0.7, slip: async () => {}, learn: async () => pick(4) > 0, duel: async () => (['won', 'lost', null] as const)[pick(3)]!,
     rescue: async () => (['safe', 'lost', null] as const)[pick(3)]!, rehearse: async () => pick(4) > 0,
-    again: async () => {},
+    again: async () => {}, troupe: () => ({ people: 1, songs: 3 }), gig: async () => ([3, 1, null] as const)[pick(3)]!,
     fight: async () => 'calm',
-    give: async (n) => { r.echoes += n; },
+    give: async (n, item) => { r.echoes += n; if (item === 'camptown') r.items[item] = 1; },
     lean: () => {}, shop: async () => {}, songbook: async () => {}, rest: async () => {}, picture: () => {}, tick: () => {},
     carry: async () => {}, hear: () => {}, owns: (i) => !!r.items[i],
   };

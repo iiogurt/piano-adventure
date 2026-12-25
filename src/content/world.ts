@@ -4,6 +4,7 @@ import type { Stroller } from '../core/roam';
 import type { Rpg, SceneId } from '../core/rpg';
 import type { CueId } from '../audio/score';
 import { LARK_PLACES, larkAt, larkNext, met, PLACES } from './lark';
+import { joined, MUSICIANS } from './band';
 import { calls, calmed, nextCall, RESCUE_IDS, rescued, RESCUES } from './rescues';
 
 /** Positions are pixels in the painted scene, 2064 by 1168. A figure stands on its x, y. */
@@ -168,6 +169,7 @@ export const SCENES: Record<SceneId, SceneDef> = {
       { id: 'duelStall', name: 'Pim', sprite: 'pim', at: [1090, 440], strolls: [[1000, 480], [1200, 470]], verb: 'Echo Duel', size: 0.68, when: has('bird') },
       { id: 'duelShut', name: 'Puppet stage', at: [1140, 300], stand: [1110, 430], verb: 'Look', reach: 130, area: [1010, 40, 380, 330], when: not('bird') },
       { id: 'drumStall', name: 'Oma Brill', sprite: 'brill', at: [1410, 600], strolls: [[1330, 540], [1380, 690]], verb: 'Mill Drummer' },
+      { id: 'bandstand', name: 'The stage', at: [1330, 330], stand: [1350, 430], verb: 'Play tonight', reach: 100, area: [1270, 210, 130, 170] },
       { id: 'prizes', name: 'Prize board', at: [1690, 720], stand: [1540, 770], verb: 'Prizes', reach: 130, area: [1590, 530, 210, 290] },
     ],
     exits: [{ x: 0, y: 1000, w: 90, h: 168, to: 'village', at: [1030, 430], label: "To Millwright's Reach" }],
@@ -830,6 +832,11 @@ export function quests(r: Rpg): Quest[] {
     const n = ribbons(r);
     list.push({ title: 'The music fair', done: n === 9, text: !f['seen fair'] ? 'Lanterns are lit on the meadow behind the mill. The path runs between the mill and the stall in the village.' : n === 9 ? 'All nine ribbons are yours.' : `${n} of 9 ribbons. Every stall has three, and the board has prizes for 3, 6 and 9.` });
   }
+  const people = joined(f).length;
+  if (people) list.push({
+    title: 'A band of your own', done: people === MUSICIANS.length && !!r.items.camptown,
+    text: `${people} of ${MUSICIANS.length} friends play along. Choose who in the menu, under Band.${r.items.camptown ? '' : f['seen fair'] ? ' The stage at the fair is free tonight.' : ''}`,
+  });
   const next = larkNext(r);
   if (f.larkSeen || next) list.push({
     title: 'The fastest hands on the isles', done: !!f.lark,

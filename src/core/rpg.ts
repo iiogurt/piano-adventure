@@ -1,4 +1,5 @@
 import { parseAgain, type FriendId, type Meeting } from './rematch';
+import { newLineup, parseLineup, type Lineup } from './ensemble';
 import type { SkillLevels } from './skills';
 
 export const ITEMS = {
@@ -35,12 +36,13 @@ export const ITEMS = {
   crimson: { name: 'Crimson coat', price: 0, won: true, text: 'A gift from Lark. A coat as red as hers.' },
   bonnie: { name: 'My Bonnie', price: 0, won: true, text: 'Thanks from three people who got home. A new song for your songbook.' },
   beacon: { name: 'Beacon coat', price: 0, won: true, text: 'Thanks from all six. A coat as bright as a lighthouse.' },
+  camptown: { name: 'Camptown Races', price: 0, won: true, text: 'Left on the edge of the stage. A new song for your songbook.' },
   midnight: { name: 'Midnight coat', price: 35, text: 'A coat for concerts, dark blue, with room at the elbows.' },
 } as const;
 export type ItemId = keyof typeof ITEMS;
 export const CHARMS: ItemId[] = ['gloves', 'metronome', 'tuningfork', 'paperlight', 'acorn', 'scarf', 'page', 'bow', 'firefly', 'flame', 'feather'];
 export const COATS: ItemId[] = ['ember', 'plum', 'leaf', 'ice', 'kelp', 'midnight', 'fairday', 'sunrise', 'crimson', 'beacon'];
-export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy', 'tell', 'cucaracha', 'bonnie'];
+export const SHEETS: ItemId[] = ['clair', 'saints', 'row', 'largo', 'star', 'grace', 'minuet', 'daisy', 'tell', 'cucaracha', 'bonnie', 'camptown'];
 /** Prizes, which nobody can buy. */
 export const WON = (Object.keys(ITEMS) as ItemId[]).filter((id) => 'won' in ITEMS[id]);
 
@@ -68,11 +70,13 @@ export interface Rpg {
   paths: Record<Path, number>;
   /** Encounters with old friends. Missing in saves before 0.17. */
   again: Partial<Record<FriendId, Meeting>>;
+  /** Who sits where in the band. Missing in saves before 0.23. */
+  band: Lineup;
 }
 
 export const newRpg = (): Rpg => ({
   started: false, scene: 'meadow', x: 700, y: 640, echoes: 10, courage: 5, items: { tea: 1 }, charm: null, coat: null,
-  flags: {}, paths: { Listener: 0, Storyteller: 0, Builder: 0 }, again: {},
+  flags: {}, paths: { Listener: 0, Storyteller: 0, Builder: 0 }, again: {}, band: newLineup(),
 });
 
 /** How far down a path you are: gifts, plus a half when your own words leaned that way. */
@@ -121,6 +125,7 @@ export function parseRpg(raw: unknown): Rpg {
   if (r.started && !r.flags.born) r.flags.stairs = true;
   for (const p of PATHS) r.paths[p] = Math.floor(num(obj(o.paths)[p], 0, 99, 0));
   r.again = parseAgain(o.again);
+  r.band = parseLineup(o.band);
   r.courage = num(o.courage, 1, maxCourage(r), maxCourage(r));
   return r;
 }

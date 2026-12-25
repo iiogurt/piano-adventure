@@ -22,6 +22,8 @@ kbd { flex: none; display: inline-grid; place-items: center; min-width: 30px; he
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 18px 56px; align-items: start; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .choice { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; text-align: left; padding: 14px 20px; }
+.seat { position: relative; padding-right: 92px; min-height: 104px; }
+.seat img { position: absolute; right: 14px; bottom: 0; height: 100px; pointer-events: none; }
 .still { font: 400 20px/1.2 var(--display); border: 1px solid rgb(253 243 223 / .3); border-radius: 6px; }
 .pick { display: flex; align-items: center; gap: 14px; text-align: left; }
 kbd.k { display: none; }

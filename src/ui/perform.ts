@@ -1,3 +1,5 @@
+import { CHAIR_NAMES, names, type Musician } from '../content/band';
+import { CHAIRS, gaps, type Chair, type Line } from '../core/ensemble';
 import { Band } from '../audio/band';
 import type { AudioEngine } from '../audio/engine';
 import type { Task } from '../content/tasks';
@@ -30,6 +32,12 @@ export interface Played {
   early: Take;
 }
 interface Hooks {
+  /** The player's own band: how each chair sounds, and who sits there. */
+  band: () => { line: Line; who: Musician[] };
+  /** The band stands beside Ilo, or goes back to what it was doing. */
+  troupe: (on: boolean, resting: ReadonlySet<Chair>) => void;
+  /** The first beat on the clock of the page and the length of one, or null when nothing runs. */
+  pace: (t0: number | null, beatMs: number) => void;
   save: () => Save;
   held: Set<number>;
   /** A right note, so the world can answer. */
@@ -171,6 +179,21 @@ export class Performer {
     else this.band.start(this.audio.ctx.currentTime + 0.06, this.beatMs / 1000, { from: 0, beats: this.meter * 2, meter: this.meter, beat, layers: LAYERS_OF_BEAT, along: 'none', chords: [] });
     this.controls();
   }
+  /** Everybody plays: at the show, when the whole piece is heard first, or always, if the player likes that. */
+  private get together(): boolean {
+    return !this.task.duet && !this.task.recital && this.stage !== 'learn' && (this.show || (this.phrase === WHOLE && this.stage === 'hear') || (this.hooks.save().band && this.stage === 'play'));
+  }
+  /** Whether the chairs can be sent to rest and called back while the music runs. */
+  get leads(): boolean {
+    return this.active && this.show && this.stage === 'play';
+  }
+  /** One chair rests, or comes back in. */
+  private rest(chair: Chair): void {
+    const { resting } = this.band;
+    if (!resting.delete(chair)) resting.add(chair);
+    this.hooks.troupe(this.together, resting);
+    this.controls();
+  }
   private get key(): string {
     return this.keyOf(this.steps);
   }
@@ -189,6 +212,7 @@ export class Performer {
     this.got = 0;
     this.back = false;
     this.offer = this.show = false;
+    this.band.resting.clear();
     this.best = null;
     this.tries = 0;
     this.taken.clear();
@@ -226,7 +250,13 @@ export class Performer {
     this.all = task.phrases.map((ph) => flat.slice(n, (n += ph.length)));
     this.chords = this.all.map((ph, i) => (task.chords?.[i] ? readChords(task.chords[i]!) : harmonise(ph, this.meter)));
     const opening = task.opening ? `${task.opening} ` : '';
-    if (task.recital) {
+    if (task.gig) {
+      this.got = this.all.length;
+      this.choose(WHOLE);
+      this.best = { quality: 0, score: 0, stars: 0, even: null };
+      this.show = true;
+      this.play(`${opening}Your first note starts the band.`);
+    } else if (task.recital) {
       this.got = this.all.length;
       this.choose(WHOLE);
       this.play(`${opening}Whenever you are ready. Your first note starts it.`);
@@ -275,6 +305,7 @@ export class Performer {
     const beat = 60000 / (this.task.bpm * speed);
     this.t0 = performance.now() + 400;
     this.roll(beat, 0.4, 0, this.phrase === WHOLE ? 'band' : 'none');
+    this.hooks.pace(this.t0, beat);
     const later = (ms: number, f: () => void) => this.timers.push(setTimeout(f, Math.max(0, this.t0 + ms - performance.now())));
     this.steps.forEach((s, i) => {
       if (!s.notes.length) return;
@@ -338,6 +369,8 @@ export class Performer {
     this.t0 = now - first * this.beatMs;
     // The drums fall in with the player's own note. A click would only cover it, so the first one comes after.
     this.roll(this.beatMs, (this.t0 - performance.now()) / 1000, Math.floor(first * 4) + (this.beat === 'clicks' ? 1 : 0), this.show || this.hooks.save().band ? 'band' : 'none');
+    this.hooks.pace(this.t0, this.beatMs);
+    if (this.task.gig) this.controls(); // the speed is settled now
     const reach = Math.min(480, this.beatMs * 0.6);
     this.timers.push(setTimeout(() => this.weigh(), this.t0 + this.at.at(-1)! * this.beatMs + reach + this.audio.delay + 200 - performance.now()));
   }
@@ -355,7 +388,8 @@ export class Performer {
       this.passed = true;
       this.offer = false;
       if (v.score > this.best!.score) this.best = { quality: Math.max(this.best!.quality, v.score), score: v.score, stars: Math.max(stars, this.best!.stars), even: v.timing };
-      this.enter('result', v.score >= need ? 'Did you hear that? That was a band, and you were in front of it.' : 'What a noise! What fun. Your best take is the one that counts.');
+      if (this.task.gig) this.enter('result', v.score >= need ? 'They are clapping. All of them.' : 'You got to the end, and they are clapping anyway.');
+      else this.enter('result', v.score >= need ? 'Did you hear that? That was a band, and you were in front of it.' : 'What a noise! What fun. Your best take is the one that counts.');
       this.audio.swell(this.steps.findLast((s) => s.notes.length)!.notes[0]!);
       this.timers.push(setTimeout(() => this.onward(), 2600));
       return;
@@ -409,7 +443,8 @@ export class Performer {
   private curtain(): void {
     this.offer = false;
     this.show = true;
-    this.play('The band is ready. Your first note starts it, and nothing is counted against you.');
+    const { who } = this.hooks.band();
+    this.play(`${who.length ? `${names(who.map((m) => m.name))} ${who.length > 1 ? 'are' : 'is'}` : 'The band is'} ready. Your first note starts it, and nothing is counted against you.`);
   }
   /** The phrase that went worst in the whole piece. */
   private weakest(): number {
@@ -435,12 +470,14 @@ export class Performer {
     this.follow = new PhraseFollower(this.steps, { touch: save.touch, anyOctave: anyOctave(profileById(save.profileId)), hasPedal: save.features.sustain });
     this.render();
     this.hooks.say(speech);
+    this.hooks.troupe(this.together, this.band.resting);
   }
   /** Starts the drums, with the first beat `lead` seconds from now, and moves the line across the page. */
   private roll(beatMs: number, lead: number, from: number, along: 'none' | 'band'): void {
     const { audio } = this;
     const chords = this.phrase === WHOLE ? this.chords.flat() : this.chords[this.phrase]!;
-    this.band.start(audio.ctx.currentTime + lead, beatMs / 1000, { from, beats: this.at.at(-1)!, meter: this.meter, beat: this.beat, layers: this.layers, along: this.task.duet ? 'duet' : along, chords, finish: along === 'band' && this.phrase === WHOLE });
+    this.band.start(audio.ctx.currentTime + lead, beatMs / 1000, { from, beats: this.at.at(-1)!, meter: this.meter, beat: this.beat, layers: this.layers, along: this.task.duet ? 'duet' : along, chords, finish: along === 'band' && this.phrase === WHOLE,
+      ...(along === 'band' && { line: this.hooks.band().line, gaps: gaps(this.at.slice(0, -1).filter((_, i) => this.steps[i]!.notes.length), this.at.at(-1)!) }) });
     const draw = () => {
       if (!this.active || (this.stage !== 'play' && this.stage !== 'hear')) return;
       this.frame = requestAnimationFrame(draw);
@@ -563,12 +600,17 @@ export class Performer {
   }
 
   action(a: string): void {
+    if (a.startsWith('chair')) {
+      const chair = CHAIRS[Number(a.slice(5))];
+      if (chair && this.leads && this.hooks.band().line[chair] !== 'none') this.rest(chair);
+      return;
+    }
     if (this.offer) {
       if (a === 'stop' || a === 'go') return this.end(this.best);
       if (a === 'show' || a === 'loop' || a === 'play') this.curtain();
       return;
     }
-    if (a === 'stop') return this.end(this.show ? this.best : null);
+    if (a === 'stop') return this.end(this.show && !this.task.gig ? this.best : null);
     if (a === 'enough' && this.stage === 'free') return this.close();
     if (this.stage === 'guide') {
       if (this.foundIt && a !== 'back') return this.turnCard();
@@ -578,7 +620,7 @@ export class Performer {
     }
     if (this.stage === 'breathe' || this.stage === 'free' || (this.stage === 'result' && this.passed)) return;
     if (a === 'metronome') return this.nextBeat();
-    if (this.show && a !== 'loop') return;
+    if (this.show && a !== 'loop' && !(this.paces && a.startsWith('speed'))) return;
     if (a === 'play') this.hear('Listen.');
     else if (a === 'skip') this.heard();
     else if (a === 'learn') this.learn('Find the notes, in your own time. Nothing is counted yet.');
@@ -596,6 +638,10 @@ export class Performer {
       this.setSpeed(bpm ? bpm / this.task.bpm : Number(a.replace('speed', '')));
       this.tried();
     }
+  }
+  /** On a stage, the speed is settled before the first note. */
+  private get paces(): boolean {
+    return !!this.task.gig && this.stage === 'play' && this.waiting;
   }
   /** A new speed: whatever was running starts again with it. */
   private tried(): void {
@@ -770,6 +816,7 @@ export class Performer {
     this.hush(result !== null);
     this.audio.duck(1, 1.2);
     this.root.hidden = true;
+    this.hooks.troupe(false, this.band.resting);
     finish?.(result && { ...result, ease: this.ease.ease, tries: this.tries, take: this.take, early: this.early.length ? this.early : this.take });
   }
   /** Stops everything that runs. The last played notes may ring on. */
@@ -777,6 +824,7 @@ export class Performer {
     this.timers.forEach(clearTimeout);
     this.timers = [];
     this.band.stop();
+    this.hooks.pace(null, 0);
     cancelAnimationFrame(this.frame);
     this.drawn = '';
     if (!ring) this.audio.allOff();
@@ -790,7 +838,7 @@ export class Performer {
     const done = this.got;
     const steps: [Stage, string][] = [['hear', 'Hear it'], ['learn', 'Find the notes'], ['play', 'Play it in time']];
     const here = this.stage === 'result' ? 2 : steps.findIndex(([s]) => s === this.stage);
-    this.root.innerHTML = `<div class="sheet" data-stage="${this.stage}"><div class="row between"><div><h2>${esc(t.title)}${dots && this.phrase !== WHOLE ? `, phrase ${this.phrase + 1}` : ''}</h2>${own || t.recital || this.show ? `<p>${this.show ? 'The show, with the whole band.' : esc(t.goal)}</p>` : `<ol class="stages">${steps.map(([, name], i) => `<li class="${i === here ? 'at' : i < here ? 'done' : ''}" ${i === here ? 'aria-current="step"' : ''}>${name}</li>`).join('')}</ol>`}</div>
+    this.root.innerHTML = `<div class="sheet" data-stage="${this.stage}"><div class="row between"><div><h2>${esc(t.title)}${dots && this.phrase !== WHOLE ? `, phrase ${this.phrase + 1}` : ''}</h2>${own || t.recital || this.show ? `<p>${this.show ? t.gig ? esc(t.goal) : 'The show, with the whole band.' : esc(t.goal)}</p>` : `<ol class="stages">${steps.map(([, name], i) => `<li class="${i === here ? 'at' : i < here ? 'done' : ''}" ${i === here ? 'aria-current="step"' : ''}>${name}</li>`).join('')}</ol>`}</div>
       <div>${t.duet && !own ? `<small>Low notes: ${t.duet}</small>` : ''}${this.verdict && !t.recital ? this.score(this.verdict) : this.stage === 'play' || this.stage === 'hear' ? `<div class="count" id="p-count" aria-hidden="true">${'<i></i>'.repeat(this.meter)}</div>` : ''}
       ${dots ? `<div class="progress" role="img" aria-label="${done} of ${this.all.length} phrases passed">${this.all.map((_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>` : guide && this.cards.length > 1 ? `<div class="progress" role="img" aria-label="Part ${this.card + 1} of ${this.cards.length}">${this.cards.map((_, i) => `<i class="${i <= this.card ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div></div>
       <p class="kitsay"><b>${t.voice ?? (t.dark ? 'Ilo' : 'Kit')}</b> <span id="p-speech"></span><i id="p-hand" hidden></i></p>${guide ? '<p class="note" id="p-note"></p>' : ''}
@@ -821,7 +869,14 @@ export class Performer {
           : stage === 'play' ? [b('loop', 'Start again'), b('play', 'Hear it'), ...(this.phrase === WHOLE ? [] : [b('learn', 'Find the notes')])]
             : [b('loop', 'Try again', true), b('play', 'Hear it'), this.phrase === WHOLE ? b('weak', `Practise phrase ${this.weakest() + 1}`) : b('learn', 'Find the notes')];
     const drums = list.length && stage !== 'free' && stage !== 'guide' && !this.offer ? `<button data-act="metronome" title="Another beat">Beat: ${beatName(this.beat)}</button>` : '';
-    el.innerHTML = `${list.join('')}${list.length && stage !== 'free' && stage !== 'guide' && !this.task.recital && !this.offer && !this.show ? speed : ''}${drums}${this.offer ? '' : b('stop', this.show ? 'Go on' : 'Leave')}`;
+    el.innerHTML = `${list.join('')}${list.length && stage !== 'free' && stage !== 'guide' && !this.task.recital && !this.offer && (!this.show || this.paces) ? speed : ''}${drums}${this.chips()}${this.offer ? '' : b('stop', this.show && !this.task.gig ? 'Go on' : 'Leave')}`;
+  }
+  /** The four chairs, to send somebody to rest for a while and hear what is missing. */
+  private chips(): string {
+    if (!this.leads) return '';
+    const { line, who } = this.hooks.band();
+    const chips = CHAIRS.map((c, i) => (line[c] === 'none' ? '' : `<button data-act="chair${i}" aria-pressed="${!this.band.resting.has(c)}" title="${this.band.resting.has(c) ? 'Call back in' : 'Let rest'}">${esc(who.find((m) => m.chair === c)?.name ?? CHAIR_NAMES[c].name)}</button>`));
+    return `<span class="row" role="group" aria-label="The band">${chips.join('')}</span>`;
   }
   /** Which notes on the page carry their letter. A page for sight reading keeps them to itself. */
   private letters(hint: boolean): 'none' | 'now' | 'all' {

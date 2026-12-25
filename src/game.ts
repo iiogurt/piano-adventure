@@ -1,3 +1,7 @@
+import { BANDSTAND, CHAIR_NAMES, guests, joined, lineOf, MUSICIANS, names, newcomers, seated, SET_LENGTH } from './content/band';
+import { Band } from './audio/band';
+import { readChords } from './core/harmony';
+import { CHAIRS, type Chair } from './core/ensemble';
 import type { AudioEngine } from './audio/engine';
 import type { Score } from './audio/score';
 import { ARRIVE, OPENING, TALK, type Speaker, type Stage } from './content/story';
@@ -34,7 +38,7 @@ import type { WorldView } from './ui/view';
 const NAMES: Record<Speaker, string> = { lark: 'Lark', odile: 'Odile', moss: 'Moss', knack: 'The Knack', kit: 'Kit', ilo: 'Ilo', brill: 'Oma Brill', barto: 'Barto', pim: 'Pim', senn: 'Senn', later: 'The Later', tarn: 'Tarn', wren: 'Wren', tib: 'Tib', mirror: 'The Mirror', hollis: 'Hollis', quill: 'Quill', fenn: 'Fenn', quarrel: 'The Quarrel', lin: 'Left', rin: 'Right', nima: 'Nima', blank: 'The Blank', marlo: 'Marlo', nerea: 'Nerea', perrin: 'Perrin', flawless: 'The Flawless', maren: 'Maren', juno: 'Juno', vesper: 'Vesper', tale: '' };
 const $ = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Practice', 'Sound', 'Instrument'] as const;
+const TABS = ['Quests', 'Ilo', 'Bag', 'Songbook', 'Practice', 'Sound', 'Instrument', 'Band'] as const;
 type Tab = (typeof TABS)[number];
 /** Thrown to walk out of a conversation, and caught where the scene began. */
 const LEFT = Symbol('left');
@@ -56,6 +60,8 @@ export class Game implements Stage {
   readonly arcade: Arcade;
   readonly rival: RivalDuel;
   readonly rescuer: RescueStage;
+  /** A few bars of the band, for choosing who plays. */
+  private taster: Band;
   readonly held = new Set<number>();
   /** Direction from keys or pads, each part from -1 to 1. */
   readonly stick = new Set<'up' | 'down' | 'left' | 'right'>();
@@ -94,7 +100,11 @@ export class Game implements Stage {
       moved: (part, good) => { if (view.peril) view.peril.at = part; if (part && good) view.cheer(); },
     });
     this.importer = new Importer($('panel'), audio);
+    this.taster = new Band(audio);
     this.performer = new Performer($('perform'), audio, {
+      band: () => ({ line: lineOf(this.r), who: seated(this.r) }),
+      troupe: (on, resting) => { view.troupe = on ? seated(this.r).sort((a, b) => a.size - b.size).map((m) => ({ id: m.id, size: m.size, rests: resting.has(m.chair) })) : []; },
+      pace: (t0, beat) => { view.pace = t0 === null ? null : { t0, beat }; },
       save: () => save, held: this.held, sing: () => view.sing(), say: (t) => ($('live').textContent = t), keep: () => this.store(),
       tried: (task, steps, passed) => {
         if (passed) view.cheer();
@@ -132,7 +142,10 @@ export class Game implements Stage {
     if (!r.started) {
       r.started = true;
       await this.run(OPENING);
-    } else if (daily) await this.daily();
+    } else {
+      this.welcome();
+      if (daily) await this.daily();
+    }
   }
   private enter(id: SceneId, at: Pt): void {
     const { r, view } = this;
@@ -445,6 +458,7 @@ export class Game implements Stage {
       this.quietUntil = performance.now() + 500;
       this.view.near = null;
       $('act').hidden = true;
+      this.welcome();
       this.refresh();
       this.saveNow();
     }
@@ -745,6 +759,76 @@ export class Game implements Stage {
   }
   private wear(id: ItemId | null): void {
     this.r.coat = this.view.coat = id;
+  }
+  /** Friends who have just picked up an instrument. */
+  private welcome(): void {
+    const list = newcomers(this.r);
+    if (list.length) this.toast(`${list.length > 3 ? `${list.length} friends want` : `${names(list.map((m) => m.name))} ${list.length > 1 ? 'want' : 'wants'}`} to play in your band. See Menu, Band.`);
+  }
+  /** What can be played on a stage: songs that were played to the end before. */
+  private repertoire() {
+    return this.songs().filter((s) => s.open && s.task.kind === 'read' && !s.task.sight && (this.save.stars[s.id] ?? 0) > 0);
+  }
+  troupe(): { people: number; songs: number } {
+    return { people: joined(this.r.flags).length, songs: this.repertoire().length };
+  }
+  async gig(): Promise<number | null> {
+    const { view } = this;
+    const all = this.repertoire();
+    const set: typeof all = [];
+    while (set.length < SET_LENGTH) {
+      const left = all.filter((s) => !set.includes(s));
+      const options: Option[] = [{ label: 'Let Kit choose', note: 'Whatever smells right tonight' }, ...left.map((s) => ({ label: s.task.title, note: this.songNote(s) })), { label: 'Not tonight', note: 'Go back to the fair' }];
+      $('panel').hidden = false;
+      $('panel').innerHTML = `<div class="card"><h1>Tonight, song ${set.length + 1} of ${SET_LENGTH}</h1><p>${set.length ? `So far: ${esc(names(set.map((s) => s.task.title)))}.` : `Start with something you trust.${seated(this.r).length ? ` With you: ${esc(names(seated(this.r).map((m) => m.name)))}.` : ''}`}</p><div class="grid">${this.choice.html(options)}</div></div>`;
+      const i = await this.choice.ask(options, true);
+      if (i < 0 || i > left.length) {
+        $('panel').hidden = true;
+        return null;
+      }
+      if (i) set.push(left[i - 1]!);
+      else while (set.length < SET_LENGTH) set.push(...left.filter((s) => !set.includes(s)).sort(() => Math.random() - 0.5).slice(0, 1));
+    }
+    $('panel').hidden = true;
+    const { hero, kit } = view;
+    const listeners = guests(this.r).sort(() => Math.random() - 0.5);
+    const come = (n: number) => listeners.splice(0, n).forEach((id) => {
+      const at = BANDSTAND.crowd[view.crowd.length];
+      if (at) view.crowd.push({ id, at, age: 0 });
+    });
+    const need = STANDARDS[this.save.standard].need;
+    let good = 0;
+    try {
+      await this.fade(true);
+      view.target = null;
+      [hero.x, hero.y] = BANDSTAND.ilo;
+      [kit.x, kit.y] = BANDSTAND.kit;
+      hero.dir = kit.dir = 0;
+      view.places = BANDSTAND.band;
+      come(3);
+      await this.fade(false);
+      for (const [n, song] of set.entries()) {
+        const p = await this.perform({ ...song.task, gig: true, goal: `On the stage, song ${n + 1} of ${SET_LENGTH}`, opening: n === 0 ? 'The curtain is open.' : n === SET_LENGTH - 1 ? 'The last one tonight.' : 'More people have come.' });
+        if (!p) return null;
+        this.save.finished[song.id] = (this.save.finished[song.id] ?? 0) + 1;
+        this.save.stars[song.id] = Math.max(this.save.stars[song.id] ?? 0, p.stars);
+        this.store();
+        const well = p.score >= need;
+        if (well) good++;
+        view.cheer();
+        come(well ? 4 : 2);
+      }
+      await this.say('kit', good ? 'Bow! No, lower. Like that!' : 'Bow! We bow for getting to the end.');
+      return good;
+    } finally {
+      await this.fade(true);
+      view.places = null;
+      view.crowd = [];
+      view.troupe = [];
+      [hero.x, hero.y] = BANDSTAND.back;
+      [kit.x, kit.y] = [BANDSTAND.back[0] - 60, BANDSTAND.back[1] + 20];
+      await this.fade(false);
+    }
   }
   private songs(): { task: Task; id: string; open: boolean; hit?: boolean; own?: boolean }[] {
     return [
@@ -1129,6 +1213,7 @@ export class Game implements Stage {
   // ---- menu
   toggleMenu(tab: Tab = 'Quests'): void {
     if (this.tab) {
+      this.hushTaste();
       this.tab = null;
       this.setup.close();
       $('panel').hidden = true;
@@ -1153,6 +1238,7 @@ export class Game implements Stage {
       const to = n ? TABS[Number(n) - 1] : TABS[(TABS.indexOf(this.tab) + side + TABS.length) % TABS.length];
       if (!to) return true;
       this.setup.close();
+      this.hushTaste();
       this.tab = to;
       this.drawMenu();
     } else if (code === 'ArrowDown' || code === 'ArrowUp') {
@@ -1189,24 +1275,60 @@ export class Game implements Stage {
       <h3>How much is enough?</h3><div class="grid">${Object.entries(STANDARDS).map(([id, s]) => `<button class="choice" data-standard="${id}" aria-pressed="${id === this.save.standard}"><span>${s.name}</span><small>${s.text}</small></button>`).join('')}</div>
       <h3>Letters beside the notes</h3><div class="grid">${([['help', 'When I need help', 'Together with the key that lights up'], ['all', 'Always', 'On every note, except where you read at sight'], ['never', 'Never', 'Only the notes']] as const).map(([id, name, text]) => `<button class="choice" data-names="${id}" aria-pressed="${this.save.names === id}"><span>${name}</span><small>${text}</small></button>`).join('')}</div>
       <h3>While you play</h3><div class="grid">${([['auto', 'Drums that fit', 'Every piece brings its own beat. It starts with your first note, and grows with every phrase'], ['clicks', 'Plain clicks', 'One on every beat'], ['off', 'Nothing', 'Only you and the piano']] as const).map(([id, name, text]) => `<button class="choice" data-beat="${id}" aria-pressed="${this.save.beat === id}"><span>${name}</span><small>${text}</small></button>`).join('')}<button class="choice" data-along="band" aria-pressed="${this.save.band}"><span>Whole band while learning, ${this.save.band ? 'on' : 'off'}</span><small>Bass and chords that play along. You never play these yourself. Otherwise they wait for the show</small></button></div>`;
+    if (this.tab === 'Band') body = this.bandHtml();
     if (this.tab === 'Sound') body = this.setup.soundHtml();
     if (this.tab === 'Instrument') body = this.setup.html();
     $('panel').hidden = false;
     $('panel').innerHTML = `<div class="card"><div class="row between"><div class="row" role="tablist">${TABS.map((t, i) => `<button role="tab" data-tab="${t}" aria-selected="${t === this.tab}" aria-pressed="${t === this.tab}"><kbd class="n">${i + 1}</kbd> ${t}</button>`).join('')}</div><button data-close="1">Close <kbd>Esc</kbd></button></div>${body}</div>`;
     if (kept >= 0) this.stops()[kept]?.focus({ preventScroll: true });
   }
+  private bandHtml(): string {
+    const { r } = this;
+    const here = joined(r.flags);
+    return `<p>They play when you hear a whole piece, at every show, and on the stage of the fair. While you play a show, press a name, or pads 1 to 4, to let somebody rest and call them back.</p><div class="row"><button class="main" data-taste="1">Hear them together</button></div>${CHAIRS.map((c) => {
+      const all = MUSICIANS.filter((m) => m.chair === c);
+      const away = all.length - all.filter((m) => here.includes(m)).length;
+      const now = seated(r).find((m) => m.chair === c)?.id ?? (r.band[c] === 'none' ? 'none' : 'auto');
+      const seat = (id: string, name: string, text: string, pic = '') => `<button class="choice seat" data-seat="${c}:${id}" aria-pressed="${now === id}">${pic}<span>${name}</span><small>${text}</small></button>`;
+      return `<h3>${CHAIR_NAMES[c].name}</h3><p>${CHAIR_NAMES[c].text}</p><div class="grid">${all.filter((m) => here.includes(m)).map((m) => seat(m.id, `${m.name}, ${m.plays}`, m.text, `<img src="./art/sprites/band-${m.id}.webp" alt="">`)).join('')}${seat('auto', 'Whoever fits', CHAIR_NAMES[c].auto)}${seat('none', 'Nobody', 'This chair stays empty')}${away ? `<div class="choice still"><span>${away === 1 ? 'Somebody' : `${away} people`} you have yet to help</span><small>Friends join when you have played for them</small></div>` : ''}</div>`;
+    }).join('')}`;
+  }
+  /** Four bars of everybody, or of one chair with the drums. */
+  private taste(only?: Chair): void {
+    const line = lineOf(this.r);
+    if (only) for (const c of CHAIRS) if (c !== only && c !== 'beat') line[c] = 'none';
+    this.audio.duck(0, 0.2);
+    clearTimeout(this.tasting);
+    this.taster.start(this.audio.ctx.currentTime + 0.12, 0.6, { from: 0, beats: 16, meter: 4, beat: 'pop', layers: 2, along: 'band', chords: readChords('C Am F G'), line, gaps: Array.from({ length: 32 }, (_, i) => i % 8 > 3), finish: false });
+    this.tasting = setTimeout(() => this.audio.duck(1, 1), 10200);
+  }
+  private tasting: ReturnType<typeof setTimeout> | undefined;
+  private hushTaste(): void {
+    if (!this.tasting) return;
+    clearTimeout(this.tasting);
+    this.tasting = undefined;
+    this.taster.stop();
+    this.audio.duck(1, 0.8);
+  }
   private panelClick(e: Event): void {
     const b = (e.target as HTMLElement).closest('button');
     if (!b || !this.tab) return;
     const d = b.dataset;
     if (d.close) return this.toggleMenu();
+    if (d.taste) return this.taste();
     if (d.friends) {
       this.toggleMenu();
       return void this.friends();
     }
     if (d.tab) {
       this.setup.close();
+      this.hushTaste();
       this.tab = d.tab as Tab;
+    } else if (d.seat) {
+      const [chair, id] = d.seat.split(':') as [Chair, string];
+      this.r.band[chair] = id;
+      if (id === 'none') this.hushTaste();
+      else this.taste(chair);
     } else if (d.path) {
       this.r.paths[d.path as 'Builder']++;
       this.audio.swell(60);

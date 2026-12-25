@@ -1,5 +1,6 @@
 import type { PianoId, Sound } from '../content/sound';
 import { PIECES, type Piece } from '../core/beats';
+import type { BandVoice } from '../core/ensemble';
 
 /**
  * The player's instrument, with a choice of voices, and the small answers of the
@@ -7,7 +8,7 @@ import { PIECES, type Piece } from '../core/beats';
  */
 export const LAYERS = ['piano', 'music', 'world', 'beat'] as const;
 export type Layer = (typeof LAYERS)[number];
-type Set_ = 'strings' | 'harp' | 'flute' | 'clarinet' | 'bassoon' | 'electric' | 'celesta' | 'bass' | 'synthbass' | 'guitar' | 'synth';
+type Set_ = 'strings' | 'harp' | 'flute' | 'clarinet' | 'bassoon' | 'electric' | 'celesta' | 'bass' | 'synthbass' | 'guitar' | 'synth' | BandVoice;
 export type Instrument = 'piano' | Set_;
 
 const freq = (n: number) => 440 * 2 ** ((n - 69) / 12);
@@ -32,6 +33,15 @@ const BAND: Record<Set_, { notes: number[]; level: number; attack: number; tail:
   synthbass: { notes: [28, 33, 38, 43, 48], level: 0.6, attack: 0.002, tail: 0.04 },
   guitar: { notes: [40, 45, 50, 55, 60, 65], level: 0.5, attack: 0.002, tail: 0.08 },
   synth: { notes: [55, 60, 65, 70, 75, 80], level: 0.5, attack: 0.004, tail: 0.1 },
+  upright: { notes: [28, 33, 38, 43, 48], level: 0.7, attack: 0.002, tail: 0.08 },
+  tuba: { notes: [28, 33, 38, 43, 48], level: 0.85, attack: 0.03, tail: 0.1 },
+  cello: { notes: [36, 41, 46, 51, 56, 60], level: 0.5, attack: 0.08, tail: 0.2 },
+  harmonium: { notes: [48, 53, 58, 63, 68, 72, 77], level: 0.4, attack: 0.05, tail: 0.12 },
+  accordion: { notes: [48, 53, 58, 63, 68, 72, 77], level: 0.5, attack: 0.03, tail: 0.08 },
+  nylon: { notes: [40, 45, 50, 55, 60, 65, 70, 75], level: 0.7, attack: 0.002, tail: 0.25 },
+  whistle: { notes: [72, 77, 82, 87, 92], level: 0.22, attack: 0.04, tail: 0.1 },
+  violin: { notes: [55, 60, 65, 70, 75, 80, 84], level: 0.4, attack: 0.07, tail: 0.16 },
+  trumpet: { notes: [55, 60, 65, 70, 75, 80], level: 0.5, attack: 0.02, tail: 0.1 },
 };
 /** What sounds under one key. `soft` picks the gentlest recording of the grand at any strength. */
 interface Blend { grand?: { level: number; soft?: boolean; attack?: number }; add?: [Set_, level: number, attack: number]; warmth: number; air: number; cutoff: number; room: number; release: number; shimmer?: number }

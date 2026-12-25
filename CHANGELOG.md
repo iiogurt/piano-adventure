@@ -4,6 +4,24 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-25
+
+A band of your own: the people you have helped pick up an instrument and play with you.
+
+### Added
+
+- **Twelve friends who play**, three for each chair. Beat: Moss, Oma Brill, Nima. Bass: Barto, Hollis, Nerea. Chords: Odile, Marlo, Perrin. Answers: Pim, Right, Juno. Each joins once you have played for them.
+- **Menu, Band**: choose who sits where, hear a few bars at once, leave a chair to whoever fits the song, or leave it empty.
+- **They stand beside Ilo** and move with the beat when you hear a whole piece and at every show.
+- **Send somebody to rest while you play**, with the pads 1 to 4 or by pressing a name, and hear what is missing.
+- **Answers**: the fourth chair listens to the tune, and plays only where it leaves room.
+- **An evening on the stage** of the Music Fair: three songs you know, one after the other. The crowd grows with every song.
+- The song Camptown Races, for three good songs in one evening.
+
+### Changed
+
+- Every style of the band is now split into bass, chords and answers. While you learn, there are still only drums.
+
 ## [0.22.0] - 2026-12-25
 
 Rescues: somebody needs a song you already know, and needs it now.
