@@ -151,6 +151,8 @@ The right answer keeps your courage. A move works once you have played it well e
 | Result | A percentage against the standard, and the one thing most worth changing |
 | The whole piece | All phrases in one go. The weakest phrase can be practised again |
 
+**The practice room.** Every piece that is read can be paused, also in the middle of a take. The room shows all of it at once, and nothing in it moves by itself. The player chooses bars and may loop them, with one empty bar between two rounds. A round is told as a percentage and never passed or failed. The page follows only when it is asked to. Leaving goes back to the same place at the same speed, so practising never costs anything. Tasks by ear, at first sight and on stage have no room, because it would take away what they teach.
+
 **The standard.** Each note earns up to 1: full within about 110 to 170 milliseconds of the beat, half within twice that, a little beyond. Each extra note costs 0.4. The sum over all notes has to reach 60% (Gentle), 75% (Normal) or 88% (Strict). A steady delay of up to 120 milliseconds, from the player or the equipment, is taken out first. A slower speed passes too. After two takes far below the standard, the beat gets slower by itself.
 
 **By heart.** The page is shown while you hear a piece and find its notes. In time, it is gone. **The concert** is one take of a piece already learned to the standard: no marks on the way, and 60% is enough, because getting to the end is what it teaches. **Free play** is never judged.

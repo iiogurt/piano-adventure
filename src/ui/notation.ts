@@ -20,7 +20,7 @@ const SP = 15;
  * Draws the music. One hand gets one staff, treble or bass. Two hands get both, joined.
  * The current step glows, played steps change colour.
  */
-export function drawStaff(steps: Step[], index: number, label: string, { meter = 4, marks, words = false, flats = false, names = 'none' }: { /** Which notes carry their letter. */ names?: 'none' | 'now' | 'all'; meter?: number; /** How each step went, for playing in time. */ marks?: Mark[]; /** Says early, late or missed under the note. */ words?: boolean; /** Black keys are written as flats. */ flats?: boolean } = {}): string {
+export function drawStaff(steps: Step[], index: number, label: string, { meter = 4, marks, words = false, flats = false, names = 'none', bars }: { /** Every bar can be pressed. They are counted from here. */ bars?: number; /** Which notes carry their letter. */ names?: 'none' | 'now' | 'all'; meter?: number; /** How each step went, for playing in time. */ marks?: Mark[]; /** Says early, late or missed under the note. */ words?: boolean; /** Black keys are written as flats. */ flats?: boolean } = {}): string {
   const sp = SP;
   const taught = steps.some((s) => s.hand);
   const low = steps.some((s) => s.hand === 'left' || s.hand === 'both');
@@ -100,6 +100,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
   };
   /** A staff that waits for a whole bar shows a rest, as printed music does. */
   let bar = { from: x, used: new Set<boolean>() };
+  const boxes: string[] = [];
   const waits = (to: number) => {
     if (staffs.length > 1) for (const s of staffs) if (!bar.used.has(s.bass)) out.push(`<rect class="rest" x="${(bar.from + to) / 2 - 12}" y="${s.top + sp}" width="24" height="${sp * 0.55}"/>`);
   };
@@ -155,7 +156,14 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
     }
     x += u * width(s.beats);
     beats += s.beats;
-    if (beats % meter === 0 || i === steps.length - 1) waits(x);
+    if (beats % meter === 0 || i === steps.length - 1) {
+      waits(x);
+      if (bars !== undefined) {
+        const n = bars + boxes.length;
+        const a = boxes.length ? bar.from - u * 0.4 : 2;
+        boxes.push(`<rect class="box" data-bar="${n}" tabindex="0" role="button" aria-label="Bar ${n + 1}" x="${a}" y="4" width="${x + u * 0.05 - a}" height="${staffs.at(-1)!.top + 4 * sp + 50 + extra}" rx="6"/>`);
+      }
+    }
     if (beats % meter === 0) raised = new Set();
     if (beats % meter === 0 && i < steps.length - 1) {
       out.push(`<path class="bar" d="M${x + u * 0.05} ${staffs[0]!.top}V${staffs.at(-1)!.top + 4 * sp}"/>`);
@@ -164,7 +172,7 @@ export function drawStaff(steps: Step[], index: number, label: string, { meter =
     }
   });
   if (foot !== null) out.push(pedal(foot, x - u * 0.1));
-  return `<svg class="paper${staffs.length > 1 ? ' grand' : ''}" viewBox="-20 0 ${w + 40} ${(staffs.length > 1 ? 290 + room + extra : 172 + extra) + (foot !== null ? 10 : 0)}" role="img" aria-label="${label}">${out.join('')}<path id="p-head" class="head" d="M0 ${top - 14}V${staffs.at(-1)!.top + 4 * sp + 14}" visibility="hidden"/></svg>`;
+  return `<svg class="paper${staffs.length > 1 ? ' grand' : ''}" viewBox="-20 0 ${w + 40} ${(staffs.length > 1 ? 290 + room + extra : 172 + extra) + (foot !== null ? 10 : 0)}" role="img" aria-label="${label}"${boxes.length ? ' data-boxes' : ''}>${boxes.join('')}${out.join('')}<path id="p-head" class="head" d="M0 ${top - 14}V${staffs.at(-1)!.top + 4 * sp + 14}" visibility="hidden"/></svg>`;
 }
 
 /** Draws the part of the keyboard in use, with the wanted and held keys marked. Keys for the `left` hand have their own colour. */

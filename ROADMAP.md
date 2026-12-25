@@ -152,13 +152,19 @@ Prove that real playing can drive an encounter.
 - Balance courage, prices and rewards from real play.
 - Decide the engine, see [ADR 1](docs/adr/0001-web-prototype-first.md).
 
-## 0.24 New stalls (this version)
+## 0.24 New stalls (done)
 
 - Firework Chords and The Weather House at the Music Fair, six more ribbons and two more prizes.
 
 **Check:** after a week of rounds, a beginner tells major from minor without looking at the keys, and three fingers land as one. *Not done yet.*
 
-## 0.25 Beta
+## 0.25 A practice room (this version)
+
+- The whole piece on one page, any bars in a loop, and no automatic guide unless it is asked for.
+
+**Check:** the player who asked for this learns a hard passage by heart in the room, and then passes it in the game. *Not done yet.*
+
+## 0.26 Beta
 
 - Desktop app for Windows and macOS, more controller profiles.
 - A voice for Kit, and saves with backup.

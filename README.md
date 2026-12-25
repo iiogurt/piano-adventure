@@ -8,7 +8,7 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | --- | --- | --- |
 | ![Talking](docs/screenshots/talk.jpg) | ![Barto's stall](docs/screenshots/shop.jpg) | ![Calming the Rushling](docs/screenshots/encounter.jpg) |
 
-**Status: 0.24.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has five small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
+**Status: 0.25.0, prototype.** All seven chapters are playable, and the story can be finished. A music fair has five small games, and Kit keeps five minutes of practice ready for every day. These are pictures of the running game.
 
 | The Sleeping Bridge in the rain | After the rain | Playing in a fight |
 | --- | --- | --- |
@@ -37,6 +37,10 @@ A role-playing adventure that teaches beginners to play the piano. You walk, tal
 | The Music Fair | Lantern Catch | Mill Drummer |
 | --- | --- | --- |
 | ![The Music Fair](docs/screenshots/fair.jpg) | ![Catching lanterns by reading](docs/screenshots/lanterns.jpg) | ![Drumming with the mill](docs/screenshots/drummer.jpg) |
+
+| The practice room | A loop of two bars |
+| --- | --- |
+| ![The whole piece on one page](docs/screenshots/room.jpg) | ![Two bars going round](docs/screenshots/loop.jpg) |
 
 | Firework Chords | The Weather House: major | The Weather House: minor |
 | --- | --- | --- |
@@ -71,6 +75,8 @@ Never sat at a piano? The first chapter shows how to sit, how to find the keys a
 If it does not work yet, the notes show what was early, late or missed, and you can choose 50, 65, 80 or 100% speed. When every phrase works, you play the piece in one go. Then comes **the show**: once more, with the whole band. The **Beat** button changes the style of the drums, and offers plain clicks or silence. **Menu, Practice** sets this for the whole game, and how strict it is.
 
 In the last chapter you also play by heart, make things up where nothing is judged, and give a concert: one piece you have rehearsed, once, from start to end.
+
+**Pause and practise** stops the game at any piece and opens all of it on one page. Choose the bars that are hard, let them go round with the drums, or just play. Nothing counts in there, and the game waits where you left it.
 
 The songbook opens with tunes most people know, from Beethoven's Fifth as rock and Swan Lake as pop to The Entertainer and Drunken Sailor. **Bring your own song** adds any other: play the tune to the game once, or open a MIDI file. The game writes it down and teaches it the same way. Your songs stay in your browser and are never sent anywhere. **Keep what I just played** saves your own playing as a MIDI file.
 

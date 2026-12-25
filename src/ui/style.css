@@ -65,6 +65,24 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
 
 #perform { position: fixed; inset: auto 0 0; padding: 60px var(--edge) var(--edge); background: linear-gradient(transparent, rgb(var(--deep) / .94) 60px); }
 .sheet { max-width: 1500px; margin: auto; display: flex; flex-direction: column; gap: 10px; }
+/* The practice room: the whole piece, and nothing of the game behind it. */
+#perform.room { inset: 0; padding: var(--edge); background: rgb(var(--deep) / .985); }
+.room .sheet { height: 100%; max-width: 1800px; }
+#m-pages { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 14px 26px; }
+.room .sheet > .between { flex-wrap: nowrap; }
+.room .sheet > .between > .row { flex: none; }
+.system { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.system svg { display: block; flex: none; height: auto; }
+.system > button { flex: none; min-width: 46px; padding: 8px 0; }
+.box { fill: rgb(16 34 42 / .001); cursor: pointer; }
+.box:hover { fill: rgb(16 34 42 / .09); }
+.box.in { fill: rgb(255 176 40 / .34); }
+.box:focus-visible { outline: none; stroke: #10222a; stroke-width: 3; }
+[data-boxes] > :not(.box) { pointer-events: none; }
+#m-foot { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 8px 30px; align-items: end; }
+#m-foot > div:first-child { display: flex; flex-direction: column; gap: 10px; }
+#m-keys svg { display: block; margin-left: auto; width: 100%; height: auto; max-height: 20vh; }
+@media (max-width: 700px) { #m-foot { grid-template-columns: 1fr; } }
 .stages { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; padding: 0; list-style: none; font: 400 20px var(--display); }
 .stages li { opacity: .6; padding-bottom: 3px; border-bottom: 3px solid transparent; }
 .stages li.at { opacity: 1; color: var(--hot); border-color: var(--hot); }
@@ -289,9 +307,16 @@ input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--hot); }
   .echoes, .breath { height: 96px; }
   .stages, .kitsay { font-size: 16px; line-height: 1.25; }
   .mark { font-size: 18px; }
-  #p-controls, #p-controls .row { gap: 6px; }
-  #p-controls button { min-height: 34px; padding: 3px 9px; font-size: 15px; }
-  #p-controls small { font-size: 13px; }
+  #perform.room { padding: 8px 14px; }
+  .room .sheet p:not(.kitsay) { display: none; }
+  #m-keys svg { max-height: 26vh; }
+  .room .sheet .row.between button { min-height: 34px; padding: 3px 12px; font-size: 15px; }
+  .room .count { display: none; }
+  .room .kitsay { min-height: 0; }
+  .system > button { min-width: 38px; min-height: 34px; padding: 3px 0; }
+  #p-controls, #p-controls .row, #m-controls, #m-controls .row { gap: 6px; }
+  #p-controls button, #m-controls button { min-height: 34px; padding: 3px 9px; font-size: 15px; }
+  #p-controls small, #m-controls small { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
 input[type='text'], input[type='number'] { font: 400 20px/1.2 var(--body); min-height: 44px; padding: 6px 12px; border: 1px solid rgb(253 243 223 / .55); border-radius: 6px; background: rgb(var(--deep) / .82); color: var(--ink); max-width: 260px; }

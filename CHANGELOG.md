@@ -4,6 +4,20 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-25
+
+A practice room for every piece: the whole song on one page, while the game waits.
+
+### Added
+
+- **Pause and practise**, beside every piece you learn. It stops the game at once, also in the middle of a take, and opens the whole piece.
+- **Nothing runs by itself in there.** Play what you like, for as long as you like. Nothing is counted.
+- **Choose any bars** and loop them. Your first note starts the drums, there is one empty bar to breathe between two rounds, and after each round you hear how it went. If you stop playing, the beat stops and waits.
+- **Hear it** plays only the bars you have chosen.
+- **Follow me** makes the page wait for each right note. It is off until you ask for it. **Letters** writes the names of the notes.
+- The room has its own speed, from 40%. The game keeps the speed it had.
+- **Back to the game** goes on where you paused. **Play the whole piece** skips the single phrases. It still takes the usual standard to pass.
+
 ## [0.24.0] - 2026-12-25
 
 Two new stalls at the Music Fair: one for chords, and one for hearing major and minor.
